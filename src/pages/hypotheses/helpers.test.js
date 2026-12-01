@@ -215,8 +215,15 @@ describe('Hypothèses : vue avancée — méthodologie des dérivations internes
       expect(item.titreClair).toBeTruthy()
       expect(item.ceQueCest).toBeTruthy()
       expect(item.valeurRetenue).toBeTruthy()
-      expect(`${item.titreClair} ${item.ceQueCest} ${item.valeurRetenue}`).not.toMatch(/NaN|Infinity|undefined/)
+      expect(`${item.titreClair} ${item.ceQueCest} ${item.valeurRetenue} ${item.impactLabel ?? ''}`).not.toMatch(/NaN|Infinity|undefined|350,0 %/)
     }
+    const modItem = g.priorite2.find((x) => x.id === 'modules_optionnels')
+    expect(modItem.impactLabel).toContain('3,5 %')
+    const irItem = g.priorite2.find((x) => x.id === 'ir_offre')
+    const basIdx = irItem.impactLabel.indexOf('(cas bas')
+    const hautIdx = irItem.impactLabel.indexOf('(cas haut')
+    expect(basIdx).toBeGreaterThan(-1)
+    expect(hautIdx).toBeGreaterThan(basIdx)
   })
 })
 

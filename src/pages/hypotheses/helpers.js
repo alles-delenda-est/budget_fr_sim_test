@@ -464,7 +464,7 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
       titreClair: 'Effet économique d\'une hausse de l\'impôt sur le revenu',
       ceQueCest: 'Selon la sensibilité retenue pour l\'offre de travail, une hausse de l\'impôt sur le revenu peut soit rapporter des recettes à long terme, soit freiner suffisamment l\'activité pour peser sur le solde.',
       valeurRetenue: `Sensibilité travail ${fmt(eL.value, 2)} (fourchette ${fmt(eL.low, 2)} à ${fmt(eL.high, 2)})`,
-      impactLabel: `À 30 ans pour +1 % d'IR : ${fmt(irGapLow, 1, { signed: true })} Md€ (cas bas) à ${fmt(irGapHigh, 1, { signed: true })} Md€ (cas haut), centre ${fmt(irGapCentral, 1, { signed: true })} Md€`,
+      impactLabel: `À 30 ans pour +1 % d'IR : ${fmt(irGapHigh, 1, { signed: true })} Md€ (cas bas, e_L = ${fmt(eL.high, 2)}) à ${fmt(irGapLow, 1, { signed: true })} Md€ (cas haut, e_L = ${fmt(eL.low, 2)}), centre ${fmt(irGapCentral, 1, { signed: true })} Md€`,
       statut: 'non validé',
     },
     {
@@ -472,7 +472,7 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
       titreClair: 'Modules expérimentaux (taxe sur la valeur du sol et comptes notionnels)',
       ceQueCest: 'Désactivés par défaut ; reposent sur des études ou ordres de grandeur provisoires qui méritent relecture si vous les mettez en avant.',
       valeurRetenue: 'Désactivés par défaut (opt-in)',
-      impactLabel: `Actualisation foncière ${fmt(P['lvt.capi.taux_actualisation'] * 100, 1)} % ; effet sol retraites NDC provisoire`,
+      impactLabel: `Actualisation foncière ${fmt(P['lvt.capi.taux_actualisation'], 1)} % ; stabilisation retraites NDC en forme réduite provisoire`,
       statut: 'non validé',
     },
     {

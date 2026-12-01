@@ -176,11 +176,11 @@ export function computeIncidenceAtYear(result, t, P, { lvtScenario = null, lvtCo
 
   const isMixedSign = grossPos > 1e-6 && grossNeg < -1e-6
   const maxAbsPillar = Math.max(1e-6, ...Object.values(pillarAcc).map((p) => Math.abs(p.exAnte)))
-  const sumAbsPillar = Math.max(1e-6, Object.values(pillarAcc).reduce((s, p) => s + Math.abs(p.exAnte), 0))
+  const rawSumAbsPillar = Object.values(pillarAcc).reduce((s, p) => s + Math.abs(p.exAnte), 0)
 
   const pillars = EFFORT_PILLARS.map((def) => {
     const acc = pillarAcc[def.id]
-    const sharePct = isMixedSign ? null : (Math.abs(acc.exAnte) / sumAbsPillar) * 100
+    const sharePct = isMixedSign || rawSumAbsPillar <= 1e-6 ? null : (Math.abs(acc.exAnte) / rawSumAbsPillar) * 100
     const barPct = Math.min(100, (Math.abs(acc.exAnte) / maxAbsPillar) * 100)
     return {
       ...def,
@@ -194,7 +194,7 @@ export function computeIncidenceAtYear(result, t, P, { lvtScenario = null, lvtCo
   })
 
   const maxAbsPayer = Math.max(1e-6, ...PAYER_GROUPS.map((g) => Math.max(Math.abs(payerAcc[g.id].exAnte), Math.abs(payerAcc[g.id].exPost))))
-  const sumAbsPayer = Math.max(1e-6, PAYER_GROUPS.reduce((s, g) => s + Math.abs(payerAcc[g.id].exAnte), 0))
+  const rawSumAbsPayer = PAYER_GROUPS.reduce((s, g) => s + Math.abs(payerAcc[g.id].exAnte), 0)
   const payers = PAYER_GROUPS.map((g) => {
     const acc = payerAcc[g.id]
     return {
@@ -202,7 +202,7 @@ export function computeIncidenceAtYear(result, t, P, { lvtScenario = null, lvtCo
       exAnte: acc.exAnte,
       exPost: acc.exPost,
       gdpPct: (acc.exAnte / gdp) * 100,
-      sharePct: isMixedSign ? null : (Math.abs(acc.exAnte) / sumAbsPayer) * 100,
+      sharePct: isMixedSign || rawSumAbsPayer <= 1e-6 ? null : (Math.abs(acc.exAnte) / rawSumAbsPayer) * 100,
       barPct: Math.min(100, (Math.abs(acc.exAnte) / maxAbsPayer) * 100),
       note: INCIDENCE_NOTES[g.id],
     }
