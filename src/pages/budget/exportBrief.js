@@ -140,16 +140,17 @@ function describeMilestones(targets) {
   if (!targets) return null
   const stab = targets.debtStabilization
   const def3 = targets.deficit3Pct
+  const fmtSpan = (firstYear, lastYear) => (lastYear > firstYear ? `${firstYear}–${lastYear}` : `${firstYear}`)
   const stabText = stab.status === 'sustained'
     ? `Dette stabilisée dès ${stab.year} (variation fin d'horizon : ${fmt(stab.endDeltaPp, 2, { signed: true })} pt PIB)`
     : stab.status === 'transient'
-      ? `Stabilisation temporaire (${stab.firstYear}–${stab.lastYear}) puis reprise (${fmt(stab.endDeltaPp, 2, { signed: true })} pt PIB en ${targets.endYear})`
+      ? `Stabilisation temporaire (${fmtSpan(stab.firstYear, stab.lastYear)}) puis reprise (${fmt(stab.endDeltaPp, 2, { signed: true })} pt PIB en ${targets.endYear})`
       : `Dette non stabilisée en ${targets.endYear} (${fmt(stab.endDeltaPp, 2, { signed: true })} pt PIB la dernière année)`
 
   const def3Text = def3.status === 'sustained'
     ? `Solde ≥ −3,0 % du PIB atteint dès ${def3.year} (${fmt(def3.endBalancePct, 2)} % en ${targets.endYear})`
     : def3.status === 'transient'
-      ? `Seuil de −3,0 % atteint temporairement (${def3.firstYear}–${def3.lastYear}), repassant à ${fmt(def3.endBalancePct, 2)} % en ${targets.endYear}`
+      ? `Seuil de −3,0 % atteint temporairement (${fmtSpan(def3.firstYear, def3.lastYear)}), repassant à ${fmt(def3.endBalancePct, 2)} % en ${targets.endYear}`
       : `Seuil de −3,0 % non atteint d'ici ${targets.endYear} (${fmt(def3.endBalancePct, 2)} % du PIB)`
 
   const sp = targets.endYearTarget
@@ -270,6 +271,8 @@ export function buildBriefData({
   const measures = []
   let grossRevMd = 0
   let grossSpendMd = 0
+  let grossPosMd = 0
+  let grossNegMd = 0
   let totalExAnteMd = 0
 
   for (const l of LEVERS) {
@@ -279,6 +282,8 @@ export function buildBriefData({
     totalExAnteMd += yieldMd
     if (l.type === 'recette') grossRevMd += yieldMd
     else grossSpendMd += yieldMd
+    if (yieldMd > 1e-6) grossPosMd += yieldMd
+    else if (yieldMd < -1e-6) grossNegMd += yieldMd
 
     const fam = FAMILY_LABELS[leverGroup(l)] ?? l.type
     let status = l.statut
@@ -303,27 +308,36 @@ export function buildBriefData({
 
   if (lvtScenario && lvtScenario.code > 0) {
     const lvtEndMd = result.total[N]?.byInstrument?.taxe_valeur_sol?.exAnte ?? 0
-    totalExAnteMd += lvtEndMd
-    grossRevMd += lvtEndMd
+    const lvtGdpBase = result.total[N]?.gdpBase
+    const lvtBaseMd = Number.isFinite(lvtGdpBase) && lvtGdpBase > 0 ? (lvtEndMd / lvtGdpBase) * P['base.pib.2025'] : lvtEndMd
+    totalExAnteMd += lvtBaseMd
+    grossRevMd += lvtBaseMd
+    if (lvtBaseMd > 1e-6) grossPosMd += lvtBaseMd
+    else if (lvtBaseMd < -1e-6) grossNegMd += lvtBaseMd
     measures.push({
       id: 'taxe_valeur_sol',
       titre: `Taxe sur la valeur du sol (${lvtScenario.id})`,
       family: 'Recettes (module)',
       setting: `${lvtScenario.libelle}${lvtSetting?.ocde ? ' + OCDE' : ''}`,
-      exAnteMd: lvtEndMd,
+      exAnteMd: lvtBaseMd,
       calendar: 'Dès 2027',
       status: 'LVTShift (capitalisation foncière et transfert Sécurité sociale → État inclus)',
     })
   }
 
+  const isMixedSignExec = grossPosMd > 0.05 && grossNegMd < -0.05
   const totalAbsEff = Math.abs(grossRevMd) + Math.abs(grossSpendMd)
-  const revSharePct = totalAbsEff > 0.05 ? (Math.abs(grossRevMd) / totalAbsEff) * 100 : null
+  const revSharePct = !isMixedSignExec && totalAbsEff > 0.05 ? (Math.abs(grossRevMd) / totalAbsEff) * 100 : null
   const spendSharePct = revSharePct !== null ? 100 - revSharePct : null
 
   const milestoneTexts = describeMilestones(targets)
   const execPoints = []
   if (measures.length === 0) {
     execPoints.push('Aucun levier budgétaire actif (trajectoire sans mesure nouvelle).')
+  } else if (isMixedSignExec) {
+    execPoints.push(
+      `Effort statique net en régime permanent : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — paquet mixte : ${fmt(grossPosMd, 1, { signed: true })} Md€ de redressement / ${fmt(grossNegMd, 1, { signed: true })} Md€ d'allègements ou moyens nouveaux.`,
+    )
   } else if (revSharePct !== null) {
     execPoints.push(
       `Effort statique en régime permanent : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — ${fmt(revSharePct, 0)} % recettes / ${fmt(spendSharePct, 0)} % dépenses et prestations.`,
@@ -456,7 +470,7 @@ export function buildBriefData({
       phasingLabel: phasingYears > 1 ? `Progressive sur ${phasingYears} ans (2027–${2026 + phasingYears}, hors calendrier légal)` : 'Immédiate dès 2027 (1 an)',
       frameworkLabel,
       dynamicsLabel,
-      pinnedLabel: pinnedScenario?.label ?? null,
+      pinnedLabel: pinnedScenario ? (pinnedScenario.label?.trim() || 'Scénario A') : null,
       stressTitle: stressTest?.titre ?? null,
       hasIr,
     },

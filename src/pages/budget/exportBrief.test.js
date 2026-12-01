@@ -134,4 +134,49 @@ describe('export « Note de synthèse » (exportBrief.js)', () => {
     expect(mdCell('# Titre injecté')).toBe('\\# Titre injecté')
     expect(safeFilename('../../etc/passwd?a=1')).toBe('etc-passwd-a-1')
   })
+
+  it('ramène le module LVT en base PIB 2025, normalise un libellé A vide, évite le % mixte et formate les jalons d\'une seule année', () => {
+    const lvtScenario = LVT_SCENARIO_BY_CODE[5]
+    const lvtSetting = { scenario: 5, ocde: 0 }
+    const modules = [{ module: LVT_MODULE, levers: { scenario: 5, offre_ocde: 0 } }]
+    const res = projectScenario({ levers: { tva_normal: -2, ondam: -6 }, horizon: 'trenteAns', modules })
+    const ref = projectScenario({ levers: {}, horizon: 'trenteAns' })
+    const resA = projectScenario({ levers: { tva_normal: 2 }, horizon: 'trenteAns' })
+
+    const fakeTargets = {
+      endYear: 2056,
+      debtStabilization: { status: 'transient', firstYear: 2029, lastYear: 2029, endDeltaPp: 1.5 },
+      deficit3Pct: { status: 'transient', firstYear: 2030, lastYear: 2030, endBalancePct: -4.2 },
+      endYearTarget: null,
+      euNetExpenditure: null,
+    }
+
+    const data = buildBriefData({
+      result: res,
+      reference: ref,
+      resultA: resA,
+      pinnedScenario: { label: '   ', values: { tva_normal: 2 } },
+      values: { tva_normal: -2, ondam: -6 },
+      horizon: 'trenteAns',
+      lvtSetting,
+      lvtScenario,
+      targets: fakeTargets,
+      P,
+      eps: EPS,
+      epsOffre: EPS_OFFRE,
+      stamp: versionStamp(),
+      dateIso: '2026-12-01',
+    })
+
+    const lvtRow = data.measures.find((m) => m.id === 'taxe_valeur_sol')
+    expect(lvtRow.exAnteMd).toBeCloseTo(-2.43, 1) // ~-2,4 Md€ base 2025 (et non ~-5,9 Md€ nominal 2056)
+    expect(data.meta.pinnedLabel).toBe('Scénario A')
+
+    const md = formatBriefMarkdown(data)
+    expect(md).toContain('paquet mixte')
+    expect(md).not.toContain('% recettes /')
+    expect(md).toContain('(2029)')
+    expect(md).not.toContain('2029–2029')
+    expect(md).toContain('Scén. A (%)')
+  })
 })

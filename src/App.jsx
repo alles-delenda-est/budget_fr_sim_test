@@ -16,7 +16,18 @@ function App() {
 
   return (
     <>
-      <a className="skip-link" href="#main-content">Aller au contenu principal</a>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault()
+          const target = document.getElementById('main-content')
+          target?.focus()
+          target?.scrollIntoView?.({ block: 'start' })
+        }}
+      >
+        Aller au contenu principal
+      </a>
       <ReviewBanner />
       <div className="app">
         <header className="header">
@@ -29,7 +40,7 @@ function App() {
         <Navigation currentPage={currentPage} navigateTo={navigateTo} />
 
         <main id="main-content" className="main-content" tabIndex={-1}>
-          <ErrorBoundary>
+          <ErrorBoundary key={currentPage}>
             <Suspense fallback={<div className="sb-help" role="status">Chargement de la page…</div>}>
               {currentPage === 'intro' && <IntroPage navigateTo={navigateTo} />}
               {currentPage === 'budget' && <SimulateurBudgetPage />}

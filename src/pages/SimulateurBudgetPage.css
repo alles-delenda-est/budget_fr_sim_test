@@ -252,4 +252,6 @@
   .sb-print-charts .sb-charts { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6pt !important; }
   .sb-print-charts .sb-chart figcaption { font-size: 8.5pt; margin-bottom: 1pt; }
   .sb-print-charts .recharts-responsive-container { height: 150px !important; }
+  .sb-print-charts .recharts-wrapper { width: 100% !important; height: 150px !important; }
+  .sb-print-charts .recharts-surface { width: 100% !important; height: 100% !important; }
 }

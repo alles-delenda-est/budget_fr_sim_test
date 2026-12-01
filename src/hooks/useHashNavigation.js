@@ -15,7 +15,10 @@ export default function useHashNavigation(defaultPage = 'intro') {
   })
 
   useEffect(() => {
-    const onHashChange = () => setCurrentPage(parseHash(defaultPage))
+    const onHashChange = () => {
+      if (window.location.hash && !window.location.hash.startsWith('#/')) return
+      setCurrentPage(parseHash(defaultPage))
+    }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [defaultPage])

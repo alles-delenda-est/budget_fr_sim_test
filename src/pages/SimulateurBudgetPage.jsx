@@ -222,13 +222,17 @@ export default function SimulateurBudgetPage() {
   // Aucune ligne d'offre non nulle dans le résultat du moteur : le choix bas / central / haut ne change rien.
   const noSupplyEffect = !hasSupplyEffect(result)
 
+  const effectivePinnedLabel = pinnedScenario ? (pinnedScenario.label?.trim() || 'Scénario A') : null
+
   const isIdenticalToA = useMemo(() => {
     if (!pinnedScenario) return false
+    const pinnedStressCfg = pinnedScenario.stressId ? resolveStressConfig(pinnedScenario.stressId, horizonYears, P) : null
+    const pinnedEffectiveRegime = pinnedStressCfg?.demandRegime ?? pinnedScenario.demandRegime ?? DEFAULT_REGIME
     return scenariosEqual(
       { values: deferredValues, ysCase, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, demandRegime: effectiveRegime, endogenousInflation, phasingYears },
-      pinnedScenario,
+      { ...pinnedScenario, demandRegime: pinnedEffectiveRegime },
     )
-  }, [pinnedScenario, deferredValues, ysCase, activeStress, macroId, stressId, lvtSetting, effectiveRegime, endogenousInflation, phasingYears])
+  }, [pinnedScenario, horizonYears, deferredValues, ysCase, activeStress, macroId, stressId, lvtSetting, effectiveRegime, endogenousInflation, phasingYears])
 
   // Adresse du scénario mise à jour sans entrée d'historique, avec un délai pour ne pas écrire à chaque cran de curseur.
   useEffect(() => {
@@ -327,12 +331,10 @@ export default function SimulateurBudgetPage() {
   const handleReset = useCallback(() => { setValues({}); setLvt(DEFAULT_LVT) }, [])
   const handleExtreme = useCallback((w) => setValues(extremeLevers(w)), [])
   const toggleStress = useCallback((id) => {
-    setStressId((prev) => {
-      const next = prev === id ? null : id
-      if (next) setMacroId(null)
-      return next
-    })
-  }, [])
+    const next = stressId === id ? null : id
+    setStressId(next)
+    if (next) setMacroId(null)
+  }, [stressId])
   const applyScenario = (scenario) => {
     if (scenario.id === 'reference') {
       setValues({})
@@ -354,10 +356,10 @@ export default function SimulateurBudgetPage() {
     macroId: activeStress ? null : macroId,
     stressId,
     lvt: lvtSetting ? { ...lvtSetting } : DEFAULT_LVT,
-    demandRegime: effectiveRegime,
+    demandRegime,
     endogenousInflation,
     phasingYears,
-  }), [values, activeStress, macroId, stressId, lvtSetting, phasingYears, ysCase, effectiveRegime, endogenousInflation])
+  }), [values, activeStress, macroId, stressId, lvtSetting, phasingYears, ysCase, demandRegime, endogenousInflation])
 
   const handlePinCurrent = () => {
     const nextPin = captureCurrentAsPin()
@@ -562,7 +564,7 @@ export default function SimulateurBudgetPage() {
               hasStressTest={Boolean(activeStress)}
               showBand={activeShowBand}
               bandTier2Year={warningsBas?.tier2?.year ?? null}
-              pinnedLabel={pinnedScenario?.label ?? null}
+              pinnedLabel={effectivePinnedLabel}
               tier2A={warningsA?.tier2 ?? null}
             />
           </div>
@@ -575,7 +577,7 @@ export default function SimulateurBudgetPage() {
               hasComparison={Boolean(resultA)}
               decompBase={effectiveDecompBase}
               onDecompBase={setDecompBase}
-              pinnedLabel={pinnedScenario?.label ?? null}
+              pinnedLabel={effectivePinnedLabel}
             />
             <IncidencePanel incidence={incidence} year={result.years[yearIdx]} />
             <BlocksTable blocks={blocks} year={result.years[yearIdx]} />

@@ -8,18 +8,18 @@ Ce guide résume, sans jargon ni symbole grec, les **228 paramètres** du simula
 
 Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la quasi-totalité de la fourchette à 10 ans (en points de PIB de dette en 2036) :
 
-1. **L'inflation de long terme (`macro.pi.long` — retenu : 1,85 %/an, fourchette 1,4 % à 2,4 %)**
+1. **L'inflation de long terme (`macro.pi.long` — retenu : 1,85 %/an, fourchette 1,3 % à 2,3 %)**
    - *Effet 2036 :* **~13,5 points de PIB d'écart** entre le bas (168,0 %) et le haut (154,4 %).
    - *Pourquoi ça joue autant :* une inflation plus élevée fait monter le PIB en euros courants plus vite que le stock d'ancienne dette émis à taux fixe ; une inflation trop basse pèse mécaniquement sur le ratio dette/PIB.
 2. **La tendance spontanée des dépenses hors retraites et santé (`ref.derive.b_autres` — retenu : +0,03 pt de PIB/an, fourchette 0 à +0,09)**
    - *Effet 2036 :* **~5,6 points de PIB d'écart** (158,5 % à 164,1 %) ; **~151 points à 30 ans**.
    - *Pourquoi ça joue autant :* estime de combien les « autres dépenses » (État, collectivités, aides, investissement) augmentent sans mesure nouvelle. Le chiffre est calculé directement sur les séries Eurostat 1995–2024 (médiane à 0,03 pt/an, marquée *calculé (estimation)*).
-3. **La réaction des taux d'intérêt quand la dette augmente (`dette.beta` — retenu : 3 points de base par point de dette, fourchette 1 à 5)**
-   - *Effet 2036 :* **~4,3 points de PIB** ; **> 700 points à 30 ans** entre la borne basse et la borne haute !
-   - *Pourquoi ça joue autant :* si la dette monte fortement et que les marchés exigent une prime de risque plus élevée, l'effet « boule de neige » des intérêts domine tout à long terme.
-4. **Le taux d'emprunt de l'État à long terme (`dette.y_long` — retenu : 4,89 %, fourchette 4,4 % à 5,3 %)**
-   - *Effet 2036 :* **~4,6 points de PIB** (157,9 % à 162,5 %).
+3. **Le taux d'emprunt de l'État à long terme (`dette.y_long` — retenu : 4,89 %, fourchette 4,4 % à 5,3 %)**
+   - *Effet 2036 :* **~4,6 points de PIB** (157,9 % à 162,5 %) ; **~95 points à 30 ans**.
    - *Origine :* série Eurostat officielle d'octobre 2026 recoupée aux adjudications AFT.
+4. **La réaction des taux d'intérêt quand la dette augmente (`dette.beta` — retenu : 3 points de base par point de dette, fourchette 1 à 5)**
+   - *Effet 2036 :* **~4,3 points de PIB** (158,3 % à 162,6 %) ; **> 700 points à 30 ans** entre la borne basse et la borne haute !
+   - *Pourquoi ça joue autant :* si la dette monte fortement et que les marchés exigent une prime de risque plus élevée, l'effet « boule de neige » des intérêts domine tout à long terme.
 5. **La croissance de fond de l'économie hors inflation (`macro.g.potentielle` — retenu : 1,05 %/an, fourchette 0,85 % à 1,15 %)**
    - *Effet 2036 :* **~4,1 points de PIB** (159,0 % à 163,1 %) ; **~74 points à 30 ans**.
    - *Origine :* médiane d'automne 2026 du FMI, de l'OCDE, de la Banque de France et de la Commission européenne.

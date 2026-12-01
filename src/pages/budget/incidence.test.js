@@ -105,4 +105,12 @@ describe('incidence statutaire et grandes masses (« Qui paie ? », Stage A)', (
       for (const p of inc.pillars) expect(Number.isFinite(p.exAnte) && Number.isFinite(p.exPost) && Number.isFinite(p.barPct)).toBe(true)
     }
   })
+
+  it('omet les parts en % (sharePct: null) quand le module LVT S1 est seul à rendement net nul', () => {
+    const r = projectScenario({ levers: {}, modules: [{ module: LVT_MODULE, levers: { scenario: 1 } }] })
+    const inc = computeIncidenceAtYear(r, 1, P, { lvtScenario: LVT_SCENARIO_BY_CODE[1] })
+    expect(inc.lvtShift).not.toBeNull()
+    expect(inc.pillars.every((p) => p.sharePct === null)).toBe(true)
+    expect(inc.payers.every((g) => g.sharePct === null)).toBe(true)
+  })
 })
