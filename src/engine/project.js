@@ -21,6 +21,9 @@ export const RATE_MAX = 0.25
 
 /** Régimes de multiplicateurs de demande (Phase 3, opt-in ; 'normal' par défaut = identique au Day 0). */
 export const DEMAND_REGIMES = ['normal', 'recession', 'elb', 'endogene']
+/** Modes de calibrage microsimulé (Day 2b, opt-in ; 'off' par défaut = bit-identique au Day 1). */
+export const MICRO_CALIBRATION_MODES = ['off', 'micro', 'micro_emigration']
+export const DEFAULT_MICRO_CALIBRATION = 'off'
 /** Durées prédéfinies d'étalement pluriannuel des mesures nouvelles (1 = dès 2027 par défaut, 3 = 2027–2029, 5 = 2027–2031 type PSMT). */
 export const PHASING_YEARS = [1, 3, 5]
 export const DEFAULT_PHASING_YEARS = 1
@@ -109,6 +112,10 @@ export function projectScenario(options = {}) {
   if (!Number.isInteger(phasingYears) || phasingYears < 1 || phasingYears > 30) {
     throw new Error(`phasingYears invalide « ${options.phasingYears} »`)
   }
+  const microCalibration = options.microCalibration ?? DEFAULT_MICRO_CALIBRATION
+  if (!MICRO_CALIBRATION_MODES.includes(microCalibration)) {
+    throw new Error(`microCalibration invalide « ${options.microCalibration} »`)
+  }
   const endogenousInflation = Boolean(options.endogenousInflation)
 
   // ---- Instruments : leviers natifs + modules ----
@@ -119,7 +126,7 @@ export function projectScenario(options = {}) {
   const context = hasModules
     ? deepFreeze(structuredClone({ startYear: START_YEAR, endYear: horizon.endYear, nYears: N, years, gdpBase2025: P['base.pib.2025'], params: P }))
     : null
-  const instruments = leversToInstruments(options.levers, P, N, options.ramp, { sigma: options.sigma, ysCase, phasingYears })
+  const instruments = leversToInstruments(options.levers, P, N, options.ramp, { sigma: options.sigma, ysCase, phasingYears, microCalibration })
   const moduleRuns = []
   for (const { module, levers } of options.modules ?? []) {
     const inst = runModule(module, levers, context)
@@ -129,7 +136,9 @@ export function projectScenario(options = {}) {
   const aTot = (inst, t) => BLOCKS.reduce((s, b) => s + inst.aBlocks[b][t], 0)
   const mOf = (inst, t, slackProb) => {
     const cat = inst.categorieByYear ? inst.categorieByYear[t] : inst.categorie
-    const baseM = inst.mByYear ? inst.mByYear[t] : P[`dem.m.${cat}`]
+    const baseM = (microCalibration !== 'off' && Number.isFinite(inst.mMicro))
+      ? inst.mMicro
+      : (inst.mByYear ? inst.mByYear[t] : P[`dem.m.${cat}`])
     return cat ? effectiveMultiplier(cat, baseM, demandRegime, slackProb, P) : baseM
   }
   const tvaShareAt = (t) => instruments.reduce((s, inst) => (inst.id === 'tva_normal' || inst.id === 'tva_tous_taux' ? s + aTot(inst, t) : s), 0)

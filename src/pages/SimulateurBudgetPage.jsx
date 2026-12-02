@@ -1,11 +1,12 @@
 import { useState, useMemo, useEffect, useCallback, useDeferredValue } from 'react'
-import { projectScenario, HORIZONS, START_YEAR } from '../engine/project.js'
+import { projectScenario, HORIZONS, START_YEAR, DEFAULT_MICRO_CALIBRATION } from '../engine/project.js'
 import { resolveParams, PARAM_BY_ID } from '../engine/params.js'
 import LeverPanel from './budget/LeverPanel'
 import Charts from './budget/Charts'
 import { Snapshots, DecompositionTable, BlocksTable, WarningBanner, ComparisonBanner } from './budget/Results'
 import IncidencePanel from './budget/IncidencePanel'
 import { computeIncidenceAtYear } from './budget/incidence'
+import { computeStageBIncidence } from './budget/incidence-stage-b'
 import { evaluateWarnings } from './budget/warnings'
 import ShareButton from './budget/ShareButton'
 import { buildCsv, buildExportRows, downloadCsv, COLUMNS_VS_A } from './budget/exportCsv'
@@ -21,7 +22,7 @@ import { InfoPopover, ParamInfo, StatusBadge } from './budget/InfoPopover'
 import {
   buildSeries, snapshotAt, decomposeAtYear, hasSupplyEffect, mayHaveSupplySpread, blocksAt, paramIdsFor,
   extremeLevers, fmt, evaluateFiscalTargets, defaultScenarioLabel, scenariosEqual,
-  SUPPLY_CASES, DEMAND_REGIME_OPTIONS, PHASING_OPTIONS, FLAGGED_STATUSES,
+  SUPPLY_CASES, DEMAND_REGIME_OPTIONS, MICRO_CALIBRATION_OPTIONS, PHASING_OPTIONS, FLAGGED_STATUSES,
 } from './budget/helpers'
 import { NEUTRAL_SCENARIOS, MACRO_VARIANT_BY_ID, overridesForMacro, matchesScenario } from './budget/presets'
 import './SimulateurBudgetPage.css'
@@ -84,6 +85,7 @@ export default function SimulateurBudgetPage() {
   const [lvt, setLvt] = useState(initial.lvt ?? DEFAULT_LVT)
   const [demandRegime, setDemandRegime] = useState(initial.demandRegime ?? DEFAULT_REGIME)
   const [endogenousInflation, setEndogenousInflation] = useState(Boolean(initial.endogenousInflation))
+  const [microCalibration, setMicroCalibration] = useState(initial.microCalibration ?? DEFAULT_MICRO_CALIBRATION)
   const [showBand, setShowBand] = useState(true)
   const [pinnedScenario, setPinnedScenario] = useState(() => initial.pinned ?? null)
   const [decompBase, setDecompBase] = useState('ref')
@@ -115,9 +117,10 @@ export default function SimulateurBudgetPage() {
       ysCase,
       demandRegime: effectiveRegime,
       endogenousInflation,
+      microCalibration,
       yDExog: stressConfig?.yDExog,
     }),
-    [stressConfig, horizon, ysCase, effectiveRegime, endogenousInflation],
+    [stressConfig, horizon, ysCase, effectiveRegime, endogenousInflation, microCalibration],
   )
   const result = useMemo(
     () => projectScenario({
@@ -129,19 +132,20 @@ export default function SimulateurBudgetPage() {
       modules,
       demandRegime: effectiveRegime,
       endogenousInflation,
+      microCalibration,
       yDExog: stressConfig?.yDExog,
     }),
-    [deferredValues, overrides, horizon, ysCase, phasingYears, modules, effectiveRegime, endogenousInflation, stressConfig],
+    [deferredValues, overrides, horizon, ysCase, phasingYears, modules, effectiveRegime, endogenousInflation, microCalibration, stressConfig],
   )
   const centralReference = useMemo(
-    () => (stressConfig ? projectScenario({ levers: {}, horizon, ysCase, demandRegime, endogenousInflation }) : null),
-    [stressConfig, horizon, ysCase, demandRegime, endogenousInflation],
+    () => (stressConfig ? projectScenario({ levers: {}, horizon, ysCase, demandRegime, endogenousInflation, microCalibration }) : null),
+    [stressConfig, horizon, ysCase, demandRegime, endogenousInflation, microCalibration],
   )
   const unshockedResult = useMemo(
     () => (stressConfig
-      ? projectScenario({ levers: deferredValues, horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation })
+      ? projectScenario({ levers: deferredValues, horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation, microCalibration })
       : null),
-    [stressConfig, deferredValues, horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation],
+    [stressConfig, deferredValues, horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation, microCalibration],
   )
 
   // Éventail paramétrique des effets d'offre (bas / central / haut) : réutilise `result` pour le cas actif (au plus 2 appels différés).
@@ -152,14 +156,14 @@ export default function SimulateurBudgetPage() {
       ? result
       : projectScenario({
           levers: deferredValues, overrides, horizon, ysCase: c, phasingYears, modules,
-          demandRegime: effectiveRegime, endogenousInflation, yDExog: stressConfig?.yDExog,
+          demandRegime: effectiveRegime, endogenousInflation, microCalibration, yDExog: stressConfig?.yDExog,
         }))
     const bas = runCase('bas')
     const central = runCase('central')
     const haut = runCase('haut')
     const spreadExists = bas.total.some((r, t) => Math.abs(haut.total[t].gdpEffect - r.gdpEffect) > 1e-6)
     return spreadExists ? { bas, central, haut } : null
-  }, [potentialSpread, ysCase, result, deferredValues, overrides, horizon, phasingYears, modules, effectiveRegime, endogenousInflation, stressConfig])
+  }, [potentialSpread, ysCase, result, deferredValues, overrides, horizon, phasingYears, modules, effectiveRegime, endogenousInflation, microCalibration, stressConfig])
 
   // Scénario épinglé A (calculé à l'horizon courant ; invariant pendant le glissement des curseurs de B).
   const resultA = useMemo(() => {
@@ -180,6 +184,7 @@ export default function SimulateurBudgetPage() {
       modules: modA,
       demandRegime: regA,
       endogenousInflation: Boolean(pinnedScenario.endogenousInflation),
+      microCalibration: pinnedScenario.microCalibration ?? DEFAULT_MICRO_CALIBRATION,
       yDExog: stressCfgA?.yDExog,
     })
   }, [pinnedScenario, horizon, horizonYears])
@@ -206,9 +211,13 @@ export default function SimulateurBudgetPage() {
   const effectiveDecompBase = resultA && decompBase === 'pinned' ? 'pinned' : 'ref'
   const decompBaseline = effectiveDecompBase === 'pinned' ? resultA : reference
   const decomposition = useMemo(() => decomposeAtYear(result, decompBaseline, yearIdx, EPS, EPS_OFFRE), [result, decompBaseline, yearIdx])
+  const stageB = useMemo(
+    () => computeStageBIncidence({ values: deferredValues, lvtScenario, P: activeP }),
+    [deferredValues, lvtScenario, activeP],
+  )
   const incidence = useMemo(
-    () => computeIncidenceAtYear(result, yearIdx, activeP, { lvtScenario, lvtCompanyShiftMd: lvtScenario?.companyLandMd ?? 0 }),
-    [result, yearIdx, activeP, lvtScenario],
+    () => computeIncidenceAtYear(result, yearIdx, activeP, { lvtScenario, lvtCompanyShiftMd: lvtScenario?.companyLandMd ?? 0, microsimSnapshot: stageB }),
+    [result, yearIdx, activeP, lvtScenario, stageB],
   )
   const blocks = useMemo(() => blocksAt(result, reference, yearIdx, resultA), [result, reference, yearIdx, resultA])
   const paramIds = useMemo(() => {
@@ -229,10 +238,10 @@ export default function SimulateurBudgetPage() {
     const pinnedStressCfg = pinnedScenario.stressId ? resolveStressConfig(pinnedScenario.stressId, horizonYears, P) : null
     const pinnedEffectiveRegime = pinnedStressCfg?.demandRegime ?? pinnedScenario.demandRegime ?? DEFAULT_REGIME
     return scenariosEqual(
-      { values: deferredValues, ysCase, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, demandRegime: effectiveRegime, endogenousInflation, phasingYears },
+      { values: deferredValues, ysCase, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, demandRegime: effectiveRegime, endogenousInflation, microCalibration, phasingYears },
       { ...pinnedScenario, demandRegime: pinnedEffectiveRegime },
     )
-  }, [pinnedScenario, horizonYears, deferredValues, ysCase, activeStress, macroId, stressId, lvtSetting, effectiveRegime, endogenousInflation, phasingYears])
+  }, [pinnedScenario, horizonYears, deferredValues, ysCase, activeStress, macroId, stressId, lvtSetting, effectiveRegime, endogenousInflation, microCalibration, phasingYears])
 
   // Adresse du scénario mise à jour sans entrée d'historique, avec un délai pour ne pas écrire à chaque cran de curseur.
   useEffect(() => {
@@ -240,11 +249,11 @@ export default function SimulateurBudgetPage() {
       window.history.replaceState(
         window.history.state,
         '',
-        scenarioHash({ values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, pinned: pinnedScenario }),
+        scenarioHash({ values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, microCalibration, pinned: pinnedScenario }),
       )
     }, 300)
     return () => clearTimeout(timer)
-  }, [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, pinnedScenario])
+  }, [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, microCalibration, pinnedScenario])
 
   const dynamicsLabel = useMemo(() => {
     const parts = []
@@ -252,12 +261,15 @@ export default function SimulateurBudgetPage() {
       parts.push(`Régime E4 : ${DEMAND_REGIME_OPTIONS.find((o) => o.id === effectiveRegime)?.label ?? effectiveRegime}${stressConfig?.demandRegime ? ' (imposé par le choc)' : ''}`)
     }
     if (endogenousInflation) parts.push('Inflation endogène et répercussion TVA actives')
+    if (microCalibration !== DEFAULT_MICRO_CALIBRATION) {
+      parts.push(`Calibrage microsimulé : ${MICRO_CALIBRATION_OPTIONS.find((o) => o.id === microCalibration)?.label ?? microCalibration}`)
+    }
     return parts.length ? parts.join(' · ') : null
-  }, [effectiveRegime, endogenousInflation, stressConfig])
+  }, [effectiveRegime, endogenousInflation, microCalibration, stressConfig])
 
   const shareScenarioState = useMemo(() => ({
-    values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, pinned: pinnedScenario,
-  }), [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, pinnedScenario])
+    values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, microCalibration, pinned: pinnedScenario,
+  }), [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, microCalibration, pinnedScenario])
 
   const briefData = useMemo(() => buildBriefData({
     result,
@@ -358,8 +370,9 @@ export default function SimulateurBudgetPage() {
     lvt: lvtSetting ? { ...lvtSetting } : DEFAULT_LVT,
     demandRegime,
     endogenousInflation,
+    microCalibration,
     phasingYears,
-  }), [values, activeStress, macroId, stressId, lvtSetting, phasingYears, ysCase, demandRegime, endogenousInflation])
+  }), [values, activeStress, macroId, stressId, lvtSetting, phasingYears, ysCase, demandRegime, endogenousInflation, microCalibration])
 
   const handlePinCurrent = () => {
     const nextPin = captureCurrentAsPin()
@@ -377,6 +390,7 @@ export default function SimulateurBudgetPage() {
     setLvt(pinnedScenario.lvt ? { ...pinnedScenario.lvt } : DEFAULT_LVT)
     setDemandRegime(pinnedScenario.demandRegime ?? DEFAULT_REGIME)
     setEndogenousInflation(Boolean(pinnedScenario.endogenousInflation))
+    setMicroCalibration(pinnedScenario.microCalibration ?? DEFAULT_MICRO_CALIBRATION)
     setPhasingYears(pinnedScenario.phasingYears ?? DEFAULT_PHASING)
     setPinnedScenario(prevB)
     setCompareLiveMsg('Scénarios A et B échangés.')
@@ -433,7 +447,7 @@ export default function SimulateurBudgetPage() {
             </label>
           </div>
           <p className="sb-help">Bas et haut désignent les résultats les moins et les plus favorables pour le PIB, et non l&apos;ordre statistique des valeurs (σ). Au-delà de dix ans, lisez les trois cas ensemble : le modèle reste déterministe. L&apos;étalement sur 3 ou 5 ans lisse le choc de demande initial (E4) et la trajectoire de dépense nette sans modifier les calendriers légaux par génération (âge légal).</p>
-        <details className="sb-module-details" open={effectiveRegime !== DEFAULT_REGIME || endogenousInflation}>
+        <details className="sb-module-details" open={effectiveRegime !== DEFAULT_REGIME || endogenousInflation || microCalibration !== DEFAULT_MICRO_CALIBRATION}>
           <summary>
             Dynamiques avancées (optionnelles){dynamicsLabel ? ` — actives : ${dynamicsLabel}` : ' — désactivées par défaut'}
           </summary>
@@ -445,12 +459,18 @@ export default function SimulateurBudgetPage() {
               </select>
               {stressConfig?.demandRegime && <p className="sb-hint">Imposé par le stress-test Récession 2027.</p>}
             </div>
+            <div>
+              <label htmlFor="sb-micro-cal">Calibrage comportemental microsimulé (<code>policyengine-fr</code>)</label>
+              <select id="sb-micro-cal" value={microCalibration} onChange={(e) => setMicroCalibration(e.target.value)}>
+                {MICRO_CALIBRATION_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+            </div>
             <div className="sb-module-check">
               <input id="sb-infl" type="checkbox" checked={endogenousInflation} onChange={(e) => setEndogenousInflation(e.target.checked)} />
               <label htmlFor="sb-infl">Inflation endogène et répercussion TVA (courbe de Phillips, indexation pensions t−1, OATi)</label>
             </div>
           </div>
-          <p className="sb-help">Désactivées par défaut (hypothèses standards). En régime de récession ou ELB, les multiplicateurs de dépense sont relevés (Gechert &amp; Rannenberg 2018 ; BdF WP 883) ; l&apos;inflation endogène ajoute la répercussion TVA (~80 %), une courbe de Phillips bornée à ±3 pts, l&apos;indexation OATi et le décalage d&apos;un an des pensions (CSS L. 161-25).</p>
+          <p className="sb-help">Désactivées par défaut (hypothèses standards). En régime de récession ou ELB, les multiplicateurs de dépense sont relevés (Gechert &amp; Rannenberg 2018 ; BdF WP 883) ; le calibrage microsimulé opt-in substitue m et θ non double-compté par tranche issus de <code>policyengine-fr</code> (avec option d&apos;émigration fiscale des très hauts patrimoines) ; l&apos;inflation endogène ajoute la répercussion TVA (~80 %), une courbe de Phillips bornée à ±3 pts, l&apos;indexation OATi et le décalage d&apos;un an des pensions (CSS L. 161-25).</p>
         </details>
       </section>
 

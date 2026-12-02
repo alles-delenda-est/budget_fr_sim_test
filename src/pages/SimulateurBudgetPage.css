@@ -121,6 +121,37 @@
 .sb-incid-bench-list li { margin-bottom: 0.35rem; }
 .sb-incid-bench-caveat { color: var(--color-ink-muted, #6b6b6b); }
 
+/* Stage B : microsimulation ménages policyengine-fr (barres divergentes CSS pur, 3 colonnes fixes) */
+.sb-stageb-box { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px dashed var(--color-border, #e0e0e0); }
+.sb-stageb-banner { margin: 0.35rem 0 0.65rem; padding: 0.55rem 0.75rem; border-left: 3px solid #3949ab; background: #f3f5fc; font-size: 0.8125rem; line-height: 1.45; }
+.sb-stageb-warn { margin: 0 0 0.65rem; padding: 0.5rem 0.75rem; border-left: 3px solid #b45309; background: #fffbeb; color: #7a2a00; font-size: 0.8125rem; line-height: 1.4; }
+.sb-stageb-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (min-width: 820px) { .sb-stageb-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+.sb-stageb-sub { font-size: 0.875rem; font-weight: 600; margin: 0 0 0.35rem; color: var(--color-ink, #1a1a1a); }
+.sb-stageb-table { table-layout: fixed; width: 100%; }
+.sb-stageb-col-id { width: 5.2rem; font-weight: 600; }
+.sb-stageb-col-val { width: 5.4rem; }
+.sb-stageb-bar-wrap { display: grid; grid-template-columns: 1fr 1px 1fr; align-items: center; height: 10px; background: var(--color-background, #fafafa); border-radius: 999px; overflow: hidden; }
+.sb-stageb-half { display: flex; height: 100%; }
+.sb-stageb-half-left { justify-content: flex-end; }
+.sb-stageb-half-right { justify-content: flex-start; }
+.sb-stageb-axis { width: 1px; height: 100%; background: var(--color-ink-muted, #999); }
+.sb-stageb-bar { height: 100%; }
+.sb-stageb-bar.sb-stageb-gain { background: #00796b; }
+.sb-stageb-bar.sb-stageb-loss { background: var(--color-accent, #5c6bc0); }
+.sb-stageb-pct { display: block; font-size: 0.75rem; font-variant-numeric: tabular-nums; margin-top: 0.15rem; }
+.sb-stageb-gain { color: #00695c; }
+.sb-stageb-loss { color: #303f9f; }
+.sb-stageb-zero { color: var(--color-ink-muted, #6b6b6b); }
+.sb-stageb-metrics { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 0.65rem; padding: 0.5rem 0.75rem; background: var(--color-background, #fafafa); border: 1px solid var(--color-border-light, #eeeeee); border-radius: 6px; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.sb-table-wrap { overflow-x: auto; max-width: 100%; }
+.sb-stageb-castypes { min-width: 560px; }
+.sb-print-stageb { margin: 2pt 0 0; font-size: 7.1pt; line-height: 1.22; color: #333; }
+@media (max-width: 480px) {
+  .sb-stageb-col-id { width: 4.5rem; }
+  .sb-stageb-col-val { width: 4.5rem; }
+}
+
 .sb-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 @media (min-width: 700px) { .sb-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sb-chart { margin: 0; min-width: 0; }

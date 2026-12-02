@@ -4,6 +4,49 @@ import { InfoPopover } from './InfoPopover'
 
 const pctShare = (v) => (typeof v === 'number' && Number.isFinite(v) ? `${fmt(v, 1)} %` : '—')
 
+function DistBarsTable({ rows, caption, ariaLabel }) {
+  return (
+    <table className="sb-table sb-stageb-table" aria-label={ariaLabel}>
+      <caption className="visually-hidden">{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col" className="sb-stageb-col-id">Tranche</th>
+          <th scope="col" className="sb-stageb-col-bar">Effet (% NDV)</th>
+          <th scope="col" className="sb-num sb-stageb-col-val">€/mén./an</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => {
+          const halfPct = `${Math.round(r.barPct / 2)}%`
+          const cls = r.sign === 'gain' ? 'sb-stageb-gain' : r.sign === 'loss' ? 'sb-stageb-loss' : 'sb-stageb-zero'
+          return (
+            <tr key={r.id}>
+              <th scope="row" className="sb-stageb-col-id">{r.id}</th>
+              <td className="sb-stageb-col-bar">
+                <div className="sb-stageb-bar-wrap" aria-hidden="true">
+                  <div className="sb-stageb-half sb-stageb-half-left">
+                    {r.sign === 'loss' && <div className={`sb-stageb-bar ${cls}`} style={{ width: `${Math.round(r.barPct)}%` }} />}
+                  </div>
+                  <div className="sb-stageb-axis" />
+                  <div className="sb-stageb-half sb-stageb-half-right">
+                    {r.sign === 'gain' && <div className={`sb-stageb-bar ${cls}`} style={{ width: `${Math.round(r.barPct)}%` }} />}
+                  </div>
+                </div>
+                <span className={`sb-stageb-pct ${cls}`} data-bar-width={halfPct}>
+                  {fmt(r.pct_ndv, 2, { signed: true })} %
+                </span>
+              </td>
+              <td className={`sb-num sb-stageb-col-val ${cls}`}>
+                {fmt(r.eur_yr, 0, { signed: true })} €
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
 export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) {
   if (!incidence) return null
   const { hasActivity, isMixedSign, grossPos, grossNeg, totalExAnte, totalExPost, totalGdpPct, pillars, payers, lvtShift, benchmarks, stageB } = incidence
@@ -131,9 +174,105 @@ export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) 
             </div>
           )}
 
-          {/* Vue A3 : Ordres de grandeur moyens & microsimulation */}
+          {/* Vue B : Microsimulation ménages par déciles & Pareto (Stage B, policyengine-fr) */}
+          {stageB?.hasHouseholdMeasures && stageB.deciles?.length === 10 && (
+            <div className="sb-stageb-box">
+              <h3 className="sb-incid-subhead">
+                Incidence microsimulée sur les ménages (<code>policyengine-fr</code>)
+              </h3>
+              <p className="sb-stageb-banner" role="note">
+                <strong>Périmètre couvert par la microsimulation ménages : {fmt(stageB.coveragePct, 0)} %</strong> de l&apos;ajustement actif
+                {stageB.uncoveredLevers?.length > 0 && (
+                  <> (mesures hors champ ménages direct — {stageB.uncoveredLevers.join(', ')} — restant en ventilation statutaire A ci-dessus)</>
+                )}
+                . Modèle calibré 2025 (1 180 tranches Pareto), hors amortisseur {stageB.unmodeledClawbacks?.join(', ').toUpperCase() || 'APL'} (non statutaire).
+              </p>
+
+              {stageB.nonAdditivityWarning && (
+                <p className="sb-stageb-warn" role="note">{stageB.nonAdditivityWarning}</p>
+              )}
+
+              <div className="sb-stageb-grid">
+                <div>
+                  <h4 className="sb-stageb-sub">Déciles de niveau de vie (D1–D10)</h4>
+                  <DistBarsTable
+                    rows={stageB.deciles}
+                    caption="Effet microsimulé sur le revenu disponible après TVA par décile de niveau de vie"
+                    ariaLabel="Effet par décile D1 à D10"
+                  />
+                </div>
+                {stageB.paretoTail?.length > 0 && (
+                  <div>
+                    <h4 className="sb-stageb-sub">Haut de distribution (sous-tranches Pareto emboîtées)</h4>
+                    <DistBarsTable
+                      rows={stageB.paretoTail}
+                      caption="Effet microsimulé sur le haut de distribution Pareto (Top 1% à Top 0,001%)"
+                      ariaLabel="Effet sur le haut de distribution Pareto"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {(stageB.inequalityDelta || stageB.behavioral) && (
+                <div className="sb-stageb-metrics">
+                  {stageB.inequalityDelta && (
+                    <span>
+                      <strong>Inégalités (2025) :</strong> Δ Gini {fmt(stageB.inequalityDelta.gini_delta, 4, { signed: true })} · Δ Pauvreté 60 %{' '}
+                      {fmt(stageB.inequalityDelta.poverty_pp_delta, 2, { signed: true })} pt · Δ D9/D1 {fmt(stageB.inequalityDelta.d9_d1_delta, 3, { signed: true })}
+                    </span>
+                  )}
+                  {stageB.behavioral && (
+                    <span>
+                      <strong>Paramètres comportementaux (central) :</strong> MPC effective m = {fmt(stageB.behavioral.mEffective, 3)} · θ_ETI ={' '}
+                      {fmt(stageB.behavioral.thetaEti, 3)} · θ_émigration = {fmt(stageB.behavioral.thetaEmig, 4)}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {stageB.casTypes?.length > 0 && (
+                <details className="sb-module-details">
+                  <summary>Cas-types représentatifs (8 profils <code>policyengine-fr</code>, €/ménage/an)</summary>
+                  <div className="sb-table-wrap">
+                    <table className="sb-table sb-stageb-castypes">
+                      <caption className="visually-hidden">Impact annuel en euros sur 8 cas-types</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Profil</th>
+                          <th scope="col" className="sb-num">NDV base</th>
+                          <th scope="col" className="sb-num">IR +10 %</th>
+                          <th scope="col" className="sb-num">CSG +1 pt</th>
+                          <th scope="col" className="sb-num">Pensions −1 %</th>
+                          <th scope="col" className="sb-num">ARE −10 %</th>
+                          <th scope="col" className="sb-num">LVT S3+IFI</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {stageB.casTypes.map((c) => (
+                          <tr key={c.id}>
+                            <th scope="row">
+                              <span>{c.label}</span>
+                              <span className="sb-incid-row-sub">{c.subtitle}</span>
+                            </th>
+                            <td className="sb-num">{fmt(c.baseline_ndv_eur, 0)} €</td>
+                            <td className="sb-num">{fmt(c.reform_deltas_eur.ir_plus_10pct, 0, { signed: true })}</td>
+                            <td className="sb-num">{fmt(c.reform_deltas_eur.csg_plus_1pp, 0, { signed: true })}</td>
+                            <td className="sb-num">{fmt(c.reform_deltas_eur.pension_minus_1pct, 0, { signed: true })}</td>
+                            <td className="sb-num">{fmt(c.reform_deltas_eur.are_minus_10pct, 0, { signed: true })}</td>
+                            <td className="sb-num">{fmt(c.reform_deltas_eur.lvt_s3_ifi, 0, { signed: true })}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              )}
+            </div>
+          )}
+
+          {/* Vue A3 : Ordres de grandeur moyens & métadonnées */}
           <details className="sb-module-details">
-            <summary>Ordres de grandeur moyens (dénominateurs sourcés) et microsimulation ménages</summary>
+            <summary>Ordres de grandeur moyens (dénominateurs sourcés) et traçabilité microsimulation</summary>
             {benchmarks.length > 0 && (
               <ul className="sb-incid-bench-list">
                 {benchmarks.map((b) => (
@@ -146,9 +285,9 @@ export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) 
               </ul>
             )}
             <p className="sb-help">
-              {stageB?.available
-                ? 'Instantané de microsimulation ménages (policyengine-fr) chargé.'
-                : 'Ventilation par décile de niveau de vie (D1–D10), taux de pauvreté, indice de Gini et cas-types (policyengine-fr) : prévue dans une étape ultérieure via microsimulation sur données ménages (ERFS/DGFiP/CCSS), évitant toute extrapolation avant calibrage.'}
+              {stageB?.provenance
+                ? `Instantané statique vendu policyengine-fr (${stageB.provenance.commitShort}, au ${stageB.provenance.asOf}, SHA-256 ${stageB.provenance.sha256Short}).`
+                : 'Instantané de microsimulation ménages (policyengine-fr) chargé.'}
             </p>
           </details>
         </>

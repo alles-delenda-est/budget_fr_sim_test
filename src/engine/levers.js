@@ -8,6 +8,7 @@
 import { supplyForCase, supplyPhase, partReelle, thetaNonReel } from './supply.js'
 import { PARAM_BY_ID, resolveParams } from './params.js'
 import { thetaIrTranches } from './ir-tranches.js'
+import { microBehavioralForLever } from './microsim-snapshot.js'
 
 // Textes d'aide calculés depuis le catalogue (aucun chiffre saisi en dur).
 const fr = (v, d = 1) => (d === 1 && Number.isInteger(v) ? String(v) : v.toFixed(d).replace('.', ','))
@@ -206,8 +207,17 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
     const thReel = sup ? partReelle(lever.id, sup.sigma, lever.rendement(P, x), P) : 0
     const leverRamp = rampOpts ?? effectiveRampFor(lever, x, supply.phasingYears)
     const start = leverRamp?.start ?? 1
+    const microMode = supply.microCalibration ?? 'off'
+    const useMicro = microMode !== 'off'
+    const microAtFull = useMicro ? microBehavioralForLever(lever.id, x, { mode: microMode, ysCase: supply.ysCase }) : null
     const thetaByYear = Array.from({ length: nYears + 1 }, (_, t) => {
       const r = ramp(t, leverRamp)
+      if (microAtFull) {
+        if (r === 0) return 0
+        const mb = r === 1 ? microAtFull : microBehavioralForLever(lever.id, x * r, { mode: microMode, ysCase: supply.ysCase })
+        const tot = microMode === 'micro_emigration' ? mb.thetaTotal : mb.thetaEti
+        return sup ? thetaNonReel(tot, mb.thetaReal * supplyPhase(t - start, sup.L, sup.t0)) : tot
+      }
       const theta = r === 1 ? thetaFull : (r === 0 ? 0 : leverTheta(lever, x * r, P))
       return thReel > 0 ? thetaNonReel(theta, thReel * supplyPhase(t - start, sup.L, sup.t0)) : theta
     })
@@ -219,8 +229,10 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
     // sizeByYear passe à x dès `start` pour ne pas compter la rampe deux fois. Un `rampOpts` explicite reste honoré.
     const useSupplyLagOnly = Boolean(lever.rampInSupplyLag && !rampOpts)
     const sizeByYear = Array.from({ length: nYears + 1 }, (_, t) => (useSupplyLagOnly ? (t >= start ? x : 0) : x * ramp(t, leverRamp)))
-    out.push({ id: lever.id, source: 'levier', categorie: lever.categorie, aBlocks, theta: thetaByYear,
-      x, start, sizeByYear })
+    const inst = { id: lever.id, source: 'levier', categorie: lever.categorie, aBlocks, theta: thetaByYear,
+      x, start, sizeByYear }
+    if (microAtFull) inst.mMicro = microAtFull.mEffective
+    out.push(inst)
   }
   return out
 }

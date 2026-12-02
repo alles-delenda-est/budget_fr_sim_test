@@ -9,7 +9,7 @@ import { MACRO_VARIANT_BY_ID, matchesScenario, NEUTRAL_SCENARIOS } from './prese
 import { STRESS_TEST_BY_ID } from './stressTests.js'
 
 const NF = (d) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d })
-const FORMATS = { 0: NF(0), 1: NF(1), 2: NF(2), 3: NF(3) }
+const FORMATS = { 0: NF(0), 1: NF(1), 2: NF(2), 3: NF(3), 4: NF(4) }
 
 /** Seuil à partir duquel `fmt` abrège (en valeur absolue arrondie) : « 12,3 k » au-delà de 10 000, notation « 1,23e12 » au-delà de 1 million. */
 export const FMT_COMPACT_FROM = 1e4
@@ -54,6 +54,12 @@ export const DEMAND_REGIME_OPTIONS = [
   { id: 'recession', label: 'Récession (multiplicateurs accrus)' },
   { id: 'elb', label: 'Taux plancher / ELB (majoration maximale)' },
   { id: 'endogene', label: 'Endogène (transition logistique sur chômage)' },
+]
+
+export const MICRO_CALIBRATION_OPTIONS = [
+  { id: 'off', label: 'Standard Day 1 (défaut — θ et m du catalogue)' },
+  { id: 'micro', label: 'Microsimulé policyengine-fr (MPC + ETI/e_L par tranche)' },
+  { id: 'micro_emigration', label: 'Microsimulé + émigration hauts patrimoines (CGI art. 965)' },
 ]
 
 export const PHASING_OPTIONS = [
@@ -540,6 +546,7 @@ export function scenariosEqual(a, b) {
   if ((a.stressId ?? null) !== (b.stressId ?? null)) return false
   if ((a.demandRegime ?? 'normal') !== (b.demandRegime ?? 'normal')) return false
   if (Boolean(a.endogenousInflation) !== Boolean(b.endogenousInflation)) return false
+  if ((a.microCalibration ?? 'off') !== (b.microCalibration ?? 'off')) return false
   if ((a.phasingYears ?? 1) !== (b.phasingYears ?? 1)) return false
   const lvtA = a.lvt?.scenario > 0 ? `${a.lvt.scenario}:${a.lvt.ocde ? 1 : 0}` : '0'
   const lvtB = b.lvt?.scenario > 0 ? `${b.lvt.scenario}:${b.lvt.ocde ? 1 : 0}` : '0'
