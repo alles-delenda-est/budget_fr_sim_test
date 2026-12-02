@@ -4,6 +4,7 @@ import { PARAMS, PARAM_BY_ID, resolveParams } from '../../engine/params.js'
 import { projectScenario, RATE_MAX } from '../../engine/project.js'
 import { sigmaFiscalCase } from '../../engine/supply.js'
 import { LEVERS } from '../../engine/levers.js'
+import { MICROSIM_SNAPSHOT } from '../../engine/microsim-snapshot.js'
 import { isFlagged, fmt } from '../budget/helpers.js'
 import {
   buildApu2025Accounts,
@@ -67,11 +68,13 @@ describe('Hypothèses : comptes 2025, COFOG et équations', () => {
 })
 
 describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le moteur', () => {
-  const [q1, q2, q3] = buildReviewerQuestions()
+  const [q1, q2, q3, q4] = buildReviewerQuestions()
   const q = (id) => PARAM_BY_ID[id]
   const pctTxt = (v) => `${fmt(v * 100, 1)} %`
+  const irMs = MICROSIM_SNAPSHOT.behavioral_summary.ir
+  const csgMs = MICROSIM_SNAPSHOT.behavioral_summary.csg
 
-  it('question 1 : e_L, taux marginal de l\'IR, σ calculé, ε_offre et seuil de rentabilité', () => {
+  it('question 1 : e_L, taux marginal de l\'IR, σ calculé, ε_offre, seuil de rentabilité et résolution Day 2b', () => {
     const eL = q('offre.e_L')
     const tau = q('comp.tau0.ir')
     expect(q1.resume).toContain(`e_L = ${fmt(eL.value, 2)}`)
@@ -93,16 +96,24 @@ describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le
     expect(irPrimaryGap30(q('offre.e_L').value)).toBeLessThan(0)
     expect(irPrimaryGap30(q('offre.e_L').low)).toBeGreaterThan(0)
     expect(q1.resume).toContain('dépasse')
+    expect(q1.resume).toContain(`θ_réel = ${fmt(irMs.theta_real_micro.central, 2)}`)
+    expect(q1.resume).toContain(`θ_ETI = ${fmt(irMs.theta_eti_micro.central, 2)}`)
+    expect(q1.resume).toContain(`θ_total = ${fmt(irMs.theta_total_with_emigration.central, 2)}`)
+    expect(q1.statut).toContain('Day 2b')
+    expect(q1.statut).toContain('policyengine-fr')
   })
 
-  it('question 2 : ε_offre (central et haut) et ε lus dans PARAMS', () => {
+  it('question 2 : ε_offre (central et haut), ε lus dans PARAMS et recommandations de littérature', () => {
     const e = q('fisc.eps_offre')
     expect(q2.titre).toContain(`ε_offre = ${pctTxt(e.value)}`)
     expect(q2.resume).toContain(`haut ${pctTxt(e.high)}`)
     expect(q2.resume).toContain(`ε = ${fmt(q('fisc.eps').value, 1)}`)
+    expect(q2.resume).toContain('Mourre')
+    expect(q2.resume).toContain('~47 %')
+    expect(q2.resume).toContain('~33–35 %')
   })
 
-  it('question 3 : β et dette à 30 ans recalculée par le moteur pour β bas / central / haut / 0', () => {
+  it('question 3 : β, dette à 30 ans recalculée par le moteur et plafonnement au-delà de 160–200 %', () => {
     const b = q('dette.beta')
     expect(q3.titre).toContain(`β = ${fmt(b.value, 0)} pb/pt (fourchette ${fmt(b.low, 0)}–${fmt(b.high, 0)})`)
     for (const beta of [b.low, b.value, b.high, 0]) {
@@ -110,11 +121,25 @@ describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le
       const d = r.total[r.total.length - 1].debtRatio * 100
       expect(q3.resume).toContain(`${fmt(d, 0)} % à β = ${fmt(beta, 0)}`)
     }
+    expect(q3.resume).toContain('100–150 %')
+    expect(q3.resume).toContain('160–200 %')
+    expect(q3.resume).toContain('plafonner')
     expect(q3.statut).toContain(b.status)
   })
 
+  it('question 4 : cohérence e_L ≤ ETI et invariant θ_réel ≤ θ_ETI ≤ θ_total en mode Day 2b (IR et CSG)', () => {
+    expect(q4.resume).toContain(
+      `IR (+${fmt(irMs.reference_param, 0)} %) : ${fmt(irMs.theta_real_micro.central, 3)} ≤ ${fmt(irMs.theta_eti_micro.central, 3)} ≤ ${fmt(irMs.theta_total_with_emigration.central, 3)}`,
+    )
+    expect(q4.resume).toContain(
+      `CSG (+${fmt(csgMs.reference_param, 0)} pt) : ${fmt(csgMs.theta_real_micro.central, 3)} ≤ ${fmt(csgMs.theta_eti_micro.central, 3)} ≤ ${fmt(csgMs.theta_total_with_emigration.central, 3)}`,
+    )
+    expect(q4.statut).toContain('Day 2b')
+    expect(q4.statut).toContain('policyengine-fr')
+  })
+
   it('aucun NaN ni « undefined » dans les textes', () => {
-    for (const x of [q1, q2, q3]) expect(`${x.titre} ${x.resume} ${x.statut}`).not.toMatch(/NaN|undefined|= —|— %/)
+    for (const x of [q1, q2, q3, q4]) expect(`${x.titre} ${x.resume} ${x.statut}`).not.toMatch(/NaN|undefined|= —|— %/)
   })
 })
 

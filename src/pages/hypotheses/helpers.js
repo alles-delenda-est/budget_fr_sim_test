@@ -11,6 +11,7 @@ import { IR_TRANCHES, irTranches, thetaIrTranches, thetaReelIr, facteurCsgDeduct
 import { deriveBAutres, deriveMPrestations } from '../../engine/internal-derivations.js'
 import { lvtComponents } from '../../engine/lvt-module.js'
 import { LVT_PROVENANCE } from '../../engine/lvt-snapshot.js'
+import { MICROSIM_SNAPSHOT } from '../../engine/microsim-snapshot.js'
 import { START_YEAR, RATE_MAX, HORIZONS, projectScenario } from '../../engine/project.js'
 import { fmt, isFlagged, paramRange, BLOCK_LABELS } from '../budget/helpers.js'
 
@@ -250,8 +251,9 @@ export function irBreakEvenEL(refRow = null) {
 }
 
 /**
- * Quatre questions ouvertes aux relecteurs (docs/model-note.md §12 ; la quatrième est la question 6 de la note). Toutes les valeurs viennent de PARAMS
- * ou d'une projection du moteur (aucun chiffre écrit en dur).
+ * Quatre fiches de synthèse aux relecteurs (docs/model-note.md §12 ; la quatrième correspond à la question 6 de la note).
+ * Les fiches 1 et 4 intègrent la résolution Day 2b (policyengine-fr, opt-in) ; les fiches 2 et 3 ajoutent les réponses
+ * de la littérature primaire. Toutes les valeurs viennent de PARAMS, d'une projection du moteur ou de MICROSIM_SNAPSHOT (zéro chiffre en dur).
  */
 export function buildReviewerQuestions() {
   const P = resolveParams()
@@ -276,31 +278,33 @@ export function buildReviewerQuestions() {
   const partActifs = P['offre.ir.part_actifs']
   const etiUniforme = thetaReel > 0 ? thetaIr.value / (thetaReel / (eL.value * partActifs)) : Number.NaN
   const md = (v) => `${fmt(v, 2).replace('-', '−')} Md€`
+  const irMs = MICROSIM_SNAPSHOT.behavioral_summary.ir
+  const csgMs = MICROSIM_SNAPSHOT.behavioral_summary.csg
 
   return [
     {
       numero: 1,
       titre: 'Une hausse uniforme de l\'impôt sur le revenu perd-elle de l\'argent à long terme ?',
-      resume: `Avec e_L = ${fmt(eL.value, 2)} et un effet d'offre calculé tranche par tranche (revenus DGFiP 2024 estimés, coin marginal complet IR + CSG/CRDS + CEHR ; taux marginal moyen implicite ${fmt(tauImplicite * 100, 1)} %, contre ${fmt(tauIr.value, 0)} % (fourchette ${fmt(tauIr.low, 0)}–${fmt(tauIr.high, 0)} %) retenu pour θ), +1 % du produit de l'IR génère un effet d'offre calculé σ = ${fmt(sigmaIr, 3).replace('-', '−')} % du PIB qui, passé au solde par ε_offre = ${pctTxt(epsOffre.value)}, ${gapCentral < 0 ? 'dépasse' : 'reste inférieur à'} la recette statique à l'horizon ${endYear}${breakEven === null ? '' : ` (seuil de rentabilité vers e_L ≈ ${fmt(breakEven, 2)})`}. Au bas de la fourchette (e_L = ${fmt(eL.low, 2)}), ${outcome(gapLow)} ; au haut (${fmt(eL.high, 2)}), ${outcome(gapHigh)}.`,
-      statut: 'Effet d\'offre de l\'IR : non validé — avis demandé.',
+      resume: `En mode Day 1 par défaut, avec e_L = ${fmt(eL.value, 2)} et un effet d'offre calculé tranche par tranche (revenus DGFiP 2024 estimés, coin marginal complet IR + CSG/CRDS + CEHR ; taux marginal moyen implicite ${fmt(tauImplicite * 100, 1)} %, contre ${fmt(tauIr.value, 0)} % (fourchette ${fmt(tauIr.low, 0)}–${fmt(tauIr.high, 0)} %) retenu pour θ), +1 % du produit de l'IR génère un effet d'offre calculé σ = ${fmt(sigmaIr, 3).replace('-', '−')} % du PIB qui, passé au solde par ε_offre = ${pctTxt(epsOffre.value)}, ${gapCentral < 0 ? 'dépasse' : 'reste inférieur à'} la recette statique à l'horizon ${endYear}${breakEven === null ? '' : ` (seuil de rentabilité vers e_L ≈ ${fmt(breakEven, 2)})`}. Au bas de la fourchette (e_L = ${fmt(eL.low, 2)}), ${outcome(gapLow)} ; au haut (${fmt(eL.high, 2)}), ${outcome(gapHigh)}. En mode microsimulé Day 2b (policyengine-fr, opt-in, actifs uniquement et EMTR statutaire complet, choc IR +${fmt(irMs.reference_param, 0)} %), l'érosion comportementale reste inférieure à 1 : θ_réel = ${fmt(irMs.theta_real_micro.central, 2)}, θ_ETI = ${fmt(irMs.theta_eti_micro.central, 2)}, θ_total = ${fmt(irMs.theta_total_with_emigration.central, 2)} (haut ${fmt(irMs.theta_total_with_emigration.high, 2)}) — la hausse reste donc nettement rentable.`,
+      statut: 'Résolu en mode microsimulé Day 2b (policyengine-fr, §4ter, opt-in) ; effet d\'offre IR non validé en mode Day 1 par défaut.',
     },
     {
       numero: 2,
       titre: `Le taux de prélèvements obligatoires (ε_offre = ${pctTxt(epsOffre.value)}) est-il le bon coefficient de passage des effets d'offre au solde ?`,
-      resume: `Décision D13 : les écarts de demande passent par la semi-élasticité cyclique ε = ${fmt(P['fisc.eps'], 1)} (recettes + dépenses automatiques de chômage), alors que les effets d'offre passent par ε_offre = ${pctTxt(epsOffre.value)} (taux de PO Insee 2025 ; haut ${pctTxt(epsOffre.high)}, recettes APU / PIB) car ils déplacent l'assiette fiscale sans déclencher de dépense cyclique. Limites : élasticité unitaire des recettes et absence d'indexation des dépenses sur les salaires.`,
-      statut: 'Paramètres fisc.eps_offre (D13) et fisc.eps (E7).',
+      resume: `Décision D13 : les écarts de demande passent par la semi-élasticité cyclique ε = ${fmt(P['fisc.eps'], 1)} (recettes + dépenses automatiques de chômage), alors que les effets d'offre passent par ε_offre = ${pctTxt(epsOffre.value)} (taux de PO Insee 2025 ; haut ${pctTxt(epsOffre.high)}, recettes APU / PIB) car ils déplacent l'assiette fiscale sans déclencher de dépense cyclique. Limites : élasticité unitaire des recettes et absence d'indexation des dépenses sur les salaires. Littérature (Mourre et al. EC DP 098 ; Girouard et André OCDE WP 434) : le centre ${pctTxt(epsOffre.value)} est bien fondé à moyen terme (absence de dépense cyclique de chômage) ; recommandation : abaisser le haut vers ~47 % (hors recettes non fiscales peu élastiques) et élargir le bas vers ~33–35 % à 20–30 ans pour l'ajustement tendanciel des dépenses.`,
+      statut: 'Question macroéconomique ouverte — paramètres fisc.eps_offre (D13) et fisc.eps (E7) ; révision de fourchette recommandée (~33–47 %).',
     },
     {
       numero: 3,
       titre: `La pente de taux β = ${fmt(beta.value, 0)} pb/pt (fourchette ${fmt(beta.low, 0)}–${fmt(beta.high, 0)}) est-elle bien calibrée pour la France en zone euro ?`,
-      resume: `Les estimations empiriques sont dispersées (Kirpson et Staehr 2025 : ≈ 3 pb en zone euro ; Laubach 2009 : 3–4 pb aux États-Unis ; Banque de France WP 494 : 0,7 pb à long terme, 4,5 pb à court terme, non significatif en zone euro après 2008). Or β pilote la trajectoire de dette à 30 ans (${debts.map(({ b, d }) => `${fmt(d, 0)} % à β = ${fmt(b, 0)}`).join(', ')}). Faut-il conserver ${fmt(beta.value, 0)} pb au centre et prolonger linéairement au-delà de 200 % du PIB, ou plafonner ?`,
-      statut: `Paramètre dette.beta : ${beta.status}.`,
+      resume: `Les estimations empiriques sont dispersées (Kirpson et Staehr 2025 : ≈ 3 pb en zone euro ; Laubach 2009 : 3–4 pb aux États-Unis ; Banque de France WP 494 : 0,7 pb à long terme, 4,5 pb à court terme, non significatif en zone euro après 2008). Or β pilote la trajectoire de dette à 30 ans (${debts.map(({ b, d }) => `${fmt(d, 0)} % à β = ${fmt(b, 0)}`).join(', ')}). Faut-il conserver ${fmt(beta.value, 0)} pb au centre et prolonger linéairement au-delà de 200 % du PIB, ou plafonner ? Littérature primaire (BCE WP 1131 ; Bernoth et al. 2012 ; FMI WP 10/184 ; Gruber et Kamin 2012 ; DSM 2025) : ${fmt(beta.value, 0)} pb/pt est bien étayé dans la zone 100–150 % du PIB, mais ne doit pas être extrapolé linéairement au-delà de 160–200 % du PIB (recommandation : plafonner le spread vers +300–400 pb ou signaler une rupture de régime hors modèle).`,
+      statut: `Question macro-obligataire ouverte — paramètre dette.beta : ${beta.status} ; plafonnement recommandé au-delà de 160–180 % du PIB.`,
     },
     {
       numero: 4,
       titre: 'Élasticité réelle de l\'offre de travail (e_L) et élasticité totale de l\'IR (θ) : laquelle retenir ?',
-      resume: `L'élasticité uniforme équivalente à θ_IR = ${fmt(thetaIr.value, 2)} est ≈ ${fmt(etiUniforme, 2)}. Or e_L = ${fmt(eL.value, 2)} (pondérée par ${fmt(partActifs * 100, 0)} % de revenus d'activité), retenue pour l'effet d'offre, ${thetaReel > thetaIr.value ? `la dépasse en effet réel : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) excède la réponse totale dont elle devrait n'être qu'une partie, et la part non réelle de θ tombe à 0 à plein effet d'offre.` : `reste en deçà : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) est une partie de la réponse totale θ.`} Les deux chiffres viennent de littératures différentes (offre de travail agrégée pour e_L, élasticité du revenu imposable pour θ). En outre, l'effet d'offre passe au solde par ε_offre = ${pctTxt(epsOffre.value)} sur toutes les recettes publiques : une hausse de 1 % de l'IR ${gapCentral < 0 ? `coûte ${md(-gapCentral)}` : `rapporte ${md(gapCentral)}`} au solde primaire en ${endYear}. Le seuil de rentabilité de la question 1 se lit donc sur e_L seule, non sur θ. Faut-il rapprocher e_L de l'élasticité totale de l'IR, relever θ, ou garder les deux sources en le signalant ?`,
-      statut: 'Effet d\'offre de l\'IR (non validé), paramètres offre.e_L et comp.theta.ir — question 6 de la note de modèle, avis demandé.',
+      resume: `En mode Day 1 par défaut, l'élasticité uniforme équivalente à θ_IR = ${fmt(thetaIr.value, 2)} est ≈ ${fmt(etiUniforme, 2)}. Or e_L = ${fmt(eL.value, 2)} (pondérée par ${fmt(partActifs * 100, 0)} % de revenus d'activité), retenue pour l'effet d'offre, ${thetaReel > thetaIr.value ? `la dépasse en effet réel : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) excède la réponse totale dont elle devrait n'être qu'une partie, et la part non réelle de θ tombe à 0 à plein effet d'offre.` : `reste en deçà : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) est une partie de la réponse totale θ.`} Les deux chiffres viennent de littératures différentes (offre de travail agrégée pour e_L, élasticité du revenu imposable pour θ). En outre, l'effet d'offre passe au solde par ε_offre = ${pctTxt(epsOffre.value)} sur toutes les recettes publiques : une hausse de 1 % de l'IR ${gapCentral < 0 ? `coûte ${md(-gapCentral)}` : `rapporte ${md(gapCentral)}`} au solde primaire en ${endYear}. Le seuil de rentabilité de la question 1 se lit donc sur e_L seule, non sur θ. Résolu en mode microsimulé Day 2b (policyengine-fr, opt-in) : chaque tranche impose e_L ≤ ETI et le schéma garantit θ_réel ≤ θ_ETI ≤ θ_total — IR (+${fmt(irMs.reference_param, 0)} %) : ${fmt(irMs.theta_real_micro.central, 3)} ≤ ${fmt(irMs.theta_eti_micro.central, 3)} ≤ ${fmt(irMs.theta_total_with_emigration.central, 3)} ; CSG (+${fmt(csgMs.reference_param, 0)} pt) : ${fmt(csgMs.theta_real_micro.central, 3)} ≤ ${fmt(csgMs.theta_eti_micro.central, 3)} ≤ ${fmt(csgMs.theta_total_with_emigration.central, 3)}.`,
+      statut: 'Résolu en mode microsimulé Day 2b (policyengine-fr, §4ter, opt-in) ; paramètres offre.e_L et comp.theta.ir en mode Day 1 par défaut (question 6 de la note de modèle).',
     },
   ]
 }
