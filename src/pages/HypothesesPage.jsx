@@ -695,8 +695,7 @@ export default function HypothesesPage() {
                 <code>offre.ir.part_actifs = {fmt(derivations.irTranches.paramPartActifs.value * 100, 1)} %</code>{' '}
                 (1 017 / 1 475 Md€, DGFiP Stat n° 53 Tab. 1 ; la CSG utilise sa propre part active{' '}
                 <code>offre.csg.part_actifs = {fmt(derivations.irTranches.paramPartActifsCsg.value * 100, 1)} %</code>,
-                110 670 / 157 207 M€ CCSS oct. 2026 ; ratios agrégés provisoires en attendant la microsimulation par
-                tranche via <code>policyengine-fr</code>, voir <code>docs/policyengine-fr-linkage.md</code>).
+                110 670 / 157 207 M€ CCSS oct. 2026 ; ratios agrégés du mode Day 1 par défaut, remplacés en mode microsimulé Day 2b opt-in par le noyau statutaire <code>policyengine-fr</code> (section 4ter ci-dessous), voir <code>docs/policyengine-fr-linkage.md</code>).
               </p>
               <div className="hyp-table-wrap">
                 <table className="hyp-table">
@@ -829,11 +828,15 @@ export default function HypothesesPage() {
         </div>
       </section>
 
-      {/* 5. QUESTIONS OUVERTES AUX RELECTEURS */}
+      {/* 5. QUESTIONS AUX RELECTEURS */}
       <section id="hyp-questions" className="hyp-section">
-        <h2>5. Questions ouvertes aux relecteurs (<code>docs/model-note.md</code> §12)</h2>
+        <h2>5. Questions aux relecteurs : résolutions Day 2b et enjeux macroéconomiques (<code>docs/model-note.md</code> §12)</h2>
         <p className="sb-help">
-          Quatre choix de modélisation sont explicitement soumis à l'avis des économistes relecteurs avant la publication :
+          Deux des quatre fiches ci-dessous (questions 1 et 4, couvrant les points 1, 4, 5 et 6 de{' '}
+          <code>docs/model-note.md</code> §12) sont désormais résolues en mode microsimulé Day 2b opt-in (
+          <code>policyengine-fr</code>, section 4ter) tout en conservant les valeurs Day 1 par défaut ; les questions 2
+          et 3 restent des choix macroéconomiques et obligataires documentés avec les recommandations de la littérature
+          primaire :
         </p>
         <div className="hyp-questions">
           {questions.map((q) => (
