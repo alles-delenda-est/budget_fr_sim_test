@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { PARAMS, PARAM_BY_ID, resolveParams } from '../engine/params.js'
 import { STRUCTURAL_LEVERS, QUALITATIVE_NOTES } from '../engine/levers.js'
 import { issuanceRate } from '../engine/project.js'
+import { MICROSIM_SNAPSHOT, MICROSIM_SOURCE } from '../engine/microsim-snapshot.js'
 import { WARNING_THRESHOLDS as W } from '../config.js'
 import { fmt, FLAGGED_STATUSES } from './budget/helpers'
 import { StatusBadge } from './budget/InfoPopover'
@@ -28,6 +29,7 @@ const SECTIONS = [
   { id: 'hyp-leviers', label: 'Leviers & σ' },
   { id: 'hyp-parametres', label: 'Paramètres' },
   { id: 'hyp-methodo-avancee', label: 'Méthodologie avancée' },
+  { id: 'hyp-microsim', label: 'Microsimulation (Day 2)' },
   { id: 'hyp-questions', label: 'Questions aux relecteurs' },
 ]
 
@@ -723,6 +725,108 @@ export default function HypothesesPage() {
             </article>
           </div>
         )}
+      </section>
+
+      {/* 4ter. MICROSIMULATION DAY 2 (POLICYENGINE-FR) */}
+      <section id="hyp-microsim" className="hyp-section">
+        <h2>4ter. Microsimulation ménages et comportements (<code>policyengine-fr</code>, Day 2)</h2>
+        <p className="sb-help">
+          Instantané déterministe vendu depuis <code>{MICROSIM_SOURCE.repo}</code> (commit{' '}
+          <code>{MICROSIM_SOURCE.commit?.slice(0, 7)}</code>, {MICROSIM_SNAPSHOT.as_of}, SHA-256{' '}
+          <code>{MICROSIM_SOURCE.sha256?.slice(0, 12)}</code>) sur {fmt(MICROSIM_SNAPSHOT.calibration_audit.n_households, 0)} ménages
+          synthétiques ({fmt(MICROSIM_SNAPSHOT.calibration_audit.n_slices, 0)} tranches dont queue de Pareto P99→P99,999).
+          Le noyau statutaire n&apos;inclut pas les aides au logement ({MICROSIM_SNAPSHOT.unmodeled_clawback_programs.join(', ').toUpperCase()}).
+        </p>
+
+        <h3>Table 1 — Calibrage macroéconomique et inégalités {MICROSIM_SNAPSHOT.year}</h3>
+        <p className="sb-help">
+          Indices 2025 : Gini = <strong>{fmt(MICROSIM_SNAPSHOT.baseline.inequality.gini, 4)}</strong> · Pauvreté 60 % ={' '}
+          <strong>{fmt(MICROSIM_SNAPSHOT.baseline.inequality.poverty_rate_60pct * 100, 2)} %</strong> · Rapport D9/D1 ={' '}
+          <strong>{fmt(MICROSIM_SNAPSHOT.baseline.inequality.d9_d1_ratio, 2)}</strong> (raking :{' '}
+          {MICROSIM_SNAPSHOT.calibration_audit.raking_iterations} itérations, erreur max{' '}
+          {MICROSIM_SNAPSHOT.calibration_audit.raking_max_rel_error.toExponential(1)}).
+        </p>
+        <div className="hyp-table-wrap">
+          <table className="hyp-table">
+            <thead>
+              <tr>
+                <th scope="col">Agrégat / cible primaire</th>
+                <th scope="col" className="hyp-num">Modélisé</th>
+                <th scope="col" className="hyp-num">Cible</th>
+                <th scope="col" className="hyp-num">Écart (%)</th>
+                <th scope="col" className="hyp-num">Tolérance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {MICROSIM_SNAPSHOT.calibration_audit.hard_checks.map((hc) => (
+                <tr key={hc.metric}>
+                  <th scope="row"><code>{hc.metric}</code></th>
+                  <td className="hyp-num">{fmt(hc.actual, 1)}</td>
+                  <td className="hyp-num">{fmt(hc.target, 1)}</td>
+                  <td className="hyp-num">{fmt(hc.rel_err_pct, 2)} %</td>
+                  <td className="hyp-num">±{fmt(hc.tol_pct, 1)} %</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Table 2 — Paramètres comportementaux microsimulés (fourchettes bas / central / haut)</h3>
+        <div className="hyp-table-wrap">
+          <table className="hyp-table">
+            <thead>
+              <tr>
+                <th scope="col">Levier</th>
+                <th scope="col" className="hyp-num">Réf. choc</th>
+                <th scope="col" className="hyp-num">m effectif (bas / ctr / haut)</th>
+                <th scope="col" className="hyp-num">θ_réel ctr</th>
+                <th scope="col" className="hyp-num">θ_ETI (bas / ctr / haut)</th>
+                <th scope="col" className="hyp-num">θ_émig ctr</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(MICROSIM_SNAPSHOT.behavioral_summary).map(([lid, bs]) => (
+                <tr key={lid}>
+                  <th scope="row"><code>{lid}</code></th>
+                  <td className="hyp-num">{fmt(bs.reference_param, 1, { signed: true })}</td>
+                  <td className="hyp-num">{fmt(bs.m_effective.low, 3)} / <strong>{fmt(bs.m_effective.central, 3)}</strong> / {fmt(bs.m_effective.high, 3)}</td>
+                  <td className="hyp-num">{fmt(bs.theta_real_micro.central, 3)}</td>
+                  <td className="hyp-num">{fmt(bs.theta_eti_micro.low, 3)} / <strong>{fmt(bs.theta_eti_micro.central, 3)}</strong> / {fmt(bs.theta_eti_micro.high, 3)}</td>
+                  <td className="hyp-num">{fmt(bs.theta_emigration.central, 4)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Table 3 — Immunité territoriale (situs foncier CGI art. 965 / 164 B) vs capital mobile</h3>
+        <div className="hyp-table-wrap">
+          <table className="hyp-table">
+            <thead>
+              <tr>
+                <th scope="col">Réforme diagnostique</th>
+                <th scope="col" className="hyp-num">Rendement statique (Md€)</th>
+                <th scope="col" className="hyp-num">Après comportement (Md€)</th>
+                <th scope="col" className="hyp-num">θ_émig (central)</th>
+                <th scope="col" className="hyp-num">Exils estimés (foyers)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ['lvt_S1', 'Taxe sur la valeur du sol (LVT S1)', MICROSIM_SNAPSHOT.lvt_scenarios.S1],
+                ...Object.entries(MICROSIM_SNAPSHOT.diagnostic_tail_reforms).map(([k, v]) => [k, k, v]),
+              ].map(([id, label, ev]) => (
+                <tr key={id}>
+                  <th scope="row"><code>{label}</code></th>
+                  <td className="hyp-num">{fmt(ev.r_stat_meur / 1000, 2, { signed: true })}</td>
+                  <td className="hyp-num">{fmt(ev.r_beh_meur.central / 1000, 2, { signed: true })}</td>
+                  <td className="hyp-num">{fmt(ev.theta_emigration.central, 4)}</td>
+                  <td className="hyp-num">{fmt(ev.emigration_exits_foyers.central, 1)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       {/* 5. QUESTIONS OUVERTES AUX RELECTEURS */}

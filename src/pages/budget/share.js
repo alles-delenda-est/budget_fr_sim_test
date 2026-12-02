@@ -4,7 +4,7 @@
 // Fonctions pures, testées dans share.test.js.
 
 import { LEVERS, LEVER_BY_ID } from '../../engine/levers.js'
-import { HORIZONS, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS } from '../../engine/project.js'
+import { HORIZONS, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS, MICRO_CALIBRATION_MODES, DEFAULT_MICRO_CALIBRATION } from '../../engine/project.js'
 import { LVT_SCENARIO_CODES } from '../../engine/lvt-module.js'
 import { MACRO_VARIANT_BY_ID } from './presets.js'
 import { STRESS_TEST_BY_ID } from './stressTests.js'
@@ -13,8 +13,9 @@ export const DEFAULT_HORIZON = 'dixAns'
 export const DEFAULT_CASE = 'central'
 export const DEFAULT_REGIME = 'normal'
 export const DEFAULT_PHASING = DEFAULT_PHASING_YEARS
+export { DEFAULT_MICRO_CALIBRATION }
 const CASES = ['bas', 'central', 'haut']
-const RESERVED = new Set(['h', 'cas', 'm', 'choc', 'lvt', 'lvt_ocde', 'reg', 'inf', 'rampe', 'a'])
+const RESERVED = new Set(['h', 'cas', 'm', 'choc', 'lvt', 'lvt_ocde', 'reg', 'inf', 'rampe', 'mc', 'a'])
 /** Module « taxe sur la valeur du sol » inactif (défaut) : scénario 0, borne OCDE non incluse. */
 export const DEFAULT_LVT = Object.freeze({ scenario: 0, ocde: 0 })
 const lvtActive = (lvt) => Number.isInteger(lvt?.scenario) && lvt.scenario > 0 && LVT_SCENARIO_CODES.includes(lvt.scenario)
@@ -23,13 +24,14 @@ const MAX_PIN_LABEL_LEN = 40
 // eslint-disable-next-line no-control-regex
 const sanitizePinLabel = (raw) => String(raw ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, MAX_PIN_LABEL_LEN)
 
-function encodeCoreFields(q, { values = {}, macroId = null, stressId = null, lvt = null, demandRegime = DEFAULT_REGIME, endogenousInflation = false, phasingYears = DEFAULT_PHASING }, prefix = '') {
+function encodeCoreFields(q, { values = {}, macroId = null, stressId = null, lvt = null, demandRegime = DEFAULT_REGIME, endogenousInflation = false, phasingYears = DEFAULT_PHASING, microCalibration = DEFAULT_MICRO_CALIBRATION }, prefix = '') {
   const validStress = stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)
   if (validStress) q.set(`${prefix}choc`, stressId)
   else if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) q.set(`${prefix}m`, macroId)
   if (PHASING_YEARS.includes(phasingYears) && phasingYears !== DEFAULT_PHASING) q.set(`${prefix}rampe`, String(phasingYears))
   if (demandRegime && demandRegime !== DEFAULT_REGIME && DEMAND_REGIMES.includes(demandRegime)) q.set(`${prefix}reg`, demandRegime)
   if (endogenousInflation === true) q.set(`${prefix}inf`, '1')
+  if (microCalibration && microCalibration !== DEFAULT_MICRO_CALIBRATION && MICRO_CALIBRATION_MODES.includes(microCalibration)) q.set(`${prefix}mc`, microCalibration)
   for (const l of LEVERS) {
     const v = values[l.id]
     if (typeof v === 'number' && Number.isFinite(v) && v !== 0) q.set(`${prefix}${l.id}`, String(v))
@@ -53,6 +55,8 @@ function decodeCoreFields(q, prefix = '') {
   const reg = q.get(`${prefix}reg`)
   if (reg && reg !== DEFAULT_REGIME && DEMAND_REGIMES.includes(reg)) out.demandRegime = reg
   if (q.get(`${prefix}inf`) === '1') out.endogenousInflation = true
+  const mc = q.get(`${prefix}mc`)
+  if (mc && mc !== DEFAULT_MICRO_CALIBRATION && MICRO_CALIBRATION_MODES.includes(mc)) out.microCalibration = mc
   const rampeRaw = q.get(`${prefix}rampe`)
   if (rampeRaw && /^\d+$/.test(rampeRaw.trim())) {
     const ry = Number(rampeRaw.trim())
@@ -80,11 +84,11 @@ function decodeCoreFields(q, prefix = '') {
  * l'étalement pluriannuel non immédiat (`rampe=3|5`), les dynamiques avancées opt-in (`reg`, `inf=1`), le module LVT actif
  * et l'éventuel scénario épinglé A (`a=1&a.*`) sont écrits.
  */
-export function encodeScenario({ values = {}, horizon = DEFAULT_HORIZON, ysCase = DEFAULT_CASE, macroId = null, stressId = null, lvt = null, demandRegime = DEFAULT_REGIME, endogenousInflation = false, phasingYears = DEFAULT_PHASING, pinned = null } = {}) {
+export function encodeScenario({ values = {}, horizon = DEFAULT_HORIZON, ysCase = DEFAULT_CASE, macroId = null, stressId = null, lvt = null, demandRegime = DEFAULT_REGIME, endogenousInflation = false, phasingYears = DEFAULT_PHASING, microCalibration = DEFAULT_MICRO_CALIBRATION, pinned = null } = {}) {
   const q = new URLSearchParams()
   q.set('h', horizon)
   q.set('cas', ysCase)
-  encodeCoreFields(q, { values, macroId, stressId, lvt, demandRegime, endogenousInflation, phasingYears }, '')
+  encodeCoreFields(q, { values, macroId, stressId, lvt, demandRegime, endogenousInflation, phasingYears, microCalibration }, '')
   if (pinned && typeof pinned === 'object') {
     q.set('a', '1')
     const lbl = sanitizePinLabel(pinned.label)

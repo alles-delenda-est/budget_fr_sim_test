@@ -430,6 +430,8 @@ export function buildBriefData({
       }
     : null
 
+  const stageB = incidence?.stageB?.hasHouseholdMeasures ? incidence.stageB : null
+
   // Section 5 : Ancres & Paramètres signalés
   const endTarget = targets?.endYearTarget
   const anchors = [
@@ -508,6 +510,7 @@ export function buildBriefData({
         ...(aEnd ? { deltaVsA: totEnd.balance - aEnd.balance } : {}),
       },
       incidence: incidenceSummary,
+      stageB,
     },
     assumptions: {
       anchors,
@@ -630,6 +633,23 @@ export function formatBriefMarkdown(data) {
       if (Math.abs(g.exAnte) < 0.05 && Math.abs(g.exPost) < 0.05) continue
       const share = g.sharePct !== null ? ` (${fmt(g.sharePct, 1)} %)` : ''
       lines.push(`- ${mdCell(`${g.id} — ${g.titre}`)} : ${fmt(g.exAnte, 1, { signed: true })} Md€ ex ante${share} · net APU ${fmt(g.exPost, 1, { signed: true })} Md€`)
+    }
+  }
+  if (subsectors.stageB && subsectors.stageB.deciles?.length > 0) {
+    const sb = subsectors.stageB
+    lines.push('')
+    lines.push(`### 4bis. Incidence microsimulée par déciles et haut de distribution (policyengine-fr)`)
+    lines.push('')
+    lines.push(`- **Couverture microsimulation ménages :** ${fmt(sb.coveragePct, 0)} % · **Hors champ :** ${mdCell((sb.unmodeledClawbacks ?? ['apl']).join(', ').toUpperCase())}`)
+    if (sb.nonAdditivityWarning) lines.push(`- *Note de non-additivité :* ${mdCell(sb.nonAdditivityWarning)}`)
+    if (sb.inequalityDelta) {
+      lines.push(`- **Inégalités (2025) :** Δ Gini ${fmt(sb.inequalityDelta.gini_delta, 4, { signed: true })} · Δ Pauvreté 60 % ${fmt(sb.inequalityDelta.poverty_pp_delta, 2, { signed: true })} pt · Δ D9/D1 ${fmt(sb.inequalityDelta.d9_d1_delta, 3, { signed: true })}`)
+    }
+    lines.push('')
+    lines.push(`| Tranche | Effet (% NDV) | Effet (€/mén./an) |`)
+    lines.push(`|---|---:|---:|`)
+    for (const r of [...sb.deciles, ...(sb.paretoTail ?? [])]) {
+      lines.push(`| ${mdCell(r.id)} | ${fmt(r.pct_ndv, 2, { signed: true })} % | ${fmt(r.eur_yr, 0, { signed: true })} |`)
     }
   }
   lines.push('')

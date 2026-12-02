@@ -282,7 +282,9 @@ export function computeIncidenceAtYear(result, t, P, { lvtScenario = null, lvtCo
     })
   }
 
-  const stageB = microsimSnapshot && typeof microsimSnapshot === 'object' ? { available: true, snapshot: microsimSnapshot } : null
+  const stageB = microsimSnapshot && typeof microsimSnapshot === 'object'
+    ? (Object.hasOwn(microsimSnapshot, 'deciles') ? microsimSnapshot : { available: true, snapshot: microsimSnapshot })
+    : null
 
   return {
     year,

@@ -207,6 +207,16 @@ export const PolicyBriefPrint = memo(function PolicyBriefPrint({ data }) {
                 .join(' · ')}
             </p>
           )}
+          {subsectors.stageB && subsectors.stageB.deciles?.length === 10 && (
+            <p className="sb-print-stageb">
+              <strong>Microsim (<code>policyengine-fr</code>, {fmt(subsectors.stageB.coveragePct, 0)} %) :</strong>{' '}
+              D1 {fmt(subsectors.stageB.deciles[0].pct_ndv, 2, { signed: true })} % · D5 {fmt(subsectors.stageB.deciles[4].pct_ndv, 2, { signed: true })} % · D10 {fmt(subsectors.stageB.deciles[9].pct_ndv, 2, { signed: true })} %
+              {subsectors.stageB.paretoTail?.[0] && ` · Top 1% ${fmt(subsectors.stageB.paretoTail[0].pct_ndv, 2, { signed: true })} %`}
+              {subsectors.stageB.paretoTail?.[1] && ` · Top 0,1% ${fmt(subsectors.stageB.paretoTail[1].pct_ndv, 2, { signed: true })} %`}
+              {subsectors.stageB.inequalityDelta && ` · Δ Gini ${fmt(subsectors.stageB.inequalityDelta.gini_delta, 4, { signed: true })}`}
+              {' '}(hors APL)
+            </p>
+          )}
         </section>
       </div>
 
