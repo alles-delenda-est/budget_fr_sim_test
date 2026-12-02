@@ -1,621 +1,640 @@
-import { useState, useMemo } from 'react'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, BarChart, Bar } from 'recharts'
-import SliderControl from '../components/SliderControl'
-import MetricCard from '../components/MetricCard'
-
+import { useState, useMemo, useEffect, useCallback, useDeferredValue } from 'react'
+import { projectScenario, HORIZONS, START_YEAR, DEFAULT_MICRO_CALIBRATION } from '../engine/project.js'
+import { resolveParams, PARAM_BY_ID } from '../engine/params.js'
+import LeverPanel from './budget/LeverPanel'
+import Charts from './budget/Charts'
+import { Snapshots, DecompositionTable, BlocksTable, WarningBanner, ComparisonBanner } from './budget/Results'
+import IncidencePanel from './budget/IncidencePanel'
+import { computeIncidenceAtYear } from './budget/incidence'
+import { computeStageBIncidence } from './budget/incidence-stage-b'
+import { evaluateWarnings } from './budget/warnings'
+import ShareButton from './budget/ShareButton'
+import { buildCsv, buildExportRows, downloadCsv, COLUMNS_VS_A } from './budget/exportCsv'
+import { buildBriefData, formatBriefMarkdown, downloadMarkdown } from './budget/exportBrief'
+import { PolicyBriefPrint, CopyBriefButton } from './budget/PolicyBriefPrint'
+import { STRESS_TESTS, resolveStressConfig } from './budget/stressTests'
+import { versionStamp } from '../version'
+import { decodeScenario, queryFromHash, scenarioHash, scenarioUrl, DEFAULT_LVT, DEFAULT_REGIME, DEFAULT_PHASING } from './budget/share'
+import { LvtModuleControl, LvtModuleResults } from './budget/LvtModule'
+import { LVT_MODULE, LVT_PARAM_IDS } from '../engine/lvt-module.js'
+import { LVT_SCENARIO_BY_CODE } from '../engine/lvt-snapshot.js'
+import { InfoPopover, ParamInfo, StatusBadge } from './budget/InfoPopover'
 import {
-  MACRO_BASELINE,
-  STRUCTURAL_REFORMS,
-  SOCIAL_HOUSING_LIQUIDATION,
-  PENSION_REFORM,
-  projectFiscalPath,
-  getBaselineProjection,
-  assessDoomLoop,
-  validateProjection,
-} from '../projection-engine-v1.8'
+  buildSeries, snapshotAt, decomposeAtYear, hasSupplyEffect, mayHaveSupplySpread, blocksAt, paramIdsFor,
+  extremeLevers, fmt, evaluateFiscalTargets, defaultScenarioLabel, scenariosEqual,
+  SUPPLY_CASES, DEMAND_REGIME_OPTIONS, MICRO_CALIBRATION_OPTIONS, PHASING_OPTIONS, FLAGGED_STATUSES,
+} from './budget/helpers'
+import { NEUTRAL_SCENARIOS, MACRO_VARIANT_BY_ID, overridesForMacro, matchesScenario } from './budget/presets'
+import './SimulateurBudgetPage.css'
 
-import { BASELINE, PRESETS, PENSION_REFORM_PRESETS, calculatePolicyImpact, BEHAVIORAL_RESPONSE, FISCAL_MULTIPLIERS } from '../policy-impact'
+const P = resolveParams()
+const EPS = P['fisc.eps']
+const EPS_OFFRE = P['fisc.eps_offre']
+const DEFAULT_YEAR_IDX = 5
+const BRIEF_DATE_ISO = new Date().toISOString().slice(0, 10)
 
-// =============================================================================
-// REFORM GROUPING
-// =============================================================================
-
-const HOUSING_REFORM_KEYS = ['housingModerate', 'housingRentControl', 'housingAmbitious']
-const REFORM_GROUPS = [
-  { label: "Marché du travail", keys: ['hartzIV', 'radicalFlex'] },
-  { label: "Autre", keys: ['productMarketRegulation', 'education', 'energy'] },
-  { label: "Paquets composites", keys: ['ambitious', 'modest'] },
-]
-
-export default function SimulateurBudgetPage() {
-  // État policy levers
-  const [incomeTaxChange, setIncomeTaxChange] = useState(0)
-  const [vatChange, setVatChange] = useState(0)
-  const [corpTaxChange, setCorpTaxChange] = useState(0)
-  const [spendingEducation, setSpendingEducation] = useState(0)
-  const [spendingDefense, setSpendingDefense] = useState(0)
-  const [spendingSolidarity, setSpendingSolidarity] = useState(0)
-
-  // Sécurité Sociale levers
-  const [pensionIndexation, setPensionIndexation] = useState(0)
-  const [healthSpending, setHealthSpending] = useState(0)
-  const [socialContributions, setSocialContributions] = useState(0)
-  const [csgRate, setCsgRate] = useState(0)
-
-  // Pension reform levers
-  const [retirementAge, setRetirementAge] = useState(64)
-  const [desindexation, setDesindexation] = useState(0)
-  const [pensionCap, setPensionCap] = useState(0)
-  const [notionnel, setNotionnel] = useState(false)
-
-  // Structural reforms
-  const [selectedReforms, setSelectedReforms] = useState([])
-  const [selectedHousingReform, setSelectedHousingReform] = useState(null)
-  const [enableSocialHousingLiquidation, setEnableSocialHousingLiquidation] = useState(false)
-
-  // Advanced
-  const [politicalRisk, setPoliticalRisk] = useState(0)
-  const [projectionYears, setProjectionYears] = useState(10)
-
-  // COR macro override (growth rate)
-  const [realGrowthOverride, setRealGrowthOverride] = useState(null)
-
-  // Combined reform effect
-  const combinedReformEffect = useMemo(() => {
-    const allKeys = [...selectedReforms]
-    if (selectedHousingReform) allKeys.push(selectedHousingReform)
-    if (allKeys.length === 0) return null
-
-    const totalGrowthEffect = allKeys.reduce((sum, key) => {
-      return sum + STRUCTURAL_REFORMS[key].growthEffect
-    }, 0) * 0.85
-
-    const seniorReform = allKeys.find(k => STRUCTURAL_REFORMS[k].seniorEmploymentGain != null)
-    const seniorEmploymentGain = seniorReform ? STRUCTURAL_REFORMS[seniorReform].seniorEmploymentGain : undefined
-
-    return {
-      label: `${allKeys.length} réformes combinées`,
-      growthEffect: totalGrowthEffect,
-      lag: Math.min(...allKeys.map(k => STRUCTURAL_REFORMS[k].lag)),
-      duration: Math.max(...allKeys.map(k => STRUCTURAL_REFORMS[k].duration)),
-      source: "Combinaison personnalisée",
-      confidence: "variable",
-      reforms: allKeys.map(k => STRUCTURAL_REFORMS[k].label),
-      ...(seniorEmploymentGain != null ? { seniorEmploymentGain } : {}),
-    }
-  }, [selectedReforms, selectedHousingReform])
-
-  const toggleReform = (reformKey) => {
-    setSelectedReforms(prev =>
-      prev.includes(reformKey)
-        ? prev.filter(k => k !== reformKey)
-        : [...prev, reformKey]
-    )
-  }
-
-  const resetAll = () => {
-    setIncomeTaxChange(0)
-    setVatChange(0)
-    setCorpTaxChange(0)
-    setSpendingEducation(0)
-    setSpendingDefense(0)
-    setSpendingSolidarity(0)
-    setPensionIndexation(0)
-    setHealthSpending(0)
-    setSocialContributions(0)
-    setCsgRate(0)
-    setRetirementAge(64)
-    setDesindexation(0)
-    setPensionCap(0)
-    setNotionnel(false)
-    setSelectedReforms([])
-    setSelectedHousingReform(null)
-    setEnableSocialHousingLiquidation(false)
-    setPoliticalRisk(0)
-    setRealGrowthOverride(null)
-  }
-
-  const applyPreset = (presetKey) => {
-    const preset = PRESETS[presetKey]
-    if (!preset) return
-    const { levers, reforms } = preset
-    setIncomeTaxChange(levers.incomeTaxChange)
-    setVatChange(levers.vatChange)
-    setCorpTaxChange(levers.corpTaxChange)
-    setSpendingEducation(levers.spendingEducation)
-    setSpendingDefense(levers.spendingDefense)
-    setSpendingSolidarity(levers.spendingSolidarity)
-    setPensionIndexation(levers.pensionIndexation)
-    setHealthSpending(levers.healthSpending)
-    setSocialContributions(levers.socialContributions)
-    setCsgRate(levers.csgRate)
-
-    const housingReform = reforms.find(k => HOUSING_REFORM_KEYS.includes(k)) || null
-    const checkboxReforms = reforms.filter(k => !HOUSING_REFORM_KEYS.includes(k))
-    setSelectedReforms(checkboxReforms)
-    setSelectedHousingReform(housingReform)
-  }
-
-  const applyCORPreset = (presetKey) => {
-    const preset = PENSION_REFORM_PRESETS[presetKey]
-    if (!preset) return
-    const { pensionReform: pr, macroOverrides } = preset
-    setRetirementAge(pr.retirementAge)
-    setDesindexation(pr.desindexation)
-    setPensionCap(pr.pensionCap)
-    setNotionnel(pr.notionnel)
-    setRealGrowthOverride(macroOverrides?.realGrowth ?? null)
-  }
-
-  // Policy impacts
-  const policyImpact = useMemo(() => {
-    return calculatePolicyImpact({
-      incomeTaxChange, vatChange, corpTaxChange,
-      spendingEducation, spendingDefense, spendingSolidarity,
-      pensionIndexation, healthSpending, socialContributions, csgRate,
-    })
-  }, [incomeTaxChange, vatChange, corpTaxChange, spendingEducation, spendingDefense, spendingSolidarity, pensionIndexation, healthSpending, socialContributions, csgRate])
-
-  const pensionReformOption = useMemo(() => {
-    const isDefault = retirementAge === 64 && desindexation === 0 && pensionCap === 0 && !notionnel
-    if (isDefault) return null
-    return { retirementAge, desindexation, pensionCap, notionnel, capitalisation: 0 }
-  }, [retirementAge, desindexation, pensionCap, notionnel])
-
-  // Projections
-  const projections = useMemo(() => {
-    const baseline = getBaselineProjection(projectionYears)
-    const reform = combinedReformEffect
-    const allReformKeys = [...selectedReforms]
-    if (selectedHousingReform) allReformKeys.push(selectedHousingReform)
-
-    const fullScenario = projectFiscalPath(policyImpact, {
-      years: projectionYears,
-      enableRiskPremium: true,
-      politicalRiskPremium: politicalRisk / 10000,
-      structuralReform: reform,
-      structuralReformKeys: allReformKeys.length > 0 ? allReformKeys : null,
-      pensionReform: pensionReformOption,
-      enableSocialHousingLiquidation,
-      realGrowthOverride,
-    })
-
-    const chartData = fullScenario.map((item, i) => ({
-      ...item,
-      baselineDebtRatio: baseline[i]?.debtRatio,
-      baselineDeficitRatio: baseline[i]?.deficitRatio,
-      baselineNominalGrowthRate: baseline[i]?.nominalGrowthRate,
-      baselineUnemploymentRate: baseline[i]?.unemploymentRate,
-      cotisantsPerRetraite: PENSION_REFORM.cotisantsPerRetraite - (i * PENSION_REFORM.ratioDeclinePerYear)
-        + ((pensionReformOption?.retirementAge ?? 64) - 64) * PENSION_REFORM.retirementAge.ratioImprovementPerYear
-          * Math.min(i / PENSION_REFORM.retirementAge.rampUpYears, 1),
-    }))
-
-    return { baseline, fullScenario, chartData }
-  }, [policyImpact, projectionYears, selectedReforms, selectedHousingReform, politicalRisk, combinedReformEffect, pensionReformOption, enableSocialHousingLiquidation, realGrowthOverride])
-
-  const doomLoopAssessment = useMemo(() => assessDoomLoop(projections.fullScenario), [projections.fullScenario])
-  const validation = useMemo(() => validateProjection(projections.fullScenario), [projections.fullScenario])
+function StressBanner({ stressTest, result, reference, unshockedResult, centralReference, onClear }) {
+  if (!stressTest || !result || !reference || !unshockedResult || !centralReference) return null
+  const N = result.years.length - 1
+  const endYear = result.years[N]
+  const r = result.total[N]
+  const refS = reference.total[N]
+  const u = unshockedResult.total[N]
+  const c = centralReference.total[N]
+  const hasLevers = result.total.some((row) => Object.keys(row.byInstrument ?? {}).length > 0)
+  const costDebtPp = (r.debtRatio - u.debtRatio) * 100
+  const refRisePp = (refS.debtRatio - c.debtRatio) * 100
+  const protectPp = (r.debtRatio - refS.debtRatio) * 100
+  const intDeltaMd = refS.interest - c.interest
 
   return (
-    <div className="simulator-page">
+    <div className="sb-stress-banner sb-screen-only" role="status">
+      <div className="sb-macro-banner-text">
+        <strong>Choc macroéconomique actif : {stressTest.titre}</strong>
+        {hasLevers ? (
+          <p>
+            En {endYear}, ce choc porte la dette de votre plan de <strong>{fmt(u.debtRatio * 100, 1)} %</strong> à{' '}
+            <strong>{fmt(r.debtRatio * 100, 1)} %</strong> ({fmt(costDebtPp, 1, { signed: true })} pt de dette ; solde{' '}
+            <strong>{fmt(r.balanceRatio * 100, 2)} %</strong> contre <strong>{fmt(u.balanceRatio * 100, 2)} %</strong> hors choc).{' '}
+            Sans mesure nouvelle sous ce même choc, la référence passe de <strong>{fmt(c.debtRatio * 100, 1)} %</strong> à{' '}
+            <strong>{fmt(refS.debtRatio * 100, 1)} %</strong> ({fmt(refRisePp, 1, { signed: true })} pt) : votre plan contient la trajectoire de{' '}
+            <strong>{fmt(protectPp, 1, { signed: true })} pt</strong>.
+          </p>
+        ) : (
+          <p>
+            Choc actif sans mesure budgétaire : en {endYear}, ce choc porte la dette de politique inchangée de{' '}
+            <strong>{fmt(c.debtRatio * 100, 1)} %</strong> à <strong>{fmt(refS.debtRatio * 100, 1)} %</strong> ({fmt(refRisePp, 1, { signed: true })} pt) et modifie la charge d&apos;intérêts de{' '}
+            <strong>{fmt(intDeltaMd, 1, { signed: true })} Md€/an</strong>. Activez un scénario type ou des leviers pour tester la résistance d&apos;un plan.
+          </p>
+        )}
+      </div>
+      <button type="button" className="sb-btn" onClick={onClear}>Désactiver le choc</button>
+    </div>
+  )
+}
 
-      {/* DEBT PROJECTION CHART */}
-      {projections.chartData && projections.chartData.length > 0 && (
-        <section className="results-section primary-chart-section">
-          <h2>Trajectoire dette publique sur {projectionYears} ans</h2>
-          <div className="chart-container primary-chart" role="img" aria-label={`Graphique : Trajectoire dette publique. Scénario : ${projections.fullScenario[projections.fullScenario.length - 1]?.debtRatio}% dette/PIB en ${projections.fullScenario[projections.fullScenario.length - 1]?.year}, contre ${projections.baseline[projections.baseline.length - 1]?.debtRatio}% en baseline.`}>
-            <ResponsiveContainer width="100%" height={400}>
-              <LineChart data={projections.chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis label={{ value: 'Dette/PIB (%)', angle: -90, position: 'insideLeft' }} domain={['auto', 'auto']} />
-                <Tooltip />
-                <Legend />
-                <ReferenceLine y={60} stroke="#2e7d32" strokeDasharray="3 3" label="Maastricht (60%)" />
-                <ReferenceLine y={100} stroke="#bf4000" strokeDasharray="3 3" label="Seuil alerte (100%)" />
-                <Line type="monotone" dataKey="baselineDebtRatio" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 5" name="Baseline (PLF 2025)" dot={false} />
-                <Line type="monotone" dataKey="debtRatio" stroke="#2563eb" strokeWidth={3} name="Scénario" dot={{ r: 3 }} />
-              </LineChart>
-            </ResponsiveContainer>
+export default function SimulateurBudgetPage() {
+  // Scénario lu une seule fois dans l'adresse (#/budget?h=…&cas=…&m=…&choc=…&levier=…), validé par decodeScenario.
+  const [initial] = useState(() => decodeScenario(queryFromHash(window.location.hash)))
+  const [values, setValues] = useState(initial.values)
+  const [horizon, setHorizon] = useState(initial.horizon)
+  const [ysCase, setYsCase] = useState(initial.ysCase)
+  const [phasingYears, setPhasingYears] = useState(initial.phasingYears ?? DEFAULT_PHASING)
+  const [macroId, setMacroId] = useState(initial.stressId ? null : initial.macroId)
+  const [stressId, setStressId] = useState(initial.stressId ?? null)
+  const [lvt, setLvt] = useState(initial.lvt ?? DEFAULT_LVT)
+  const [demandRegime, setDemandRegime] = useState(initial.demandRegime ?? DEFAULT_REGIME)
+  const [endogenousInflation, setEndogenousInflation] = useState(Boolean(initial.endogenousInflation))
+  const [microCalibration, setMicroCalibration] = useState(initial.microCalibration ?? DEFAULT_MICRO_CALIBRATION)
+  const [showBand, setShowBand] = useState(true)
+  const [pinnedScenario, setPinnedScenario] = useState(() => initial.pinned ?? null)
+  const [decompBase, setDecompBase] = useState('ref')
+  const [compareLiveMsg, setCompareLiveMsg] = useState('')
+  const [yearIdxRaw, setYearIdx] = useState(DEFAULT_YEAR_IDX)
+
+  const horizonYears = HORIZONS[horizon].endYear - START_YEAR
+  const stressConfig = useMemo(() => resolveStressConfig(stressId, horizonYears, P), [stressId, horizonYears])
+  const activeStress = stressConfig?.stress ?? null
+  const effectiveRegime = stressConfig?.demandRegime ?? demandRegime
+  const macroVariant = !activeStress && macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId) ? MACRO_VARIANT_BY_ID[macroId] : null
+  const macroOverrides = useMemo(() => (activeStress ? undefined : overridesForMacro(macroId)), [activeStress, macroId])
+  const overrides = useMemo(() => (stressConfig ? stressConfig.overrides : macroOverrides), [stressConfig, macroOverrides])
+  const activeP = useMemo(() => resolveParams(overrides), [overrides])
+  // Module « taxe sur la valeur du sol » : inactif par défaut (scénario 0) ; la borne OCDE n'a de sens qu'en S2 et S3.
+  const lvtScenario = LVT_SCENARIO_BY_CODE[lvt.scenario] ?? null
+  const lvtSetting = useMemo(() => (lvtScenario ? { scenario: lvtScenario.code, ocde: lvtScenario.code >= 2 && lvt.ocde === 1 ? 1 : 0 } : null), [lvtScenario, lvt.ocde])
+  const modules = useMemo(() => (lvtSetting ? [{ module: LVT_MODULE, levers: { scenario: lvtSetting.scenario, offre_ocde: lvtSetting.ocde } }] : []), [lvtSetting])
+
+  // Curseurs fluides à 60 fps : les valeurs de calcul des graphiques/tableaux sont différées pendant le glissement.
+  const deferredValues = useDeferredValue(values)
+
+  // Référence (Mode 1 : soumise au même choc si stress-test actif, sinon prévisionnistes indépendants) et scénario actif.
+  const reference = useMemo(
+    () => projectScenario({
+      levers: {},
+      overrides: stressConfig ? stressConfig.overrides : undefined,
+      horizon,
+      ysCase,
+      demandRegime: effectiveRegime,
+      endogenousInflation,
+      microCalibration,
+      yDExog: stressConfig?.yDExog,
+    }),
+    [stressConfig, horizon, ysCase, effectiveRegime, endogenousInflation, microCalibration],
+  )
+  const result = useMemo(
+    () => projectScenario({
+      levers: deferredValues,
+      overrides,
+      horizon,
+      ysCase,
+      phasingYears,
+      modules,
+      demandRegime: effectiveRegime,
+      endogenousInflation,
+      microCalibration,
+      yDExog: stressConfig?.yDExog,
+    }),
+    [deferredValues, overrides, horizon, ysCase, phasingYears, modules, effectiveRegime, endogenousInflation, microCalibration, stressConfig],
+  )
+  const centralReference = useMemo(
+    () => (stressConfig ? projectScenario({ levers: {}, horizon, ysCase, demandRegime, endogenousInflation, microCalibration }) : null),
+    [stressConfig, horizon, ysCase, demandRegime, endogenousInflation, microCalibration],
+  )
+  const unshockedResult = useMemo(
+    () => (stressConfig
+      ? projectScenario({ levers: deferredValues, horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation, microCalibration })
+      : null),
+    [stressConfig, deferredValues, horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation, microCalibration],
+  )
+
+  // Éventail paramétrique des effets d'offre (bas / central / haut) : réutilise `result` pour le cas actif (au plus 2 appels différés).
+  const potentialSpread = useMemo(() => mayHaveSupplySpread(deferredValues, lvtSetting), [deferredValues, lvtSetting])
+  const supplyEnvelope = useMemo(() => {
+    if (!potentialSpread) return null
+    const runCase = (c) => (c === ysCase
+      ? result
+      : projectScenario({
+          levers: deferredValues, overrides, horizon, ysCase: c, phasingYears, modules,
+          demandRegime: effectiveRegime, endogenousInflation, microCalibration, yDExog: stressConfig?.yDExog,
+        }))
+    const bas = runCase('bas')
+    const central = runCase('central')
+    const haut = runCase('haut')
+    const spreadExists = bas.total.some((r, t) => Math.abs(haut.total[t].gdpEffect - r.gdpEffect) > 1e-6)
+    return spreadExists ? { bas, central, haut } : null
+  }, [potentialSpread, ysCase, result, deferredValues, overrides, horizon, phasingYears, modules, effectiveRegime, endogenousInflation, microCalibration, stressConfig])
+
+  // Scénario épinglé A (calculé à l'horizon courant ; invariant pendant le glissement des curseurs de B).
+  const resultA = useMemo(() => {
+    if (!pinnedScenario) return null
+    const stressCfgA = pinnedScenario.stressId ? resolveStressConfig(pinnedScenario.stressId, horizonYears, P) : null
+    const ovA = stressCfgA ? stressCfgA.overrides : overridesForMacro(pinnedScenario.macroId)
+    const regA = stressCfgA?.demandRegime ?? pinnedScenario.demandRegime ?? DEFAULT_REGIME
+    const lvtScA = LVT_SCENARIO_BY_CODE[pinnedScenario.lvt?.scenario] ?? null
+    const modA = lvtScA
+      ? [{ module: LVT_MODULE, levers: { scenario: lvtScA.code, offre_ocde: lvtScA.code >= 2 && pinnedScenario.lvt.ocde === 1 ? 1 : 0 } }]
+      : []
+    return projectScenario({
+      levers: pinnedScenario.values ?? {},
+      overrides: ovA,
+      horizon,
+      ysCase: pinnedScenario.ysCase ?? 'central',
+      phasingYears: pinnedScenario.phasingYears ?? DEFAULT_PHASING,
+      modules: modA,
+      demandRegime: regA,
+      endogenousInflation: Boolean(pinnedScenario.endogenousInflation),
+      microCalibration: pinnedScenario.microCalibration ?? DEFAULT_MICRO_CALIBRATION,
+      yDExog: stressCfgA?.yDExog,
+    })
+  }, [pinnedScenario, horizon, horizonYears])
+
+  const N = result.years.length - 1
+  const yearIdx = Math.min(Math.max(yearIdxRaw, 1), N)
+
+  const warnings = useMemo(() => evaluateWarnings(result), [result])
+  const warningsA = useMemo(() => (resultA ? evaluateWarnings(resultA) : null), [resultA])
+  const warningsBas = useMemo(() => (supplyEnvelope ? evaluateWarnings(supplyEnvelope.bas) : null), [supplyEnvelope])
+  const activeShowBand = Boolean(showBand && supplyEnvelope)
+
+  const targets = useMemo(() => evaluateFiscalTargets(result, activeP), [result, activeP])
+  const series = useMemo(
+    () => buildSeries(result, reference, { envelope: activeShowBand ? supplyEnvelope : null, resultA, centralReference }),
+    [result, reference, activeShowBand, supplyEnvelope, resultA, centralReference],
+  )
+  const snaps = useMemo(() => [
+    { titre: 'Année 1', snap: snapshotAt(result, reference, 1, resultA) },
+    { titre: 'Année 5', snap: snapshotAt(result, reference, Math.min(5, N), resultA) },
+    { titre: 'Fin d\'horizon', snap: snapshotAt(result, reference, N, resultA) },
+  ], [result, reference, N, resultA])
+
+  const effectiveDecompBase = resultA && decompBase === 'pinned' ? 'pinned' : 'ref'
+  const decompBaseline = effectiveDecompBase === 'pinned' ? resultA : reference
+  const decomposition = useMemo(() => decomposeAtYear(result, decompBaseline, yearIdx, EPS, EPS_OFFRE), [result, decompBaseline, yearIdx])
+  const stageB = useMemo(
+    () => computeStageBIncidence({ values: deferredValues, lvtScenario, P: activeP }),
+    [deferredValues, lvtScenario, activeP],
+  )
+  const incidence = useMemo(
+    () => computeIncidenceAtYear(result, yearIdx, activeP, { lvtScenario, lvtCompanyShiftMd: lvtScenario?.companyLandMd ?? 0, microsimSnapshot: stageB }),
+    [result, yearIdx, activeP, lvtScenario, stageB],
+  )
+  const blocks = useMemo(() => blocksAt(result, reference, yearIdx, resultA), [result, reference, yearIdx, resultA])
+  const paramIds = useMemo(() => {
+    const idsB = paramIdsFor(deferredValues, result, macroVariant ? macroId : null, stressId)
+    const idsA = pinnedScenario && resultA ? paramIdsFor(pinnedScenario.values, resultA, pinnedScenario.macroId, pinnedScenario.stressId) : []
+    const lvtB = lvtSetting ? LVT_PARAM_IDS : []
+    const lvtA = pinnedScenario?.lvt?.scenario > 0 ? LVT_PARAM_IDS : []
+    return [...new Set([...idsB, ...idsA, ...lvtB, ...lvtA])].filter((id) => PARAM_BY_ID[id])
+  }, [deferredValues, result, macroVariant, macroId, stressId, lvtSetting, pinnedScenario, resultA])
+
+  // Aucune ligne d'offre non nulle dans le résultat du moteur : le choix bas / central / haut ne change rien.
+  const noSupplyEffect = !hasSupplyEffect(result)
+
+  const effectivePinnedLabel = pinnedScenario ? (pinnedScenario.label?.trim() || 'Scénario A') : null
+
+  const isIdenticalToA = useMemo(() => {
+    if (!pinnedScenario) return false
+    const pinnedStressCfg = pinnedScenario.stressId ? resolveStressConfig(pinnedScenario.stressId, horizonYears, P) : null
+    const pinnedEffectiveRegime = pinnedStressCfg?.demandRegime ?? pinnedScenario.demandRegime ?? DEFAULT_REGIME
+    return scenariosEqual(
+      { values: deferredValues, ysCase, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, demandRegime: effectiveRegime, endogenousInflation, microCalibration, phasingYears },
+      { ...pinnedScenario, demandRegime: pinnedEffectiveRegime },
+    )
+  }, [pinnedScenario, horizonYears, deferredValues, ysCase, activeStress, macroId, stressId, lvtSetting, effectiveRegime, endogenousInflation, microCalibration, phasingYears])
+
+  // Adresse du scénario mise à jour sans entrée d'historique, avec un délai pour ne pas écrire à chaque cran de curseur.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        scenarioHash({ values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, microCalibration, pinned: pinnedScenario }),
+      )
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, microCalibration, pinnedScenario])
+
+  const dynamicsLabel = useMemo(() => {
+    const parts = []
+    if (effectiveRegime !== DEFAULT_REGIME) {
+      parts.push(`Régime E4 : ${DEMAND_REGIME_OPTIONS.find((o) => o.id === effectiveRegime)?.label ?? effectiveRegime}${stressConfig?.demandRegime ? ' (imposé par le choc)' : ''}`)
+    }
+    if (endogenousInflation) parts.push('Inflation endogène et répercussion TVA actives')
+    if (microCalibration !== DEFAULT_MICRO_CALIBRATION) {
+      parts.push(`Calibrage microsimulé : ${MICRO_CALIBRATION_OPTIONS.find((o) => o.id === microCalibration)?.label ?? microCalibration}`)
+    }
+    return parts.length ? parts.join(' · ') : null
+  }, [effectiveRegime, endogenousInflation, microCalibration, stressConfig])
+
+  const shareScenarioState = useMemo(() => ({
+    values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, microCalibration, pinned: pinnedScenario,
+  }), [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, microCalibration, pinnedScenario])
+
+  const briefData = useMemo(() => buildBriefData({
+    result,
+    reference,
+    unshockedResult,
+    centralReference,
+    resultA,
+    pinnedScenario,
+    values: deferredValues,
+    horizon,
+    ysCase,
+    phasingYears,
+    macroVariant,
+    stressTest: activeStress,
+    lvtSetting,
+    lvtScenario,
+    demandRegime: effectiveRegime,
+    endogenousInflation,
+    targets,
+    incidence,
+    warnings,
+    paramIds,
+    overrides,
+    P: activeP,
+    eps: EPS,
+    epsOffre: EPS_OFFRE,
+    url: typeof window !== 'undefined' ? scenarioUrl(window.location, shareScenarioState) : '',
+    stamp: versionStamp(),
+    dateIso: BRIEF_DATE_ISO,
+  }), [
+    result, reference, unshockedResult, centralReference, resultA, pinnedScenario, deferredValues,
+    horizon, ysCase, phasingYears, macroVariant, activeStress, lvtSetting, lvtScenario,
+    effectiveRegime, endogenousInflation, targets, incidence, warnings, paramIds, overrides, activeP, shareScenarioState,
+  ])
+
+  const exportCsv = () => {
+    const csv = buildCsv({
+      stamp: versionStamp(), url: scenarioUrl(window.location, shareScenarioState),
+      horizonLabel: HORIZONS[horizon].label, ysCase, phasingYears,
+      macroLabel: macroVariant?.label ?? null,
+      stressLabel: activeStress?.titre ?? null,
+      dynamicsLabel,
+      pinnedMeta: pinnedScenario ? { label: pinnedScenario.label } : null,
+      values, rows: buildExportRows(result, reference, EPS, EPS_OFFRE),
+      modules: lvtScenario ? [[`Module ${LVT_MODULE.titre}`, `${lvtScenario.libelle}${lvtSetting.ocde ? ' ; borne haute OCDE incluse dans le cas « haut »' : ''}`]] : [],
+    })
+    downloadCsv(csv, `simulateur-budget-${horizon}-${ysCase}${phasingYears > 1 ? `-rampe${phasingYears}a` : ''}${macroVariant ? `-${macroId}` : ''}${activeStress ? `-${activeStress.id}` : ''}${lvtScenario ? `-lvt-${lvtScenario.id}` : ''}.csv`)
+  }
+
+  const exportCsvVsA = () => {
+    if (!resultA || !pinnedScenario) return
+    const csv = buildCsv({
+      stamp: versionStamp(), url: scenarioUrl(window.location, shareScenarioState),
+      horizonLabel: HORIZONS[horizon].label, ysCase, phasingYears,
+      macroLabel: macroVariant?.label ?? null,
+      stressLabel: activeStress?.titre ?? null,
+      dynamicsLabel,
+      pinnedMeta: { label: pinnedScenario.label },
+      values, rows: buildExportRows(result, resultA, EPS, EPS_OFFRE), columns: COLUMNS_VS_A,
+      modules: lvtScenario ? [[`Module ${LVT_MODULE.titre}`, `${lvtScenario.libelle}${lvtSetting.ocde ? ' ; borne haute OCDE incluse dans le cas « haut »' : ''}`]] : [],
+    })
+    downloadCsv(csv, `simulateur-budget-comparaison-${horizon}.csv`)
+  }
+
+  const exportBriefMd = () => {
+    const md = formatBriefMarkdown(briefData)
+    downloadMarkdown(md, `note-synthese-budget-${horizon}${activeStress ? `-${activeStress.id}` : ''}.md`)
+  }
+
+  const setLever = useCallback((id, x) => setValues((v) => ({ ...v, [id]: x })), [])
+  const handleReset = useCallback(() => { setValues({}); setLvt(DEFAULT_LVT) }, [])
+  const handleExtreme = useCallback((w) => setValues(extremeLevers(w)), [])
+  const toggleStress = useCallback((id) => {
+    const next = stressId === id ? null : id
+    setStressId(next)
+    if (next) setMacroId(null)
+  }, [stressId])
+  const applyScenario = (scenario) => {
+    if (scenario.id === 'reference') {
+      setValues({})
+      setMacroId(null)
+      setStressId(null)
+      setLvt(DEFAULT_LVT)
+      return
+    }
+    setValues({ ...scenario.levers })
+    setMacroId(scenario.macroId ?? null)
+    if (scenario.macroId) setStressId(null)
+    setLvt(DEFAULT_LVT)
+  }
+
+  const captureCurrentAsPin = useCallback((labelOverride = null) => ({
+    label: labelOverride || defaultScenarioLabel({ values, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, phasingYears }),
+    values: { ...values },
+    ysCase,
+    macroId: activeStress ? null : macroId,
+    stressId,
+    lvt: lvtSetting ? { ...lvtSetting } : DEFAULT_LVT,
+    demandRegime,
+    endogenousInflation,
+    microCalibration,
+    phasingYears,
+  }), [values, activeStress, macroId, stressId, lvtSetting, phasingYears, ysCase, demandRegime, endogenousInflation, microCalibration])
+
+  const handlePinCurrent = () => {
+    const nextPin = captureCurrentAsPin()
+    setPinnedScenario(nextPin)
+    setCompareLiveMsg(`Scénario « ${nextPin.label} » épinglé en A.`)
+  }
+
+  const handleSwapPin = () => {
+    if (!pinnedScenario) return
+    const prevB = captureCurrentAsPin('Ancien scénario B')
+    setValues({ ...(pinnedScenario.values ?? {}) })
+    setYsCase(pinnedScenario.ysCase ?? 'central')
+    setStressId(pinnedScenario.stressId ?? null)
+    setMacroId(pinnedScenario.stressId ? null : (pinnedScenario.macroId ?? null))
+    setLvt(pinnedScenario.lvt ? { ...pinnedScenario.lvt } : DEFAULT_LVT)
+    setDemandRegime(pinnedScenario.demandRegime ?? DEFAULT_REGIME)
+    setEndogenousInflation(Boolean(pinnedScenario.endogenousInflation))
+    setMicroCalibration(pinnedScenario.microCalibration ?? DEFAULT_MICRO_CALIBRATION)
+    setPhasingYears(pinnedScenario.phasingYears ?? DEFAULT_PHASING)
+    setPinnedScenario(prevB)
+    setCompareLiveMsg('Scénarios A et B échangés.')
+  }
+
+  const handleReplacePin = () => {
+    const nextPin = captureCurrentAsPin(pinnedScenario?.label)
+    setPinnedScenario(nextPin)
+    setCompareLiveMsg('Scénario A remplacé par les réglages courants.')
+  }
+
+  const handleClearPin = () => {
+    setPinnedScenario(null)
+    setDecompBase('ref')
+    setCompareLiveMsg('Comparaison avec le scénario A effacée.')
+  }
+
+  return (
+    <div className="sb-page">
+      <header className="sb-screen-only">
+        <h1 className="sb-title">Simulateur budgétaire</h1>
+        <p className="sb-help">Administrations publiques consolidées (État et ODAC, sécurité sociale, collectivités), effets d&apos;offre explicites et référence sans mesure nouvelle. Les paramètres portant un statut à vérifier ({FLAGGED_STATUSES.map((s) => `« ${s} »`).join(', ')}) sont signalés par une pastille dédiée.</p>
+      </header>
+
+      <section className="sb-section sb-screen-only" aria-labelledby="sb-options">
+        <h2 id="sb-options">Horizon et effets d'offre</h2>
+        <div className="sb-options">
+          <div>
+            <label htmlFor="sb-horizon">Horizon</label>
+            <select id="sb-horizon" value={horizon} onChange={(e) => setHorizon(e.target.value)}>
+              {Object.values(HORIZONS).map((h) => <option key={h.id} value={h.id}>{h.label} (jusqu'en {h.endYear})</option>)}
+            </select>
           </div>
-        </section>
-      )}
-
-      {/* SMALL CHARTS */}
-      {projections.chartData && projections.chartData.length > 0 && (
-        <section className="results-section">
-          <h2>Trajectoires associées</h2>
-          <div className="small-charts-row">
-            <div className="small-chart-container" role="img" aria-label={`Graphique : Déficit/PIB. Scénario : ${projections.fullScenario[projections.fullScenario.length - 1]?.deficitRatio}% en fin de période.`}>
-              <h3 className="small-chart-title">Déficit / PIB (%)</h3>
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={projections.chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="year" tick={{ fontSize: 11 }} />
-                  <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v) => `${v}%`} />
-                  <ReferenceLine y={3} stroke="#bf4000" strokeDasharray="3 3" />
-                  <Line type="monotone" dataKey="baselineDeficitRatio" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 5" name="Baseline" dot={false} />
-                  <Line type="monotone" dataKey="deficitRatio" stroke="#dc2626" strokeWidth={2} name="Scénario" dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+            <div>
+              <label htmlFor="sb-case">Cas des effets d&apos;offre</label>
+              <select id="sb-case" aria-describedby={noSupplyEffect ? 'sb-case-hint' : undefined} value={ysCase} onChange={(e) => setYsCase(e.target.value)}>
+                {SUPPLY_CASES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+              {noSupplyEffect && !supplyEnvelope && <p className="sb-hint" id="sb-case-hint">Sans effet pour les leviers choisis</p>}
+              {noSupplyEffect && supplyEnvelope && <p className="sb-hint" id="sb-case-hint">Nul au cas central, mais non nul en bas/haut (voir faisceau)</p>}
             </div>
-
-            <div className="small-chart-container" role="img" aria-label={`Graphique : Croissance nominale. Scénario : ${projections.fullScenario[projections.fullScenario.length - 1]?.nominalGrowthRate}% en fin de période.`}>
-              <h3 className="small-chart-title">Croissance nominale (%)</h3>
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={projections.chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="year" tick={{ fontSize: 11 }} />
-                  <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v) => `${v}%`} />
-                  <Line type="monotone" dataKey="baselineNominalGrowthRate" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 5" name="Baseline" dot={false} />
-                  <Line type="monotone" dataKey="nominalGrowthRate" stroke="#16a34a" strokeWidth={2} name="Scénario" dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="small-chart-container" role="img" aria-label={`Graphique : Chômage. Scénario : ${projections.fullScenario[projections.fullScenario.length - 1]?.unemploymentRate}% en fin de période.`}>
-              <h3 className="small-chart-title">Chômage (%)</h3>
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={projections.chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="year" tick={{ fontSize: 11 }} />
-                  <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v) => `${v}%`} />
-                  <Line type="monotone" dataKey="baselineUnemploymentRate" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 5" name="Baseline" dot={false} />
-                  <Line type="monotone" dataKey="unemploymentRate" stroke="#7c3aed" strokeWidth={2} name="Scénario" dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="small-chart-container" role="img" aria-label={`Graphique : Ratio cotisants/retraité. ${projections.chartData[projections.chartData.length - 1]?.cotisantsPerRetraite?.toFixed(2)} en fin de période.`}>
-              <h3 className="small-chart-title">Cotisants/retraité</h3>
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={projections.chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="year" tick={{ fontSize: 11 }} />
-                  <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v) => v.toFixed(2)} />
-                  <ReferenceLine y={1.5} stroke="#bf4000" strokeDasharray="3 3" />
-                  <Line type="monotone" dataKey="cotisantsPerRetraite" stroke="#0891b2" strokeWidth={2} name="Ratio" dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+            <div>
+              <label htmlFor="sb-phasing">Montée en charge des mesures</label>
+              <select id="sb-phasing" value={phasingYears} onChange={(e) => setPhasingYears(Number(e.target.value))}>
+                {PHASING_OPTIONS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
             </div>
           </div>
-        </section>
-      )}
-
-      {/* KEY METRICS — YEAR 1 */}
-      {projections.fullScenario && projections.fullScenario.length > 0 && (
-        <section className="results-section">
-          <h2>Indicateurs clés (Année 1)</h2>
-          <div className="metrics-grid">
-            <MetricCard label="Déficit année 1" value={projections.fullScenario[0].deficit} unit="Md\u20ac" baseline={BASELINE.integrated.deficit} format="billions" invertSign />
-            <MetricCard label="Dette/PIB" value={projections.fullScenario[0].debtRatio} unit="%" baseline={projections.baseline[0].debtRatio} format="percent" />
-            <MetricCard label="Taux d'intérêt effectif" value={projections.fullScenario[0].effectiveInterestRate} unit="%" baseline={projections.baseline[0].effectiveInterestRate} format="percent" decimals={2} />
-            <MetricCard label="Charge d'intérêts" value={projections.fullScenario[0].interest} unit="Md\u20ac" baseline={projections.baseline[0].interest} format="billions" />
-          </div>
-        </section>
-      )}
-
-      {/* SNAPSHOT METRICS — YEAR 5 & 10 */}
-      {projections.fullScenario && projections.fullScenario.length >= 10 && (
-        <section className="results-section">
-          <h2>Instantanés à 5 ans et 10 ans</h2>
-          <div className="snapshot-row">
-            <div className="snapshot-group">
-              <h3 className="snapshot-label">Année 5 ({MACRO_BASELINE.year + 5})</h3>
-              <div className="metrics-grid metrics-grid-3">
-                <MetricCard label="Dette" value={projections.fullScenario[5].debt} unit="Md\u20ac" baseline={projections.baseline[5].debt} format="billions" decimals={0} />
-                <MetricCard label="Déficit" value={projections.fullScenario[5].deficit} unit="Md\u20ac" baseline={projections.baseline[5].deficit} format="billions" decimals={0} invertSign />
-                <MetricCard label="Intérêts" value={projections.fullScenario[5].interest} unit="Md\u20ac" baseline={projections.baseline[5].interest} format="billions" decimals={0} />
-              </div>
-            </div>
-            <div className="snapshot-group">
-              <h3 className="snapshot-label">Année 10 ({MACRO_BASELINE.year + 10})</h3>
-              <div className="metrics-grid metrics-grid-3">
-                <MetricCard label="Dette" value={projections.fullScenario[10].debt} unit="Md\u20ac" baseline={projections.baseline[10].debt} format="billions" decimals={0} />
-                <MetricCard label="Déficit" value={projections.fullScenario[10].deficit} unit="Md\u20ac" baseline={projections.baseline[10].deficit} format="billions" decimals={0} invertSign />
-                <MetricCard label="Intérêts" value={projections.fullScenario[10].interest} unit="Md\u20ac" baseline={projections.baseline[10].interest} format="billions" decimals={0} />
-              </div>
-
-              <div className="sustainability-metrics">
-                <h4>Soutenabilité retraites (An 10)</h4>
-                <div className="sustainability-row">
-                  <span>Cotisants/retraité :</span>
-                  <span className="sustainability-value">
-                    {(PENSION_REFORM.cotisantsPerRetraite - 10 * PENSION_REFORM.ratioDeclinePerYear
-                      + ((pensionReformOption?.retirementAge ?? 64) - 64) * PENSION_REFORM.retirementAge.ratioImprovementPerYear
-                        * Math.min(10 / PENSION_REFORM.retirementAge.rampUpYears, 1)).toFixed(2)}
-                  </span>
-                </div>
-                <div className="sustainability-row">
-                  <span>Économies retraites :</span>
-                  <span className="sustainability-value">{projections.fullScenario[10].pensionReformSaving} Md\u20ac</span>
-                </div>
-                <div className="sustainability-row">
-                  <span>Impact migration :</span>
-                  <span className="sustainability-value">{projections.fullScenario[10].migrationImpact} Md\u20ac</span>
-                </div>
-                <div className="sustainability-row">
-                  <span>Pression dépendance :</span>
-                  <span className="sustainability-value">+{projections.fullScenario[10].dependancePressure} Md\u20ac</span>
-                </div>
-                {enableSocialHousingLiquidation && (
-                  <div className="sustainability-row">
-                    <span>Cession HLM (an 10) :</span>
-                    <span className="sustainability-value">{projections.fullScenario[10].socialHousingWindfall} Md\u20ac</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* PRESET BUTTONS */}
-      <section className="controls-section preset-section">
-        <h2>Scénarios politiques</h2>
-        <p className="section-help">Charger un budget politique complet (taxes + dépenses + réformes)</p>
-        <div className="preset-grid">
-          {Object.entries(PRESETS).map(([key, preset]) => (
-            <button key={key} className="preset-btn" onClick={() => applyPreset(key)}>
-              <strong>{preset.label}</strong>
-              <span className="preset-desc">{preset.description}</span>
-            </button>
-          ))}
-          <button className="preset-btn" onClick={resetAll} style={{ borderColor: 'var(--color-ink-muted)' }}>
-            <strong>Réinitialiser</strong>
-            <span className="preset-desc">Remettre tous les leviers à zéro</span>
-          </button>
-        </div>
-        <div className="preset-note">Les boutons ci-dessus configurent tous les leviers automatiquement</div>
-      </section>
-
-      {/* TAX LEVERS */}
-      <section className="controls-section">
-        <h2>Leviers fiscaux (État)</h2>
-        <div className="controls-grid">
-          <SliderControl label="Impôt sur le revenu" value={incomeTaxChange} onChange={setIncomeTaxChange} min={-10} max={10} step={1} unit="pp" />
-          <SliderControl label="TVA" value={vatChange} onChange={setVatChange} min={-5} max={5} step={0.5} unit="pp" />
-          <SliderControl label="Impôt sur les sociétés" value={corpTaxChange} onChange={setCorpTaxChange} min={-10} max={5} step={1} unit="pp" />
-        </div>
-      </section>
-
-      {/* SPENDING LEVERS */}
-      <section className="controls-section">
-        <h2>Dépenses publiques (État)</h2>
-        <div className="controls-grid">
-          <SliderControl label="Enseignement scolaire" value={spendingEducation} onChange={setSpendingEducation} min={-20} max={20} step={1} unit="%" />
-          <SliderControl label="Défense" value={spendingDefense} onChange={setSpendingDefense} min={-15} max={15} step={1} unit="%" />
-          <SliderControl label="Solidarité & insertion" value={spendingSolidarity} onChange={setSpendingSolidarity} min={-60} max={30} step={1} unit="%" help="Plage étendue (-60%) pour couvrir le scénario Knafo" />
-        </div>
-      </section>
-
-      {/* SOCIAL SECURITY */}
-      <section className="controls-section ss-section">
-        <h2>Leviers Sécurité Sociale (PLFSS 2026)</h2>
-        <p className="section-help">Ajustements des recettes et dépenses de la sécurité sociale</p>
-        <div className="controls-grid">
-          <div className="control-with-refs">
-            <SliderControl label="Indexation retraites" value={pensionIndexation} onChange={setPensionIndexation} min={-2} max={1} step={0.1} unit="pp vs inflation" decimals={1} />
-            <div className="policy-refs">
-              <h4>Références politiques :</h4>
-              <div className="ref-item"><strong>PLFSS 2025:</strong> Gel Jan-Jul = -3.6 Md\u20ac</div>
-              <div className="ref-item"><strong>PLFSS 2026:</strong> Gel total = -2.9 Md\u20ac</div>
-            </div>
-          </div>
-          <div className="control-with-refs">
-            <SliderControl label="Dépenses santé (ONDAM)" value={healthSpending} onChange={setHealthSpending} min={-10} max={10} step={1} unit="%" />
-            {policyImpact.ondamWarning && (
-              <div className={`ondam-warning ondam-${policyImpact.ondamWarningLevel}`}>
-                <strong>Contrainte ONDAM :</strong> Coupe demandée {healthSpending}% &rarr; effective {policyImpact.ondamEffectiveCut.toFixed(1)}%
-                <br /><small>Déserts médicaux, urgences saturées — rendements décroissants au-delà de -3%</small>
-              </div>
-            )}
-          </div>
-          <SliderControl label="Cotisations sociales" value={socialContributions} onChange={setSocialContributions} min={-5} max={5} step={0.5} unit="pp" />
-          <SliderControl label="CSG (Contribution Sociale Généralisée)" value={csgRate} onChange={setCsgRate} min={-2} max={2} step={0.5} unit="pp" />
-        </div>
-        <div className="ss-context">
-          <h4>Contexte PLFSS 2026 :</h4>
-          <ul>
-            <li><strong>Déficit prévu :</strong> -19.4 Md\u20ac (vs -17.5 Md\u20ac initial)</li>
-            <li><strong>ONDAM :</strong> 274.4 Md\u20ac (+3.1%, vs +1.6% initial)</li>
-            <li><strong>CSG capital :</strong> +1.5 Md\u20ac (9.2% &rarr; 10.6%)</li>
-            <li><strong>Mesures abandonnées :</strong> Gel retraites, franchises médicales (-2.3 Md\u20ac)</li>
-          </ul>
-        </div>
-      </section>
-
-      {/* PENSION REFORM */}
-      <section className="controls-section ss-section">
-        <h2>Réforme des retraites (francetdb.com)</h2>
-        <p className="section-help">Réformes structurelles du système de retraites — effets dynamiques sur {projectionYears} ans</p>
-        <div className="preset-grid">
-          {Object.entries(PENSION_REFORM_PRESETS).map(([key, preset]) => (
-            <button key={key} className="preset-btn preset-btn-sm" onClick={() => applyCORPreset(key)}>
-              <strong>{preset.label}</strong>
-              <span className="preset-desc">{preset.description}</span>
-            </button>
-          ))}
-        </div>
-        <div className="controls-grid">
-          <SliderControl label="Âge de départ en retraite" value={retirementAge} onChange={setRetirementAge} min={60} max={72} step={0.5} unit="ans" decimals={1} help="Âge légal actuel: 64 ans. Chaque année au-delà réduit la masse pension de 2,5%" />
-          <SliderControl label="Désindexation" value={desindexation} onChange={setDesindexation} min={-1} max={2} step={0.1} unit="pt" decimals={1} help="Points de réduction de la revalorisation annuelle des pensions" />
-          <SliderControl label="Plafonnement hautes pensions" value={pensionCap} onChange={setPensionCap} min={0} max={20} step={0.5} unit="%" decimals={1} help="Pourcentage de la masse pension plafonnée" />
-          <div className="control">
-            <div className="control-header"><label>Comptes notionnels (suédois)</label></div>
-            <label className="reform-checkbox-label" style={{ marginTop: '8px' }}>
-              <input type="checkbox" checked={notionnel} onChange={(e) => setNotionnel(e.target.checked)} />
-              <span>Activer le système de comptes notionnels (-6% masse pension sur 15 ans)</span>
+          <div className="sb-module-check">
+            <input id="sb-band" type="checkbox" checked={showBand} disabled={!supplyEnvelope} onChange={(e) => setShowBand(e.target.checked)} />
+            <label htmlFor="sb-band">
+              Afficher la fourchette paramétrique des effets d&apos;offre (bas–haut) sur les graphiques
+              {!supplyEnvelope && ' — aucun écart d\'offre actif'}
             </label>
           </div>
-        </div>
-        {pensionReformOption && projections.fullScenario && projections.fullScenario.length > 10 && (
-          <div className="combined-reforms-summary">
-            <h4>Impact réforme retraites :</h4>
-            <div className="combined-effect">
-              <strong>Économie pension (Année 10) :</strong> {projections.fullScenario[10].pensionReformSaving} Md\u20ac
+          <p className="sb-help">Bas et haut désignent les résultats les moins et les plus favorables pour le PIB, et non l&apos;ordre statistique des valeurs (σ). Au-delà de dix ans, lisez les trois cas ensemble : le modèle reste déterministe. L&apos;étalement sur 3 ou 5 ans lisse le choc de demande initial (E4) et la trajectoire de dépense nette sans modifier les calendriers légaux par génération (âge légal).</p>
+        <details className="sb-module-details" open={effectiveRegime !== DEFAULT_REGIME || endogenousInflation || microCalibration !== DEFAULT_MICRO_CALIBRATION}>
+          <summary>
+            Dynamiques avancées (optionnelles){dynamicsLabel ? ` — actives : ${dynamicsLabel}` : ' — désactivées par défaut'}
+          </summary>
+          <div className="sb-options">
+            <div>
+              <label htmlFor="sb-regime">Régime des multiplicateurs (E4)</label>
+              <select id="sb-regime" value={effectiveRegime} disabled={Boolean(stressConfig?.demandRegime)} onChange={(e) => setDemandRegime(e.target.value)}>
+                {DEMAND_REGIME_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+              {stressConfig?.demandRegime && <p className="sb-hint">Imposé par le stress-test Récession 2027.</p>}
+            </div>
+            <div>
+              <label htmlFor="sb-micro-cal">Calibrage comportemental microsimulé (<code>policyengine-fr</code>)</label>
+              <select id="sb-micro-cal" value={microCalibration} onChange={(e) => setMicroCalibration(e.target.value)}>
+                {MICRO_CALIBRATION_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+            </div>
+            <div className="sb-module-check">
+              <input id="sb-infl" type="checkbox" checked={endogenousInflation} onChange={(e) => setEndogenousInflation(e.target.checked)} />
+              <label htmlFor="sb-infl">Inflation endogène et répercussion TVA (courbe de Phillips, indexation pensions t−1, OATi)</label>
             </div>
           </div>
-        )}
+          <p className="sb-help">Désactivées par défaut (hypothèses standards). En régime de récession ou ELB, les multiplicateurs de dépense sont relevés (Gechert &amp; Rannenberg 2018 ; BdF WP 883) ; le calibrage microsimulé opt-in substitue m et θ non double-compté par tranche issus de <code>policyengine-fr</code> (avec option d&apos;émigration fiscale des très hauts patrimoines) ; l&apos;inflation endogène ajoute la répercussion TVA (~80 %), une courbe de Phillips bornée à ±3 pts, l&apos;indexation OATi et le décalage d&apos;un an des pensions (CSS L. 161-25).</p>
+        </details>
       </section>
 
-      {/* STRUCTURAL REFORMS */}
-      <section className="controls-section">
-        <h2>Réformes structurelles</h2>
-        <p className="section-help">Sélectionner plusieurs réformes (effet cumulatif avec pénalité de 15% pour chevauchements). Les réformes logement sont mutuellement exclusives (radio).</p>
-        {REFORM_GROUPS.map(group => (
-          <div key={group.label} className="reform-group">
-            <h4 className="reform-group-title">{group.label}</h4>
-            <div className="reform-checkboxes">
-              {group.keys.filter(k => STRUCTURAL_REFORMS[k]).map(key => {
-                const reform = STRUCTURAL_REFORMS[key]
-                return (
-                  <label key={key} className="reform-checkbox-label">
-                    <input type="checkbox" checked={selectedReforms.includes(key)} onChange={() => toggleReform(key)} />
-                    <div className="reform-checkbox-content">
-                      <strong>{reform.label}</strong>
-                      <span className="reform-effect">+{(reform.growthEffect * 100).toFixed(2)}pp/an</span>
-                      <span className="reform-details">
-                        Délai: {reform.lag} ans &bull; Durée: {reform.duration} ans
-                        {reform.seniorEmploymentGain != null && ` \u2022 Emploi seniors: +${(reform.seniorEmploymentGain * 100).toFixed(0)}pp`}
-                      </span>
-                    </div>
-                  </label>
-                )
-              })}
-            </div>
-          </div>
-        ))}
-        <div className="reform-group">
-          <h4 className="reform-group-title">Logement / Urbanisme</h4>
-          <div className="reform-checkboxes">
-            {HOUSING_REFORM_KEYS.map(key => {
-              const reform = STRUCTURAL_REFORMS[key]
-              return (
-                <label key={key} className="reform-checkbox-label">
-                  <input type="radio" name="housingReform" checked={selectedHousingReform === key} onChange={() => setSelectedHousingReform(selectedHousingReform === key ? null : key)} />
-                  <div className="reform-checkbox-content">
-                    <strong>{reform.label}</strong>
-                    <span className="reform-effect">+{(reform.growthEffect * 100).toFixed(2)}pp/an</span>
-                    <span className="reform-details">Délai: {reform.lag} ans &bull; Durée: {reform.duration} ans</span>
-                  </div>
-                </label>
-              )
-            })}
-            {selectedHousingReform && (
-              <button className="reform-clear-btn" onClick={() => setSelectedHousingReform(null)}>Aucune réforme logement</button>
+      <section className="sb-section sb-screen-only" aria-labelledby="sb-partage">
+        <h2 id="sb-partage">Partager et exporter</h2>
+        <p className="sb-help">Le lien reprend les leviers, l&apos;horizon, le cas des effets d&apos;offre, l&apos;éventuel comparateur ou stress-test, les dynamiques avancées et le module « taxe sur la valeur du sol » s&apos;il est actif ; il rouvre exactement ce scénario. Vous pouvez exporter les séries en CSV, ou produire une note de synthèse d&apos;une page en Markdown ou en PDF.</p>
+        <div className="sb-toolbar">
+          <ShareButton getUrl={() => scenarioUrl(window.location, shareScenarioState)} />
+          <button type="button" className="sb-btn" onClick={exportCsv}>Exporter (CSV)</button>
+          {resultA && <button type="button" className="sb-btn" onClick={exportCsvVsA}>Exporter B vs A (CSV)</button>}
+          <button type="button" className="sb-btn" onClick={exportBriefMd}>Télécharger la note (.md)</button>
+          <CopyBriefButton getMarkdown={() => formatBriefMarkdown(briefData)} />
+          <button type="button" className="sb-btn" onClick={() => window.print()}>Imprimer / PDF</button>
+          <button type="button" className="sb-btn" onClick={pinnedScenario ? handleReplacePin : handlePinCurrent}>
+            {pinnedScenario ? 'Mettre à jour A avec B' : 'Épingler ce scénario pour comparer (A)'}
+          </button>
+        </div>
+      </section>
+
+      <section className="sb-section sb-screen-only" aria-labelledby="sb-scenarios">
+        <h2 id="sb-scenarios">Scénarios types (neutres)</h2>
+        <p className="sb-help">Points de départ illustratifs, sans programme partisan. Cliquer un scénario règle les curseurs correspondants (ou active un comparateur macroéconomique) ; vous pouvez ensuite ajuster librement chaque levier.</p>
+        <div className="sb-presets" role="group" aria-label="Scénarios types neutres">
+          {NEUTRAL_SCENARIOS.map((sc) => {
+            const active = !activeStress && matchesScenario(sc, values, macroId, Boolean(lvtSetting))
+            return (
+              <button key={sc.id} type="button" className={`sb-preset${active ? ' sb-preset-active' : ''}`}
+                aria-pressed={active} onClick={() => applyScenario(sc)}>
+                <span className="sb-preset-title">{sc.titre}</span>
+                <span className="sb-preset-meta">{sc.resume}</span>
+                <span className="sb-preset-desc">{sc.description}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="sb-stress-wrap">
+          <div className="sb-stress-head">
+            <h3 id="sb-stress">Tester la résistance à un choc adverse (optionnel)</h3>
+            {activeStress && (
+              <button type="button" className="sb-btn" onClick={() => setStressId(null)}>Aucun choc</button>
             )}
           </div>
-          <label className="reform-checkbox-label" style={{ marginTop: '8px', borderTop: '1px solid var(--color-border)', paddingTop: '8px' }}>
-            <input type="checkbox" checked={enableSocialHousingLiquidation} onChange={(e) => setEnableSocialHousingLiquidation(e.target.checked)} />
-            <div className="reform-checkbox-content">
-              <strong>Liquidation parc HLM</strong>
-              <span className="reform-effect">{SOCIAL_HOUSING_LIQUIDATION.annualProceeds} Md\u20ac/an pendant {SOCIAL_HOUSING_LIQUIDATION.saleDurationYears} ans</span>
-              <span className="reform-details">Actif total: {SOCIAL_HOUSING_LIQUIDATION.totalAssetValue} Md\u20ac &bull; {SOCIAL_HOUSING_LIQUIDATION.source}</span>
-            </div>
-          </label>
-        </div>
-        {(selectedReforms.length > 0 || selectedHousingReform) && combinedReformEffect && (
-          <div className="combined-reforms-summary">
-            <h4>Réformes sélectionnées :</h4>
-            <ul className="combined-reforms-list">
-              {combinedReformEffect.reforms.map((r, i) => <li key={i}>{r}</li>)}
-            </ul>
-            <div className="combined-effect">
-              <strong>Effet croissance combiné :</strong> +{(combinedReformEffect.growthEffect * 100).toFixed(2)}pp/an
-              <br /><small>(délai min: {combinedReformEffect.lag} ans, durée max: {combinedReformEffect.duration} ans)</small>
-            </div>
+          <p className="sb-help">Les stress-tests se superposent à vos curseurs sans les effacer : la référence est soumise au même choc pour isoler l&apos;effet propre de vos mesures dans cet environnement dégradé.</p>
+          <div className="sb-stress-grid" role="group" aria-labelledby="sb-stress">
+            {STRESS_TESTS.map((st) => {
+              const active = stressId === st.id
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  className={`sb-preset sb-stress-btn${active ? ' sb-stress-active' : ''}`}
+                  aria-pressed={active}
+                  onClick={() => toggleStress(st.id)}
+                >
+                  <span className="sb-preset-title">{st.titre}</span>
+                  <span className="sb-preset-meta">{st.badge}</span>
+                  <span className="sb-preset-desc">{st.description}</span>
+                </button>
+              )
+            })}
           </div>
-        )}
-      </section>
-
-      {/* ADVANCED */}
-      <section className="controls-section">
-        <h2>Paramètres avancés</h2>
-        <div className="controls-grid">
-          <SliderControl label="Prime de risque politique (additionnelle)" value={politicalRisk} onChange={setPoliticalRisk} min={0} max={200} step={10} unit="bps" help="Prime ADDITIONNELLE au-delà des 21 bps déjà intégrés (crise politique 2024)" />
-          <SliderControl label="Horizon de projection" value={projectionYears} onChange={setProjectionYears} min={5} max={20} step={1} unit="ans" />
         </div>
       </section>
 
-      {/* BUDGET BREAKDOWN */}
-      {projections.fullScenario && projections.fullScenario.length > 0 && (
-        <section className="results-section">
-          <h2>Décomposition du déficit (Année 1)</h2>
-          <div className="budget-breakdown">
-            <div className="breakdown-row">
-              <span>État seul :</span>
-              <span className="breakdown-value">{(BASELINE.etat.deficit + policyImpact.etat.revenue - policyImpact.etat.spending).toFixed(1)} Md\u20ac</span>
-            </div>
-            <div className="breakdown-row">
-              <span>Sécurité sociale :</span>
-              <span className="breakdown-value">{(BASELINE.securiteSociale.deficit + policyImpact.ss.revenue - policyImpact.ss.spending).toFixed(1)} Md\u20ac</span>
-            </div>
-            <div className="breakdown-row total">
-              <span><strong>Total APU :</strong></span>
-              <span className="breakdown-value"><strong>{projections.fullScenario[0].deficit.toFixed(1)} Md\u20ac</strong></span>
-            </div>
-          </div>
-        </section>
-      )}
+      <PolicyBriefPrint data={briefData} />
 
-      {/* POLICY IMPACT CHART */}
-      {(policyImpact.revenueChange !== 0 || policyImpact.spendingChange !== 0) && (
-        <section className="results-section">
-          <h2>Impact des leviers budgétaires</h2>
-          <div className="chart-container" role="img" aria-label={`Graphique : Impact budgétaire. Recettes : ${policyImpact.revenueChange.toFixed(1)} Md€, Dépenses : ${(-policyImpact.spendingChange).toFixed(1)} Md€, Solde : ${(policyImpact.revenueChange - policyImpact.spendingChange).toFixed(1)} Md€.`}>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={[{ name: 'Impact', 'Recettes': policyImpact.revenueChange, 'Dépenses': -policyImpact.spendingChange, 'Solde': policyImpact.revenueChange - policyImpact.spendingChange }]}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis label={{ value: 'Milliards \u20ac', angle: -90, position: 'insideLeft' }} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="Recettes" fill="#10b981" />
-                <Bar dataKey="Dépenses" fill="#ef4444" />
-                <Bar dataKey="Solde" fill="#3b82f6" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          {(selectedReforms.length > 0 || selectedHousingReform) && combinedReformEffect && (
-            <div className="reform-impact-note">
-              <p><strong>{combinedReformEffect.reforms.length} réforme(s) structurelle(s)</strong> activée(s) avec effet croissance de <strong>+{(combinedReformEffect.growthEffect * 100).toFixed(2)}pp/an</strong></p>
-              <p className="reform-list">{combinedReformEffect.reforms.join(' \u2022 ')}</p>
+      <div className="sb-layout">
+        <div className="sb-screen-only">
+          <LeverPanel values={values} onChange={setLever} onReset={handleReset} onExtreme={handleExtreme} P={P} ysCase={ysCase} phasingYears={phasingYears}>
+            <LvtModuleControl lvt={lvt} onChange={setLvt} />
+          </LeverPanel>
+        </div>
+        <div className="sb-results">
+          {macroVariant && (
+            <div className="sb-macro-banner sb-screen-only" role="status">
+              <div className="sb-macro-banner-text">
+                <strong>Comparateur macroéconomique actif : {macroVariant.label}</strong>
+                <p>{macroVariant.description} Vous pouvez combiner des leviers budgétaires sur cette trajectoire ou revenir à la référence indépendante.</p>
+              </div>
+              <button type="button" className="sb-btn" onClick={() => setMacroId(null)}>Revenir à la référence indépendante</button>
             </div>
           )}
-        </section>
-      )}
-
-      {/* DOOM LOOP */}
-      {doomLoopAssessment.doomLoopActive && (
-        <section className="results-section warning-section">
-          <h2>Alerte : Risque de "Doom Loop"</h2>
-          <div className="doom-loop-warning">
-            <p><strong>Sévérité : {doomLoopAssessment.severity === 'high' ? 'Élevée' : doomLoopAssessment.severity === 'medium' ? 'Moyenne' : 'Faible'}</strong></p>
-            <ul>
-              <li>Variation ratio dette/PIB : +{doomLoopAssessment.debtRatioChange} pp</li>
-              <li>Variation ratio intérêts/PIB : +{doomLoopAssessment.interestRatioChange} pp</li>
-              <li>Augmentation prime de risque : +{doomLoopAssessment.premiumIncreaseBps} bps</li>
-            </ul>
-            <p className="doom-loop-explanation">Un "doom loop" se produit quand la dette élevée augmente les taux d'intérêt, ce qui augmente la dette, créant un cercle vicieux.</p>
+          <StressBanner
+            stressTest={activeStress}
+            result={result}
+            reference={reference}
+            unshockedResult={unshockedResult}
+            centralReference={centralReference}
+            onClear={() => setStressId(null)}
+          />
+          <div className="sb-screen-only">
+            <ComparisonBanner
+              pinned={pinnedScenario}
+              isIdentical={isIdenticalToA}
+              onLabelChange={(label) => setPinnedScenario((prev) => (prev ? { ...prev, label: label.slice(0, 40) } : null))}
+              onSwap={handleSwapPin}
+              onReplace={handleReplacePin}
+              onClear={handleClearPin}
+              liveMessage={compareLiveMsg}
+            />
+            <WarningBanner warnings={warnings} />
+            <Snapshots snaps={snaps} targets={targets} />
           </div>
-        </section>
-      )}
-
-      {/* VALIDATION */}
-      {projections.fullScenario && !validation.valid && (
-        <section className="results-section validation-section">
-          <h2>Avertissements de validation</h2>
-          <ul className="validation-warnings">
-            {validation.warnings.map((warning, i) => <li key={i}>{warning}</li>)}
-          </ul>
-        </section>
-      )}
+          <div className="sb-print-charts">
+            <Charts
+              data={series}
+              tier1={warnings.tier1}
+              tier2={warnings.tier2}
+              hasMacroOverride={Boolean(macroVariant)}
+              hasStressTest={Boolean(activeStress)}
+              showBand={activeShowBand}
+              bandTier2Year={warningsBas?.tier2?.year ?? null}
+              pinnedLabel={effectivePinnedLabel}
+              tier2A={warningsA?.tier2 ?? null}
+            />
+          </div>
+          <div className="sb-screen-only">
+            <DecompositionTable
+              decomposition={decomposition}
+              years={result.years}
+              yearIdx={yearIdx}
+              onYear={setYearIdx}
+              hasComparison={Boolean(resultA)}
+              decompBase={effectiveDecompBase}
+              onDecompBase={setDecompBase}
+              pinnedLabel={effectivePinnedLabel}
+            />
+            <IncidencePanel incidence={incidence} year={result.years[yearIdx]} />
+            <BlocksTable blocks={blocks} year={result.years[yearIdx]} />
+            <LvtModuleResults result={result} yearIdx={yearIdx} />
+            <section className="sb-section" aria-labelledby="sb-params">
+              <h2 id="sb-params">Hypothèses utilisées</h2>
+              <p className="sb-help">Paramètres qui pèsent sur le scénario affiché, avec leur source et leur statut.</p>
+              <ul className="sb-params">
+                {paramIds.map((id) => {
+                  const param = PARAM_BY_ID[id]
+                  const overridden = overrides && Object.hasOwn(overrides, id) ? overrides[id] : null
+                  const ovLabel = activeStress ? 'stress-test' : 'comparateur'
+                  const ovVal = overridden !== null
+                    ? (typeof overridden === 'object' && overridden[2070] !== undefined
+                        ? `2070 : ${fmt(overridden[2070], 1)} ${param.unit}`
+                        : `${fmt(overridden, Math.abs(overridden) < 1 ? 3 : 2)} ${param.unit}`)
+                    : null
+                  return (
+                    <li key={id}>
+                      <code>{id}</code> <StatusBadge status={param.status} />
+                      {overridden !== null && (
+                        <> <span className="sb-badge sb-badge-override">{ovLabel} : {ovVal}</span></>
+                      )}
+                      <InfoPopover label={id}>
+                        {overridden !== null && (
+                          <span className="sb-info-line"><strong>Valeur {activeStress ? 'du stress-test' : 'du comparateur'} actif :</strong> {ovVal} (remplace la valeur de référence ci-dessous).</span>
+                        )}
+                        <ParamInfo param={param} />
+                      </InfoPopover>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

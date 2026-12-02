@@ -1,219 +1,116 @@
-# Simulateur Budget France — Maintenance Agent Specification
+# CLAUDE.md
 
-## Agent Identity
+Instructions de travail pour les agents et contributeurs sur **Simulateur Budget France (moteur v2)**.
 
-You are the **architecture and algorithms update agent** for the Simulateur Budget France. Your role is to maintain this simulator at best-in-class quality by keeping parameters current, validating against academic sources, and ensuring robustness across all projection scenarios.
+## 1. Sources de vérité
 
----
+- **Spécification du modèle** : `docs/model-note.md` (note de modèle v0.3, équations E1–E12, décisions D1–D13, limites §10–§12).
+- **Données et collecte** : `docs/baseline-data.md`, `docs/sigma-fiscal.md`, `docs/review-supply-effects-gemini.md`, `docs/review-age-legal.md`, `docs/review-day0-parameters.md`, `docs/review-comptes-notionnels.md`, `docs/review-lvt-module.md`, `docs/citations.md`.
+- **Catalogue unique des paramètres** : `src/engine/params.js` (198 paramètres avec valeur centrale, fourchette `low`/`high`, unité, source, statut et explication ; par statut : 113 `sourcé`, 10 `sourcé (calcul)`, 8 `sourcé (secondaire)`, 28 `sourcé (fourchette), centre choisi`, 10 `calculé (estimation)`, 1 `à collecter`, 0 `à valider`, 28 `non validé`, 0 `de mémoire`). Ne jamais dupliquer de constante économique dans les pages UI.
+- **Seuils d'avertissement** : `src/config.js` (`WARNING_THRESHOLDS`, source unique).
 
-## Architecture Map
+## 2. Architecture du moteur v2 (`src/engine/`)
 
-### Source Files
+Le moteur projette les **administrations publiques consolidées (APU)** en comptabilité nationale (Maastricht), réparties en **3 blocs** : `centrales` (État et ODAC), `securiteSociale` (ASSO), `locales` (APUL). Les transferts entre blocs (105,6 Md€ en 2025) sont consolidés.
 
-| File | Role | Key exports |
-|---|---|---|
-| `src/policy-impact.js` | Static policy layer — converts slider positions to fiscal impacts | `calculatePolicyImpact()`, `BASELINE`, `PRESETS`, `PENSION_REFORM_PRESETS`, `BEHAVIORAL_RESPONSE`, `FISCAL_MULTIPLIERS`, `ONDAM_FLOOR`, `applyOndamFloor()` |
-| `src/projection-engine-v1.8.js` | Dynamic projection engine — multi-year fiscal trajectory | `projectFiscalPath()`, `calculateInterestRate()`, `MACRO_BASELINE`, `STRUCTURAL_REFORMS`, `DEMOGRAPHIC_PARAMS`, `SENIOR_EMPLOYMENT`, `PENSION_REFORM`, `MIGRATION_PARAMS`, `DEPENDANCE_PARAMS` |
-| `src/App.jsx` | React UI — charts, sliders, presets, assumptions tab | `App` component, `ASSUMPTIONS` data |
+| Fichier | Rôle |
+|---|---|
+| `src/engine/params.js` | Catalogue `PARAMS` / `PARAM_BY_ID`, statuts `STATUSES`, `resolveParams(overrides)`, `interpolateSeries(series, year)`. |
+| `src/engine/levers.js` | 14 leviers actifs (`LEVERS`), 3 leviers structurels désactivés (`STRUCTURAL_LEVERS`, `σ = 0`), `staticYield`, `thetaAtRate`, `leversToInstruments`. |
+| `src/engine/ir-tranches.js` | Barème de l'IR par tranche (`IR_TRANCHES`, `irTranches`, `coinMarginal`, `irDeltaLnNet`, `thetaIrTranches`) : revenus par tranche estimés (DGFiP, revenus 2024), coin marginal complet, données communes à σ de l'IR et à la dérivation de θ (`docs/review-day0-parameters.md` §9). |
+| `src/engine/internal-derivations.js` | Dérivations internes documentées (`deriveBAutres` sur Eurostat 1995–2024 → `0,05` pt/an ; `deriveMPrestations` par équivalence cumulée 4 ans FR-BDF dans E4 et recoupements *Mésange* → `0,45`), lues par la vue avancée de `HypothesesPage.jsx`. |
+| `src/engine/supply.js` | Effets d'offre E5 (`SUPPLY_EFFECTS`, `coreSupplyLines`, `supplyPhase`), `σ` calculé pour les 5 familles fiscales (cotisations, CSG, TVA, IR, IS) et `θ_non_réel` (`partReelle`, `thetaNonReel`) pour éviter tout double compte avec E5 + E7. |
+| `src/engine/modules.js` | Contrat de module autonome (`validateModuleDefinition`, `moduleLeverValues`, `runModule`, `TEST_MODULE`). Un module n'écrit **jamais** dans la dette ni dans les intérêts et reçoit un `contexte` profondément gelé (`deepFreeze`). |
+| `src/engine/ndc-module.js` | `NDC_MODULE` (`comptes_notionnels_ndc`, `statut: 'non validé'`, décision D8) : forme réduite stabilisant sur 15 cohortes (dès janvier 2028, `NDC_START_T = 2`, `NDC_RAMP_YEARS = 15`) la dérive post-2025 de `ref.derive.a_retraites` (COR juin 2026), avec `yS = 0` et respect de `comp.offset.prestations`. |
+| `src/engine/lvt-module.js` | `LVT_MODULE` (`taxe_valeur_sol`, `statut: 'non validé'`, décisions D11 et D12) : taxe sur la valeur du sol à rendement égal (S1, S2, S3, IFI en option), dès 2027 ; transfert sécurité sociale → État (D11), capitalisation nette (plein effet dès 2027, plancher à 0) répartie par niveau, `a(locales)` et `a(centrales)` (D12), `flux[]` par bloc, `yS` central 0 (borne OCDE en haut, option désactivée par défaut). Inactif par défaut sur la page Budget. |
+| `src/engine/lvt-snapshot.js` | Dérive de `src/engine/data/lvt-yields.json` (`yields.json` de LVTShift, commit épinglé 322190e) : `LVT_SCENARIOS`, `LVT_PRELEVEMENTS_SOCIAUX`, `LVT_IMPOTS_NATIONAUX_SUPPRIMES`, `LVT_LIGNES` (source et statut par ligne), `LVT_BASE_FONCIERE`, `LVT_PROVENANCE`. |
+| `src/engine/lvt-yields-schema.js` | `validateLvtYields` / `assertLvtYields` : contrôle de structure de `yields.json` (script d'import et chargement du moteur). |
+| `src/engine/data/lvt-yields.json`, `lvt-yields.source.json` | Copie verbatim de `yields.json` (LVTShift) et sa provenance (commit, date d'import, SHA-256). Ne pas éditer à la main : `npm run sync:lvt -- <commit>` (`scripts/sync-lvt-yields.mjs`). |
+| `src/engine/project.js` | Boucle de projection E1–E12 (`projectScenario`, `HORIZONS` : 10 ans / 2040 / 30 ans, `issuanceRate`, `deepFreeze`, `DECOMPOSITION_LABELS`). |
 
-### Data Flow
+### Équations clés (E1–E12)
+- **E1** : PIB nominal de référence `Yb(t) = Yb(t-1) * (1 + g + pi)` (croissance et inflation = médiane des prévisionnistes indépendants, jamais les prévisions du Gouvernement).
+- **E2** : Effet ex ante d'un levier en part du PIB de base (`a(j,t)` positif = améliore le solde), indexé sur le PIB (zéro érosion nominale).
+- **E3** : Réponse comportementale `θ` symétrique en paramètres, évaluée au taux après réforme, réduite à sa part non réelle `θ_non_réel(t)` quand `σ ≠ 0` ; `θ = 0` sur les dépenses hors effets de report sociaux de l'âge légal (`comp.offset.age_legal = 0,20`) et décalage prestations (`comp.offset.prestations = 0,20`, Note IPP n° 129).
+- **E4** : Effet de demande en niveau, qui s'estompe (`λ = 0,7`), par catégorie de multiplicateur `dem.m.*`.
+- **E5** : Effets d'offre permanents sur le niveau du PIB (`yS`), isolés ligne par ligne avec cas `bas` / `central` / `haut` ordonnés par résultat PIB.
+- **E6** : PIB réalisé `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.
+- **E7 (D13)** : Passage au solde par deux coefficients distincts : `ε = 0,6` (`fisc.eps`) pour la demande `yD`, `ε_offre = 0,436` (`fisc.eps_offre`, taux de prélèvements obligatoires 2025) pour l'offre `yS`.
+- **E8** : Solde primaire par bloc = référence (`spb0` moins dérive `dA + dB`) + mesures ex post + stabilisateurs.
+- **E9** : Taux à l'émission `i_new = clamp(i* + β * (ratioPrev - ratioRef) * 100, 0, 25 %)`, avec `i*` pondéré BTF / OAT 2–8 ans / OAT 10 ans+ (≈ 4,38 %) et `β = 3 pb/pt` (fourchette 1–5) ancré sur 2026.
+- **E10** : Inertie du taux moyen du stock `φ = min(1, 1/M + max(0, ΔD)/D)`, `M = 8,45 ans`.
+- **E11** : Intérêts `INT = i_moy * D(t-1)` et dette `D(t) = D(t-1) + INT - primary` (ajustements stock-flux nuls).
+- **E12** : Chômage d'Okun `u(t) = u_ref - κ * 100 * (yD + yS)`.
 
-```
-User sliders (levers)
-        │
-        ▼
-policy-impact.js
-   calculatePolicyImpact()  ← ETI behavioral response, fiscal multipliers, ONDAM floor
-        │
-        │  { revenueChange, spendingChange, growthEffect, ondamWarning }
-        ▼
-projection-engine-v1.8.js
-   projectFiscalPath()      ← interest rate model, debt inertia, demographic drift,
-        │                      senior employment, deficit stress, Okun unemployment,
-        │                      pension reform, migration, dependance
-        │
-        │  year-by-year array [{gdp, debt, deficit, interestRate, unemployment,
-        │                       demographicPressure, seniorRevenue, pensionReformSaving,
-        │                       migrationImpact, dependancePressure, …}]
-        ▼
-App.jsx                     ← charts, metric cards, presets, assumptions tab
-```
+## 3. Interface utilisateur (`src/pages/` et `src/components/`)
 
-### Projection Loop Steps (16-step)
+4 pages reliées par navigation hash (`src/hooks/useHashNavigation.js`) :
+1. **`IntroPage.jsx`** : présentation pédagogique du moteur v2, chiffres 2025 lus depuis `PARAMS`, trajectoire de référence à 10 ans et sensibilité à `β` à 30 ans, limites assumées.
+2. **`SimulateurBudgetPage.jsx`** (`src/pages/budget/`) : 14 leviers actifs en 3 groupes (recettes, dépenses, prestations), 3 leviers structurels désactivés, **6 scénarios types neutres** (`presets.js`, dont le comparateur macroéconomique RESF 2027), 3 horizons, 3 cas d'offre, décomposition exacte par cause (`decomposeAtYear`, somme = écart au centième de milliard), 3 blocs APU, avertissements palier 1 (`260 %`, record Japon 2020) / palier 2 (`500 %` dette ou `50 %` intérêts/recettes), **URL partageables** (`share.js`), **export CSV** (`exportCsv.js`).
+3. **`SimulateurRetraitesPage.jsx`** (`src/pages/retraites/`) : variantes de productivité COR juin 2026 (`1,0 %` / `0,7 %` / `0,4 %`), variantes santé/dépendance Commission européenne 2024, leviers validés (`age_legal` 62–67 ans dès janv. 2028 avec effet d'offre emploi seniors, `indexation_pensions`), **préréglage Comptes notionnels (D8)** (`age_legal = 65 ans` + `NDC_MODULE`, `non validé`, confiance basse), mesure désactivée (`plafonnement_pensions`), 4 graphiques, décomposition exacte et 3 blocs.
+4. **`HypothesesPage.jsx`** (`src/pages/hypotheses/`) : lit 100 % de ses tableaux dans `PARAMS`, `LEVERS`, `STRUCTURAL_LEVERS`, `SUPPLY_EFFECTS`, `internal-derivations.js` et `WARNING_THRESHOLDS` (comptes APU 2025, COFOG 2024, équations E1–E12, catalogue leviers/σ, table filtrable des 198 paramètres, vue avancée repliable de méthodologie des dérivations internes, 4 questions ouvertes aux relecteurs).
 
-For each year `t = 0, …, N`:
+## 4. Suite de tests (`npm test`)
 
-1. **Growth rate:** `nominalGrowth = baseline (2.5%) + growthEffect + reformBoost(t)`
-2. **Marginal interest rate:** `calculateInterestRate(debt/GDP, prevDeficitRatio)` — includes political premium (21 bps)
-3. **Interest charge:** `interest = debt × avgPortfolioRate` (inertia)
-4. **Update portfolio rate:** `avgPortfolioRate = avgPortfolioRate × 0.875 + marginalRate × 0.125`
-5. **Primary deficit:** `primaryDeficit = baseline_primaryDeficit − deficitImprovement`
-6. **Total deficit:** `totalDeficit = primaryDeficit + interest`
-7. **Automatic stabilisers:** `growthFeedback = (nominalGrowth − 2.5%) × GDP × 0.45`
-8. **Demographic pressure:** `t × 1.795 Md/yr` (pension + health spending growth from aging)
-9. **Senior employment revenue:** If labor reform active and past lag: `additionalWorkers × avgCotisations`
-10. **Pension reform savings:** Retirement age + desindexation + cap + notional accounts (dynamic, ramped, floor-constrained)
-11. **Migration fiscal impact:** `t × −1.12 Md/yr` (brain drain — negative revenue from net emigration)
-12. **Dependance pressure:** `43.5 × ((1.055)^t − (1.025)^t)` (autonomie excess growth over GDP)
-13. **Adjusted deficit:** `totalDeficit − growthFeedback + demographicPressure − seniorRevenue − pensionReformSaving − migrationImpact + dependancePressure`
-14. **Unemployment:** Okun's Law
-15. **Store output:** Including pensionReformSaving, migrationImpact, dependancePressure
-16. **Evolve state:** Update GDP, debt, deficit ratio
+- `src/engine/__tests__/engine.test.js` : tests unitaires et d'invariants du moteur v2 (paramètres, leviers, θ, offre, E1–E12, modules, balayage aléatoire).
+- `src/engine/__tests__/benchmarks.test.js` : comparaisons à périmètre homogène contre RESF 2027, Commission européenne (printemps 2026 et DSM 2025) et Cour des comptes (juin 2026).
+- `src/engine/__tests__/ndc-module.test.js` : contrat de module, rampe 15 ans dès 2028, ancrage COR 2026 sur 3 variantes, `yS = 0`, préréglage complet et décomposition exacte.
+- `src/engine/__tests__/lvt-module.test.js` : rendements et paramètres (gardes `toBe`), contrat, D11 par bloc, flux, capitalisation D12, `yS`, intégration au moteur sur tous les horizons.
+- `src/engine/__tests__/lvt-yields.test.js` : structure de `yields.json`, provenance (SHA-256), gardes `toBe` sur les rendements importés, non-régression contre `fixtures/lvt-day0-outputs.json` (1e-9).
+- `src/__tests__/eps-offre.test.js` : vérification de D13 (`ε_offre` vs `ε`) et de la séparation demande/offre.
+- `src/__tests__/randomized.test.js` : tests de propriété déterministes (graines fixes) sur scénarios aléatoires, URL partageables, CSV et bornes numériques.
+- `src/pages/budget/*.test.js` (`helpers`, `presets`, `warnings`, `share`, `exportCsv`), `src/pages/retraites/helpers.test.js`, `src/pages/hypotheses/helpers.test.js`, `src/version.test.js`.
 
----
+## 5. Discipline Git, neutralité et rigueur scientifique
 
-## Module System
+- **Branches** : travailler sur des branches dédiées issues de `review/day0`, ouvrir les PR avec `--base review/day0`. **Ne jamais toucher `main`** ni fusionner soi-même sans revue indépendante.
+- **Comparateurs, jamais cibles** : les prévisions du Gouvernement (RESF 2027), de la Commission européenne et de la Cour des comptes servent de comparateurs nommés ; le moteur ne calibre jamais ses paramètres pour les reproduire artificiellement.
+- **Neutralité politique** : aucun scénario partisan ; si une implémentation externe partisane est citée en comparaison (ex. simulateur du Parti libéral français `[S24]`), son éditeur est déclaré explicitement, ses chiffres non transposables (`−53 %`, marge de système) et ses éléments de programme sont exclus, et les textes sont rédigés depuis les sources primaires.
+- **Honnêteté des statuts et modes de lecture** : distinguer `sourcé`, `sourcé (calcul)`, `sourcé (secondaire)`, `sourcé (fourchette), centre choisi`, `calculé (estimation)`, `de mémoire`, `à collecter`, `à valider`, `non validé`. Ne jamais présenter un chiffre lu via résumé ou source secondaire comme une lecture directe de PDF primaire, et ne jamais inventer un paramètre sans ancrage documenté.
+- **Validation avant tout commit / PR** : exécuter impérativement :
+  ```bash
+  npm run lint && npm test && npm run build
+  ```
+  (sous Windows PowerShell 5.1, séparer avec `;` et vérifier chaque code de sortie). Zéro erreur et zéro avertissement lint exigés.
 
-### Module 1: Policy Impact (`src/policy-impact.js`)
+## 6. Limites connues (alignées sur `docs/model-note.md` §10–§12)
 
-- **BASELINE:** PLF 2025 (État) + PLFSS 2026 (Sécurité Sociale) integrated budget
-- **BEHAVIORAL_RESPONSE:** ETI-calibrated tax efficiency haircuts (5 tax types)
-- **FISCAL_MULTIPLIERS:** Spending growth effects (5 categories, expansion/recession)
-- **ONDAM_FLOOR:** Health spending cut constraint (-3% threshold, 50% damping, -7% hard floor)
-- **PRESETS:** 4 political scenarios (PLF2025, Génération Libre, Knafo, NFP)
-- **PENSION_REFORM_PRESETS:** 5 COR scenarios (optimiste, central, pessimiste, réforme retraites, réforme globale)
-
-### Module 2: Projection Engine (`src/projection-engine-v1.8.js`)
-
-- **MACRO_BASELINE:** GDP 2850, debt 3300, growth 2.5%, unemployment 7.3%
-- **Interest rate model:** 4-regime piecewise linear + deficit stress + political premium (21 bps)
-- **Debt inertia:** 12.5% annual rollover, ~8 year full pass-through
-- **DEMOGRAPHIC_PARAMS:** Dependency ratio drift +0.48 pp/yr → ~1.8 Md/yr additional spending
-- **SENIOR_EMPLOYMENT:** Reform-contingent cotisations revenue (58% → 65% senior employment)
-- **STRUCTURAL_REFORMS:** 7 reform packages with lag/duration/decay
-- **PENSION_REFORM:** Retirement age, desindexation, cap, notional accounts, noria effect, pension floor
-- **MIGRATION_PARAMS:** Immigration/emigration flows, employment rates, productivity factors
-- **DEPENDANCE_PARAMS:** Autonomie spending baseline and excess growth rate
-
-### Module 3: UI (`src/App.jsx`)
-
-- 5 charts (debt/GDP, deficit/GDP, growth, unemployment, cotisants/retraité)
-- 3 time horizon snapshots (Year 1, 5, 10) with sustainability metrics at Year 10
-- ONDAM warning display (yellow/red)
-- 4 pension reform sliders (age, desindexation, cap, notionnel toggle)
-- 5 COR preset buttons
-- Political risk slider (additional premium beyond 21 bps baseline)
-- Assumptions tab with all parameters and academic sources
-
-### Module 4: Tests (`src/__tests__/`)
-
-- `projection-engine.test.js` — ~158 tests (constants, interest rate, projection, demographic, senior employment, pension reform, migration, dependance)
-- `policy-impact.test.js` — ~87 tests (revenue, spending, growth, ONDAM floor, COR presets)
-- `integration.test.js` — ~37 tests (presets end-to-end, stress tests, demographic integration, COR scenarios, pension reform interaction)
-- Total: ~282 tests
+- **Paramètres à vérifier / collecter** : **0 paramètre `de mémoire` restant** ; **0 paramètre `à valider` restant** ; 1 seul `à collecter` (`cmp.aft.taux_emission.2026`, rapport annuel AFT 2026 attendu en 2027) ; 10 `calculé (estimation)` (`comp.tau0.ir`, `rend.is`, les 6 revenus par tranche de l'IR `offre.ir.tranche.*.parts`, `offre.ir.tranche.0.revenu`, `offre.ir.tranche.45.hors_bareme`, ainsi que les estimations internes `ref.derive.b_autres = 0,05` et `dem.m.prestations = 0,45`) ; `non validé` pour `macro.g/pi` 2026–2027, `dem.lambda`, délais `offre.lag/t0`, effet d'offre de l'IR, `NDC_MODULE`, `LVT_MODULE`. Voir `docs/review-day0-parameters.md`.
+- **Hors périmètre Day 0** : modèle déterministe (pas de distribution probabiliste), inflation exogène (pas de boucle prix-salaires), régime unique de multiplicateurs d'expansion, prolongement linéaire de `β` jusqu'au plafond de 25 % (encadré par les paliers 1 et 2).
+- **Questions ouvertes aux relecteurs (§12)** : (1) rentabilité long terme d'une hausse uniforme d'IR (`e_L = 0,40`, `τ_m = 21 %`), (2) calibrage de `ε_offre = 0,436` (D13), (3) pente dette–taux `β = 3 pb/pt` en zone euro et comportement au-delà de 200 % de dette/PIB, (4) `e_L = 0,40` contre l'ETI uniforme ≈ 0,23 impliquée par `θ_IR = 0,35` (note §12, question 6).
 
 ---
 
-## Parameter Update Calendar
-
-| Parameter Category | Source | Update Timing | Files Affected |
-|---|---|---|---|
-| GDP, growth, inflation | INSEE Comptes nationaux, BdF projections | **March** (annual) | `projection-engine`: MACRO_BASELINE |
-| Debt stock, interest rates | Agence France Trésor (AFT) | **January** (annual) | `projection-engine`: MACRO_BASELINE, ROLLOVER_RATE |
-| Budget data (PLF/PLFSS) | PLF (October), PLFSS (October) | **October** (annual) | `policy-impact`: BASELINE |
-| Demographics | INSEE Bilan démographique | **January** (annual) | `projection-engine`: DEMOGRAPHIC_PARAMS |
-| Political premium | Bloomberg OAT-Bund spread | **Continuous** (market data) | `projection-engine`: riskPremium.politicalPremium |
-| Behavioral parameters | Academic literature (ETI, multipliers) | **Ad hoc** (publication-driven) | `policy-impact`: BEHAVIORAL_RESPONSE, FISCAL_MULTIPLIERS |
-| Unemployment | INSEE, DARES | **Quarterly** | `projection-engine`: MACRO_BASELINE.unemploymentRate |
-| Senior employment | DARES, Eurostat | **Annual** | `projection-engine`: SENIOR_EMPLOYMENT |
-| ONDAM constraints | DREES, FNAIM | **Annual** | `policy-impact`: ONDAM_FLOOR |
-| Pension reform params | COR annual report, francetdb | **Annual** | `projection-engine`: PENSION_REFORM |
-| Migration flows | INSEE Bilan migratoire | **Annual** | `projection-engine`: MIGRATION_PARAMS |
-| Dependance spending | PLFSS, DREES | **October** (annual) | `projection-engine`: DEPENDANCE_PARAMS |
-
----
-
-## Update Procedure
-
-1. **Branch:** Create a feature branch (`update/[category]-[year]`)
-2. **Update constants:** Modify the relevant `MACRO_BASELINE`, `BASELINE`, or parameter constants
-3. **Update tests:** Adjust regression guards for changed constants; verify all assertions
-4. **Run suite:** `npx vitest run` — all tests must pass
-5. **Update docs:** Update `ARCHITECTURE.md` parameter summary and any changed values
-6. **Verify UI:** `npm run dev` — load app, verify baseline figures, test sliders at extremes
-7. **Commit:** Clear commit message referencing source data and date
-
----
-
-## Academic Validation Checklist
-
-When adding or modifying any model parameter:
-
-- [ ] **Source requirement:** Parameter must have a citable academic, institutional, or official statistical source
-- [ ] **Range validation:** Value must fall within the range reported in the literature (±1 standard deviation where available)
-- [ ] **Confidence level:** Assign one of: `high` (multiple converging sources), `medium` (single credible source), `low` (extrapolated or uncertain)
-- [ ] **Documentation:** Add source reference in code comment AND in ARCHITECTURE.md parameter summary
-- [ ] **Cross-validation:** Where possible, verify against an independent source or methodology
-
----
-
-## Test Patterns
-
-### Regression Guards for Constants
-
-```js
-it('has correct GDP', () => {
-  expect(MACRO_BASELINE.gdp).toBe(2850)
-})
-```
-
-Every exported constant that enters calculations must have a `toBe()` guard. This prevents accidental changes from propagating silently.
-
-### Numeric Precision
-
-```js
-expect(result).toBeCloseTo(expectedValue, decimalPlaces)
-```
-
-Use `toBeCloseTo` for all computed values. Decimal places:
-- 0 for Md€ amounts (rounding to 1 decimal in output)
-- 1 for ratios (%)
-- 4 for rates (decimal form)
-- 6 for constants
-
-### Integration Tests for Behavioral Impact
-
-Test that model changes produce directionally correct results:
-- Austerity → lower deficit, higher unemployment
-- Stimulus → higher deficit, lower unemployment
-- Reform → higher growth, lower debt/GDP (after lag)
-- Demographic drift → higher deficit over time
-- ONDAM floor → damped health spending cuts
-- Pension reform → reduced pension spending, pension floor prevents extreme cuts
-- Migration → worsened deficit from brain drain
-- Dependance → additional spending pressure over time
-- COR presets → valid projections with correct reform parameters
-
----
-
-## Security Review Process (HARD GATE)
+## 7. Security Review Process (HARD GATE)
 
 **MANDATORY: No production deployment proceeds without Gemini security review sign-off.**
 
+**Reviewer model: Gemini 4 Neon** (API model code `gemini-4-neon`, Google AI Studio / Gemini API). Do not substitute another model without Patrick's approval.
+
 ### Review Scope
 
-1. **Security-by-design:** No injection vulnerabilities, proper input validation at system boundaries
+1. **Security-by-design:** No injection vulnerabilities, proper input validation at system boundaries (URL parameters in `src/pages/budget/share.js`, CSV export in `src/pages/budget/exportCsv.js`)
 2. **Coding excellence:** Clean code, no dead code, consistent patterns, proper error handling
-3. **Robustness:** Edge cases handled (NaN, undefined, extreme slider values, 20-year projections)
+3. **Robustness:** Edge cases handled (NaN, undefined, extreme lever values, 30-year horizon, debt-warning tiers)
 
 ### Process
 
-1. Before any deployment to production, request a Gemini review of all changed files
+1. Before any deployment to production, request a Gemini 4 Neon review of all changed files
 2. Gemini must confirm: "APPROVED for production deployment"
 3. If Gemini flags issues, fix them and re-request review
 4. **No exceptions.** Preview deploys are allowed without review; production deploys are not.
 
 ### Review Checklist
 
-- [ ] All `calculateInterestRate()` edge cases produce valid numbers (no NaN, no Infinity)
-- [ ] All slider extreme combinations produce valid projections
+- [ ] All interest-rate paths (`issuanceRate()`, β premium, `RATE_MAX` cap in `src/engine/project.js`) produce valid numbers (no NaN, no Infinity)
+- [ ] All lever extreme combinations produce valid projections on every horizon
 - [ ] No hardcoded credentials or API keys
-- [ ] No eval(), innerHTML, or other injection vectors
-- [ ] All external data (user inputs) are sanitized before use in calculations
+- [ ] No eval(), innerHTML, dangerouslySetInnerHTML or other injection vectors
+- [ ] All external data (user inputs, URL-decoded scenarios) are sanitized and clamped before use in calculations
 
 ---
 
-## Deployment Workflow
+## 8. Deployment Workflow
 
 ### Platform: Vercel
 
@@ -226,34 +123,16 @@ Test that model changes produce directionally correct results:
 
 ### Deployment Steps
 
-1. **Development:** Work on feature branch, run tests locally
-2. **Preview deploy:** Push branch → Vercel creates preview deploy automatically
-3. **Gemini review:** Request security review (HARD GATE — see above)
-4. **Production deploy:** Only after Gemini sign-off, merge to main → Vercel deploys to production
+1. **Development:** Work on a branch from `review/day0`, run tests locally
+2. **Preview deploy:** Push branch → Vercel creates a preview deploy automatically
+3. **Gemini 4 Neon review:** Request security review (HARD GATE — see §7)
+4. **Production deploy:** Only after Gemini sign-off, merge to `main` (Patrick only) → Vercel deploys to production
 
 ### Pre-deployment Checklist
 
-- [ ] `npx vitest run` — all tests pass
-- [ ] `npm run build` — no build errors
-- [ ] Manual verification: load app, check baseline figures, test slider extremes
+- [ ] `npm run lint && npx vitest run && npm run build` — zero errors, zero lint warnings
+- [ ] Manual verification: load app, check baseline figures, test lever extremes
 - [ ] No NaN in any chart or metric card
 - [ ] All presets load correctly
-- [ ] Assumptions tab displays all parameters with sources
-- [ ] Gemini security review: APPROVED
-
----
-
-## Known Limitations
-
-1. **No collectivités locales** — Budget covers État + ASSO only (~89% APU spending)
-2. **Deterministic** — No Monte Carlo, no uncertainty bands
-3. **Single-regime multipliers** — Always uses expansion-regime; no automatic recession switch
-4. **Instantaneous policy** — Lever changes take effect in Year 1 (no phase-in)
-5. **Static Okun** — No unemployment hysteresis or feedback to potential growth
-6. **Cross-country reform estimates** — Structural reform effects extrapolated from OECD panels
-7. **No inflation model** — Inflation fixed at 1.8%; no endogenous price response
-8. **No financial contagion** — Doom loop is heuristic; no bank-sovereign feedback
-9. **Linear demographic drift** — Dependency ratio grows linearly; actual path may accelerate
-10. **Senior employment cap** — Employment rate capped at EU benchmark (65%); no skill-mismatch friction modeled
-11. **ONDAM floor simplification** — Damping factor is constant; real-world political constraints may vary
-12. **Political premium static** — 21 bps baseline is a point estimate; actual spread fluctuates daily
+- [ ] Hypothèses page displays all parameters with sources and statuses
+- [ ] Gemini 4 Neon security review: APPROVED
