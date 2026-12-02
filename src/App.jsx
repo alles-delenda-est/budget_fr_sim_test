@@ -4,6 +4,8 @@ import useHashNavigation from './hooks/useHashNavigation'
 import Navigation from './components/Navigation'
 import ReviewBanner from './components/ReviewBanner'
 import ErrorBoundary from './components/ErrorBoundary'
+import FeedbackWidget from './components/FeedbackWidget'
+import ShareButton from './pages/budget/ShareButton'
 import { versionStamp } from './version'
 import IntroPage from './pages/IntroPage'
 
@@ -31,7 +33,16 @@ function App() {
       <ReviewBanner />
       <div className="app">
         <header className="header">
-          <h1>Simulateur Budget France <span className="version-badge">APU · 2026–2056</span></h1>
+          <div className="header-top">
+            <h1>Simulateur Budget France <span className="version-badge">APU · 2026–2056</span></h1>
+            <ShareButton
+              variant="header"
+              label="Partager"
+              getUrl={() => window.location.href}
+              title="Simulateur Budget France (APU 2026–2056)"
+              text="Simulation budgétaire et macroéconomique de la France"
+            />
+          </div>
           <p className="subtitle">
             Administrations publiques consolidées : État et ODAC, sécurité sociale, collectivités locales &bull; effets de demande et d'offre explicites &bull; charge d'intérêts aux taux de marché
           </p>
@@ -60,6 +71,7 @@ function App() {
           </p>
         </footer>
       </div>
+      <FeedbackWidget appName="budget-fr" currentPage={currentPage} />
     </>
   )
 }
