@@ -17,7 +17,7 @@ function summarizePinnedScenario(pinned) {
   if (!pinned) return ''
   const parts = []
   if (pinned.stressId && Object.hasOwn(STRESS_TEST_BY_ID, pinned.stressId)) parts.push(STRESS_TEST_BY_ID[pinned.stressId].titre)
-  else if (pinned.macroId && MACRO_VARIANT_BY_ID[pinned.macroId]) parts.push(MACRO_VARIANT_BY_ID[pinned.macroId].label)
+  else if (pinned.macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, pinned.macroId)) parts.push(MACRO_VARIANT_BY_ID[pinned.macroId].label)
   for (const l of LEVERS) {
     const v = pinned.values?.[l.id]
     if (typeof v === 'number' && Number.isFinite(v) && v !== 0) parts.push(`${l.titre} ${fmt(v, 1, { signed: true })}`)

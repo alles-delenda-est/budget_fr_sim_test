@@ -214,7 +214,10 @@ export const PolicyBriefPrint = memo(function PolicyBriefPrint({ data }) {
               {subsectors.stageB.paretoTail?.[0] && ` · Top 1% ${fmt(subsectors.stageB.paretoTail[0].pct_ndv, 2, { signed: true })} %`}
               {subsectors.stageB.paretoTail?.[1] && ` · Top 0,1% ${fmt(subsectors.stageB.paretoTail[1].pct_ndv, 2, { signed: true })} %`}
               {subsectors.stageB.inequalityDelta && ` · Δ Gini ${fmt(subsectors.stageB.inequalityDelta.gini_delta, 4, { signed: true })}`}
-              {' '}(hors APL)
+              {' '}
+              {subsectors.stageB.unmodeledClawbacks?.length > 0
+                ? `(hors ${subsectors.stageB.unmodeledClawbacks.join(', ').toUpperCase()})`
+                : '(ASPA et APL inclus)'}
             </p>
           )}
         </section>

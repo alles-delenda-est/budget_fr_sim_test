@@ -34,15 +34,17 @@ function normalizeDistRows(rows) {
   })
 }
 
-function lvtSnapshotKey(lvtScenario) {
+function lvtSnapshotKey(lvtScenario, snapshot = MICROSIM_SNAPSHOT) {
   if (!lvtScenario) return null
-  if (lvtScenario.id && Object.hasOwn(MICROSIM_SNAPSHOT.lvt_scenarios ?? {}, lvtScenario.id)) {
-    return lvtScenario.id
-  }
-  if (lvtScenario.includeIfi && Object.hasOwn(MICROSIM_SNAPSHOT.lvt_scenarios ?? {}, 'S3_IFI')) {
+  const lvtMap = snapshot.lvt_scenarios ?? {}
+  if (lvtScenario.includeIfi && Object.hasOwn(lvtMap, 'S3_IFI')) {
     return 'S3_IFI'
   }
-  return LVT_CODE_TO_KEY[lvtScenario.code] ?? null
+  if (lvtScenario.id && Object.hasOwn(lvtMap, lvtScenario.id)) {
+    return lvtScenario.id
+  }
+  const byCode = Object.hasOwn(LVT_CODE_TO_KEY, lvtScenario.code) ? LVT_CODE_TO_KEY[lvtScenario.code] : null
+  return byCode && Object.hasOwn(lvtMap, byCode) ? byCode : null
 }
 
 function matchExactPreset(values, lvtScenario, snapshot) {
@@ -109,7 +111,7 @@ export function computeStageBIncidence({ values = {}, lvtScenario = null, P, sna
     }
   }
 
-  const lvtKey = lvtSnapshotKey(lvtScenario)
+  const lvtKey = lvtSnapshotKey(lvtScenario, snapshot)
   if (lvtKey && lvtScenario) {
     const lvtEntry = snapshot.lvt_scenarios?.[lvtKey]
     const lvtAbsMd = lvtEntry ? Math.abs(lvtEntry.r_stat_meur) / 1000 : 14
