@@ -115,7 +115,7 @@ Conséquence : l'IR net (92,6 Md€ en 2025) vaut environ 7 % du revenu, pour un
 | IR, +1 % du produit | −0,042 / −0,084 / −0,116 | −0,032 / **−0,053** / −0,084 |
 | IS, +1 pt | inchangé (ne dépend pas de e_L) | −0,02 / −0,04 / −0,09 |
 
-- Par point de PIB de coût statique, la baisse des cotisations patronales passe de 1,19 à 0,74 % du PIB ; celle de la TVA de 0,79 à 0,48.
+- Par point de PIB de coût statique, la baisse des cotisations patronales passe de 1,19 à 0,74 % du PIB ; celle de la TVA de 0,77 à 0,48 (le 0,79 de la section 4 date d’avant le recalibrage des rendements).
 - **IR** : le seuil de rentabilité reste vers e_L ≈ 0,36 (mode Day 1). Au nouveau centre, une hausse de 1 % du produit de l'IR rapporte +0,53 Md€ au solde primaire en 2056 (contre −0,24 Md€) ; elle ne coûte qu'au haut de la fourchette (0,40). θ_réel de l'IR tombe à 0,26 < θ_IR = 0,35 : l'incohérence relevée en question 4 (part réelle supérieure à la réponse totale) disparaît au cas central du mode Day 1.
 - **θ_non_réel** au cas central : cotisations 0,090 (contre 0,050), CSG 0,012 (contre 0), IR 0,097 (contre 0) ; TVA et IS inchangés.
 - **Laffer** (section 5) : avec e_L = 0,25, T* = 80 % ; une baisse des impôts sur le travail s'autofinance à long terme à 35 % (T = 58,2 %) ou 46 % (T ≈ 65 %, avec la consommation), un peu sous les 54 % de Trabandt et Uhlig (2011, UE-14), dont le modèle suppose une élasticité plus forte.
