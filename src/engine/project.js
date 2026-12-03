@@ -101,7 +101,8 @@ export function issuanceRate(P) {
  * @param {boolean} [options.endogenousInflation] active la boucle réduite d'inflation endogène et répercussion TVA (défaut : false)
  */
 export function projectScenario(options = {}) {
-  const horizon = HORIZONS[options.horizon ?? 'dixAns']
+  const hKey = options.horizon ?? 'dixAns'
+  const horizon = Object.hasOwn(HORIZONS, hKey) ? HORIZONS[hKey] : null
   if (!horizon) throw new Error(`horizon inconnu « ${options.horizon} »`)
   const N = horizon.endYear - START_YEAR
   const P = resolveParams(options.overrides)

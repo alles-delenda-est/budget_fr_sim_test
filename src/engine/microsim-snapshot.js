@@ -4,8 +4,16 @@
 import snapshotData from './data/microsim-snapshot.json' with { type: 'json' }
 import sourceMeta from './data/microsim-snapshot.source.json' with { type: 'json' }
 
-export const MICROSIM_SNAPSHOT = Object.freeze(snapshotData)
-export const MICROSIM_SOURCE = Object.freeze(sourceMeta)
+function deepFreeze(obj) {
+  if (obj && typeof obj === 'object') {
+    Object.freeze(obj)
+    for (const v of Object.values(obj)) deepFreeze(v)
+  }
+  return obj
+}
+
+export const MICROSIM_SNAPSHOT = deepFreeze(snapshotData)
+export const MICROSIM_SOURCE = deepFreeze(sourceMeta)
 
 export const MICROSIM_COVERED_LEVERS = Object.freeze([
   'ir',
@@ -109,7 +117,7 @@ export function interpolateLeverKnot(leverId, x, snapshot = MICROSIM_SNAPSHOT) {
   if (!knots || !Number.isFinite(x)) return null
 
   if (Math.abs(x) < 1e-9) {
-    return knots.find((k) => Math.abs(k.param) < 1e-9) ?? knots[0]
+    return { ...(knots.find((k) => Math.abs(k.param) < 1e-9) ?? knots[0]) }
   }
 
   let k0, k1, t

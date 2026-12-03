@@ -56,6 +56,8 @@ describe('Stage B microsimulation ménages (policyengine-fr)', () => {
     })
     const md = formatBriefMarkdown(brief)
     expect(md).toContain('### 4bis. Incidence microsimulée par déciles et haut de distribution (policyengine-fr)')
+    expect(md).toContain('**Périmètre :** noyau statutaire complet (ASPA et APL inclus)')
+    expect(md).not.toContain('**Hors champ :**')
     expect(md).toContain('| Top 0.1% |')
   })
 })

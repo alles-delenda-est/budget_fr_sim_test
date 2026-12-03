@@ -13,8 +13,6 @@ const p = (id, value, low, high, unit, source, status, explanation) => ({
 const obs = (id, value, unit, source, explanation, status = 'sourcé') =>
   p(id, value, value, value, unit, source, status, explanation)
 
-const PLACEHOLDER = 'Valeur provisoire (placeholder), à remplacer : '
-
 // ---------- 1. Données de base (section 1, baseline-data.md) ----------
 const S1 = 'Insee, Dépenses par administration publique 2025 [S1] ; Insee Première n° 2106 [S2]'
 const BLOCS = [
@@ -94,7 +92,7 @@ const unedic = [
     'Allocations versées par l\'Unédic en 2025 (allocations brutes et aides, qui comprennent l\'ARE mais aussi l\'Arce et la prime CSP : l\'ARE seule n\'est pas isolée dans le document). Sert d\'étalon : 1 % de cette ligne = 0,372 Md€, soit 0,012 % du PIB.'),
 ]
 
-const COR = { 2025: 14.1, 2030: 14.1, 2045: 14.2, 2070: 15.3 }
+const COR = Object.freeze({ 2025: 14.1, 2030: 14.1, 2045: 14.2, 2070: 15.3 })
 
 // Comparateurs et repères (jamais des cibles) — section 1.2 et section 5.
 const cmp = (id, value, unit, source, explanation) => obs(id, value, unit, source, explanation)
@@ -132,7 +130,6 @@ const comparators = [
 ]
 
 // ---------- 4. Table des paramètres (section 4) ----------
-const SPLACE = 'Règle d\'ancrage 1.2'
 const table = [
   // Macro : médiane directe des 4 prévisionnistes indépendants (millésime automne 2026, sources primaires API/PDF lues directement).
   p('macro.g.2026', 0.41, 0.40, 0.65, '% (volume)', 'Médiane de 4 prévisionnistes indépendants (sources primaires lues directement, automne 2026) : Commission européenne automne 2026 (ip348_en.pdf, 17 nov.) 0,40 ; Banque de France (15 sept. 2026) 0,40 ; FMI WEO oct. 2026 (API SDMX IMF.RES,WEO,9.0.0) 0,41 ; OCDE EO 119 (API SDMX DSD_EO@DF_EO, juin 2026) 0,65. Médiane (0,40 + 0,41) / 2 = 0,405 ≈ 0,41 ; bas/haut = min/max', 'sourcé',
@@ -471,34 +468,39 @@ export const STATUSES = ['calculé (estimation)', 'sourcé', 'sourcé (calcul)',
 function isValidSeries(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false
   const entries = Object.entries(v)
-  return entries.length > 0 && entries.every(([k, val]) => k.trim() !== '' && Number.isFinite(Number(k)) && typeof val === 'number' && Number.isFinite(val))
+  return entries.length > 0 && entries.every(([k, val]) => {
+    const n = Number(k)
+    return Number.isFinite(n) && String(n) === k && typeof val === 'number' && Number.isFinite(val)
+  })
 }
 
 /** Valeurs centrales, avec remplacements éventuels { id: valeur }. Rejette les ids inconnus et les valeurs non finies. */
 export function resolveParams(overrides = {}) {
-  const out = Object.fromEntries(PARAMS.map((q) => [q.id, q.value]))
+  const out = Object.fromEntries(PARAMS.map((q) => [q.id, q.value !== null && typeof q.value === 'object' ? { ...q.value } : q.value]))
   for (const [id, v] of Object.entries(overrides ?? {})) {
     if (!Object.hasOwn(out, id)) throw new Error(`params: identifiant inconnu « ${id} »`)
-    const isSeries = typeof out[id] === 'object'
+    const isSeries = out[id] !== null && typeof out[id] === 'object'
     if (isSeries ? !isValidSeries(v) : !Number.isFinite(v)) throw new Error(`params: valeur invalide pour « ${id} »`)
-    out[id] = v
+    out[id] = isSeries ? { ...v } : v
   }
   return out
 }
 
 /** Interpolation linéaire d'une série {année: valeur}, plate hors bornes. */
 export function interpolateSeries(series, year) {
-  if (!isValidSeries(series)) throw new Error('params: série invalide')
-  const ys = Object.keys(series).map(Number).sort((a, b) => a - b)
-  if (year <= ys[0]) return series[ys[0]]
-  if (year >= ys[ys.length - 1]) return series[ys[ys.length - 1]]
-  for (let i = 1; i < ys.length; i++) {
-    if (year <= ys[i]) {
-      const w = (year - ys[i - 1]) / (ys[i] - ys[i - 1])
-      return series[ys[i - 1]] * (1 - w) + series[ys[i]] * w
+  if (!Number.isFinite(year) || !isValidSeries(series)) throw new Error('params: série ou année invalide')
+  const pts = Object.entries(series).map(([k, val]) => [Number(k), val]).sort((a, b) => a[0] - b[0])
+  if (year <= pts[0][0]) return pts[0][1]
+  if (year >= pts[pts.length - 1][0]) return pts[pts.length - 1][1]
+  for (let i = 1; i < pts.length; i++) {
+    if (year <= pts[i][0]) {
+      const span = pts[i][0] - pts[i - 1][0]
+      if (!(span > 0)) return pts[i][1]
+      const w = (year - pts[i - 1][0]) / span
+      return pts[i - 1][1] * (1 - w) + pts[i][1] * w
     }
   }
-  return series[ys[ys.length - 1]]
+  return pts[pts.length - 1][1]
 }
 
 /**

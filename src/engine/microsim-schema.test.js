@@ -26,4 +26,14 @@ describe('microsim-snapshot schéma et provenance SHA-256', () => {
     bad.calibration_audit.elapsed_ms = 123.4
     expect(validateMicrosimSnapshot(bad)).toContain('calibration_audit.elapsed_ms ne doit pas figurer dans l\'instantané déterministe')
   })
+
+  it('rejette les bandes non ordonnées et theta_eti_micro > theta_total_with_emigration', () => {
+    const badBand = structuredClone(MICROSIM_SNAPSHOT)
+    badBand.behavioral_summary.ir.theta_real_micro.low = 0.8
+    expect(validateMicrosimSnapshot(badBand).some((e) => e.includes('non monotone'))).toBe(true)
+
+    const badTheta = structuredClone(MICROSIM_SNAPSHOT)
+    badTheta.behavioral_summary.ir.theta_eti_micro.high = 0.94
+    expect(validateMicrosimSnapshot(badTheta).some((e) => e.includes('> theta_total_with_emigration'))).toBe(true)
+  })
 })

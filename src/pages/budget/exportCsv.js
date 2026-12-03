@@ -8,7 +8,7 @@ import { decomposeAtYear } from './helpers.js'
 const SEP = ';'
 const EOL = '\r\n'
 const BOM = '\uFEFF'
-const FORMULA_TRIGGER = /^[ \t\r\n]*[=+\-@]|^[\t\r\n]/
+const FORMULA_TRIGGER = /^\s*[=+\-@]|^[\t\r\n]/
 
 /** Nombre avec virgule décimale et sans séparateur de milliers ; cellule vide si la valeur n'est pas un nombre fini. */
 export function csvNumber(v, decimals = 3) {
@@ -104,11 +104,14 @@ export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, m
 
 /** Déclenche le téléchargement d'un texte CSV (Blob + lien « download »). */
 export function downloadCsv(content, filename) {
+  // Neutralise séparateurs de chemin et caractères de contrôle (cohérent avec exportBrief.js).
+  // eslint-disable-next-line no-control-regex
+  const safeName = String(filename ?? '').replace(/[/\\:*?"<>|\x00-\x1f\x7f]+/g, '-').replace(/^\.+/, '').slice(0, 120) || 'export-budget.csv'
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = filename
+  a.download = safeName
   document.body.appendChild(a)
   a.click()
   a.remove()

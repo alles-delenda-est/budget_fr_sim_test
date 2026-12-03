@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { PARAMS, PARAM_BY_ID, STATUSES, resolveParams } from '../params.js'
+import { PARAMS, PARAM_BY_ID, STATUSES, resolveParams, interpolateSeries } from '../params.js'
 import { LEVERS, LEVER_BY_ID, STRUCTURAL_LEVERS, QUALITATIVE_NOTES, staticYield, thetaElasticity, thetaAtRate, leverTheta, effectiveRampFor, BLOCKS } from '../levers.js'
 import { projectScenario, HORIZONS, issuanceRate, deepFreeze, effectiveMultiplier, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS, DECOMPOSITION_LABELS, SPREAD_MAX } from '../project.js'
 import { TEST_MODULE, validateModuleDefinition, runModule } from '../modules.js'
@@ -1406,6 +1406,14 @@ describe('montée en charge pluriannuelle (phasingYears : 1, 3, 5 ans)', () => {
     expect(choc.total[1].yD).toBeCloseTo(-0.015, 10)
     expect(choc.total[1].unemployment).toBeGreaterThan(ref0.total[1].unemployment)
     expect(choc.total[1].balance).toBeLessThan(ref0.total[1].balance)
+  })
+
+  it('garde prototype sur HORIZONS, immutabilité de COR et validation d\'année dans interpolateSeries', () => {
+    expect(() => projectScenario({ horizon: 'constructor' })).toThrow(/horizon inconnu/)
+    const pMut = resolveParams()
+    pMut['ref.derive.a_retraites'][2025] = 99
+    expect(PARAM_BY_ID['ref.derive.a_retraites'].value[2025]).toBe(14.1)
+    expect(() => interpolateSeries(PARAM_BY_ID['ref.derive.a_retraites'].value, Number.NaN)).toThrow(/invalide/)
   })
 })
 

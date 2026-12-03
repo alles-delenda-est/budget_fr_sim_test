@@ -165,4 +165,7 @@ describe('buildCsv : module actif', () => {
     expect(csv).toContain('Choc macroéconomique (stress-test);Choc de taux (+100 pb)')
     expect(csv).toContain('Aucun levier actif (stress-test macroéconomique seul)')
   })
+  it('neutralise les espaces Unicode en tête de cellule (CWE-1236)', () => {
+    expect(csvText('\u00A0=SUM(A1)')).toBe("'\u00A0=SUM(A1)")
+  })
 })

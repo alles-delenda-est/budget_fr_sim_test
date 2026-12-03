@@ -17,7 +17,7 @@ const BANDS = ['low', 'central', 'high']
 const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 const isFin = (v) => typeof v === 'number' && Number.isFinite(v)
 
-function checkBandObj(obj, label, errors, { lo = -1e9, hi = 1e9 } = {}) {
+function checkBandObj(obj, label, errors, { lo = -1e9, hi = 1e9, ordered = false } = {}) {
   if (!isObj(obj)) {
     errors.push(`${label} doit être un objet {low, central, high}`)
     return
@@ -25,6 +25,11 @@ function checkBandObj(obj, label, errors, { lo = -1e9, hi = 1e9 } = {}) {
   for (const b of BANDS) {
     if (!isFin(obj[b]) || obj[b] < lo || obj[b] > hi) {
       errors.push(`${label}.${b} invalide (${obj[b]})`)
+    }
+  }
+  if (ordered && isFin(obj.low) && isFin(obj.central) && isFin(obj.high)) {
+    if (obj.low > obj.central + 1e-6 || obj.central > obj.high + 1e-6) {
+      errors.push(`${label} non monotone (low=${obj.low}, central=${obj.central}, high=${obj.high})`)
     }
   }
 }
@@ -42,28 +47,39 @@ function checkDistRows(rows, expectedLen, label, errors) {
   }
 }
 
+function checkBehavioralBands(obj, label, errors) {
+  checkBandObj(obj.m_effective, `${label}.m_effective`, errors, { lo: 0, hi: 1, ordered: true })
+  checkBandObj(obj.theta_real_micro, `${label}.theta_real_micro`, errors, { lo: 0, hi: 1, ordered: true })
+  checkBandObj(obj.theta_eti_micro, `${label}.theta_eti_micro`, errors, { lo: 0, hi: 1, ordered: true })
+  checkBandObj(obj.theta_emigration, `${label}.theta_emigration`, errors, { lo: 0, hi: 1, ordered: true })
+  checkBandObj(obj.theta_total_with_emigration, `${label}.theta_total_with_emigration`, errors, { lo: 0, hi: 1, ordered: true })
+  for (const b of BANDS) {
+    if (
+      isFin(obj.theta_real_micro?.[b]) &&
+      isFin(obj.theta_eti_micro?.[b]) &&
+      obj.theta_real_micro[b] > obj.theta_eti_micro[b] + 1e-6
+    ) {
+      errors.push(`${label}.theta_real_micro.${b} > theta_eti_micro.${b}`)
+    }
+    if (
+      isFin(obj.theta_eti_micro?.[b]) &&
+      isFin(obj.theta_total_with_emigration?.[b]) &&
+      obj.theta_eti_micro[b] > obj.theta_total_with_emigration[b] + 1e-6
+    ) {
+      errors.push(`${label}.theta_eti_micro.${b} > theta_total_with_emigration.${b}`)
+    }
+  }
+}
+
 function checkEvalEntry(entry, label, errors) {
   if (!isObj(entry)) {
     errors.push(`${label} manquant`)
     return
   }
   if (!isFin(entry.r_stat_meur)) errors.push(`${label}.r_stat_meur non fini`)
-  checkBandObj(entry.m_effective, `${label}.m_effective`, errors, { lo: 0, hi: 1 })
-  checkBandObj(entry.theta_real_micro, `${label}.theta_real_micro`, errors, { lo: 0, hi: 1 })
-  checkBandObj(entry.theta_eti_micro, `${label}.theta_eti_micro`, errors, { lo: 0, hi: 1 })
-  checkBandObj(entry.theta_emigration, `${label}.theta_emigration`, errors, { lo: 0, hi: 1 })
-  checkBandObj(entry.theta_total_with_emigration, `${label}.theta_total_with_emigration`, errors, { lo: 0, hi: 1 })
+  checkBehavioralBands(entry, label, errors)
   checkBandObj(entry.r_beh_meur, `${label}.r_beh_meur`, errors)
-  checkBandObj(entry.emigration_exits_foyers, `${label}.emigration_exits_foyers`, errors, { lo: 0 })
-  for (const b of BANDS) {
-    if (
-      isFin(entry.theta_real_micro?.[b]) &&
-      isFin(entry.theta_eti_micro?.[b]) &&
-      entry.theta_real_micro[b] > entry.theta_eti_micro[b] + 1e-6
-    ) {
-      errors.push(`${label}.theta_real_micro.${b} > theta_eti_micro.${b}`)
-    }
-  }
+  checkBandObj(entry.emigration_exits_foyers, `${label}.emigration_exits_foyers`, errors, { lo: 0, ordered: true })
   checkDistRows(entry.deciles, 10, `${label}.deciles`, errors)
   checkDistRows(entry.pareto_tail, 4, `${label}.pareto_tail`, errors)
 }
@@ -106,10 +122,7 @@ export function validateMicrosimSnapshot(data) {
   } else {
     for (const l of EXPECTED_LEVERS) {
       if (!isObj(data.behavioral_summary[l])) errors.push(`behavioral_summary.${l} manquant`)
-      else {
-        checkBandObj(data.behavioral_summary[l].m_effective, `behavioral_summary.${l}.m_effective`, errors, { lo: 0, hi: 1 })
-        checkBandObj(data.behavioral_summary[l].theta_eti_micro, `behavioral_summary.${l}.theta_eti_micro`, errors, { lo: 0, hi: 1 })
-      }
+      else checkBehavioralBands(data.behavioral_summary[l], `behavioral_summary.${l}`, errors)
     }
   }
 

@@ -730,7 +730,7 @@ export default function HypothesesPage() {
       <section id="hyp-microsim" className="hyp-section">
         <h2>4ter. Microsimulation ménages et comportements (<code>policyengine-fr</code>, Day 2)</h2>
         <p className="sb-help">
-          Instantané déterministe vendu depuis <code>{MICROSIM_SOURCE.repo}</code> (commit{' '}
+          Instantané déterministe intégré depuis <code>{MICROSIM_SOURCE.repo}</code> (commit{' '}
           <code>{MICROSIM_SOURCE.commit?.slice(0, 7)}</code>, {MICROSIM_SNAPSHOT.as_of}, SHA-256{' '}
           <code>{MICROSIM_SOURCE.sha256?.slice(0, 12)}</code>) sur {fmt(MICROSIM_SNAPSHOT.calibration_audit.n_households, 0)} ménages
           synthétiques ({fmt(MICROSIM_SNAPSHOT.calibration_audit.n_slices, 0)} tranches dont queue de Pareto P99→P99,999).

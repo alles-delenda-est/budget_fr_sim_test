@@ -86,6 +86,7 @@ export default function SimulateurBudgetPage() {
   const [demandRegime, setDemandRegime] = useState(initial.demandRegime ?? DEFAULT_REGIME)
   const [endogenousInflation, setEndogenousInflation] = useState(Boolean(initial.endogenousInflation))
   const [microCalibration, setMicroCalibration] = useState(initial.microCalibration ?? DEFAULT_MICRO_CALIBRATION)
+  const [advOpen, setAdvOpen] = useState(() => (initial.demandRegime ?? DEFAULT_REGIME) !== DEFAULT_REGIME || Boolean(initial.endogenousInflation) || (initial.microCalibration ?? DEFAULT_MICRO_CALIBRATION) !== DEFAULT_MICRO_CALIBRATION)
   const [showBand, setShowBand] = useState(true)
   const [pinnedScenario, setPinnedScenario] = useState(() => initial.pinned ?? null)
   const [decompBase, setDecompBase] = useState('ref')
@@ -447,9 +448,9 @@ export default function SimulateurBudgetPage() {
             </label>
           </div>
           <p className="sb-help">Bas et haut désignent les résultats les moins et les plus favorables pour le PIB, et non l&apos;ordre statistique des valeurs (σ). Au-delà de dix ans, lisez les trois cas ensemble : le modèle reste déterministe. L&apos;étalement sur 3 ou 5 ans lisse le choc de demande initial (E4) et la trajectoire de dépense nette sans modifier les calendriers légaux par génération (âge légal).</p>
-        <details className="sb-module-details" open={effectiveRegime !== DEFAULT_REGIME || endogenousInflation || microCalibration !== DEFAULT_MICRO_CALIBRATION}>
+        <details className="sb-module-details" open={advOpen} onToggle={(e) => setAdvOpen(e.currentTarget.open)}>
           <summary>
-            Dynamiques avancées (optionnelles){dynamicsLabel ? ` — actives : ${dynamicsLabel}` : ' — désactivées par défaut'}
+            Dynamiques avancées (Day 2b actif par défaut{dynamicsLabel ? ` — options modifiées : ${dynamicsLabel}` : ''})
           </summary>
           <div className="sb-options">
             <div>
@@ -470,7 +471,7 @@ export default function SimulateurBudgetPage() {
               <label htmlFor="sb-infl">Inflation endogène et répercussion TVA (courbe de Phillips, indexation pensions t−1, OATi)</label>
             </div>
           </div>
-          <p className="sb-help">Désactivées par défaut (hypothèses standards). En régime de récession ou ELB, les multiplicateurs de dépense sont relevés (Gechert &amp; Rannenberg 2018 ; BdF WP 883) ; le calibrage microsimulé opt-in substitue m et θ non double-compté par tranche issus de <code>policyengine-fr</code> (avec option d&apos;émigration fiscale des très hauts patrimoines) ; l&apos;inflation endogène ajoute la répercussion TVA (~80 %), une courbe de Phillips bornée à ±3 pts, l&apos;indexation OATi et le décalage d&apos;un an des pensions (CSS L. 161-25).</p>
+          <p className="sb-help">Le calibrage microsimulé Day 2b (<code>policyengine-fr</code> avec émigration fiscale, ASPA et APL inclus) est actif par défaut pour éviter le double compte de m et θ par tranche (repli Day 1 accessible via « Désactivé (Day 1) »). Le régime de récession ou ELB (Gechert &amp; Rannenberg 2018 ; BdF WP 883) et l&apos;inflation endogène (répercussion TVA ~80 %, courbe de Phillips bornée à ±3 pts, OATi et décalage d&apos;un an CSS L. 161-25) restent désactivés par défaut.</p>
         </details>
       </section>
 
