@@ -174,7 +174,7 @@ export function computeStageBIncidence({ values = {}, lvtScenario = null, P, sna
     uncoveredLevers: uncoveredActive.map((u) => LEVER_BY_ID[u.id]?.titre ?? u.id),
     coveragePct,
     nonAdditivityWarning,
-    unmodeledClawbacks: snapshot.unmodeled_clawback_programs ?? ['apl'],
+    unmodeledClawbacks: Array.isArray(snapshot.unmodeled_clawback_programs) ? snapshot.unmodeled_clawback_programs : [],
     deciles: evalObj ? normalizeDistRows(evalObj.deciles) : [],
     paretoTail: evalObj ? normalizeDistRows(evalObj.pareto_tail) : [],
     inequalityDelta: evalObj?.inequality_delta ?? null,

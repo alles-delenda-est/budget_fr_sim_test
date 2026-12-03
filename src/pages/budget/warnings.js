@@ -4,7 +4,7 @@
 import { WARNING_THRESHOLDS as W } from '../../config.js'
 import { fmt } from './helpers.js'
 import { PARAM_BY_ID } from '../../engine/params.js'
-import { RATE_MAX } from '../../engine/project.js'
+import { RATE_MAX, SPREAD_MAX } from '../../engine/project.js'
 
 const above = (v, threshold) => Number.isFinite(v) && v > threshold
 
@@ -44,9 +44,9 @@ export function evaluateWarnings(result) {
   return { betaRegime, tier1, tier2 }
 }
 
-/** Texte de l'indicateur β hors échantillon (> 180 % du PIB, décision D-P4). */
+/** Texte de l'indicateur β hors échantillon (> 180 % du PIB, rupture de régime §12 Q3 / D-P4). */
 export const betaRegimeText = (w) =>
-  `Extrapolation hors échantillon de la prime de risque (β) : dès ${w.year} (dette à ${fmt(w.debtPct, 0)} % du PIB), la trajectoire dépasse le domaine empirique d'estimation de β (40–${W.betaOutOfSampleDebtPct} % du PIB, Pamies et al. 2021 ; Kirpson et Staehr 2025). La pente linéaire prolongée au-delà relève d'une convention arithmétique, non d'une prévision de marché.`
+  `Rupture de régime hors modèle (β hors échantillon) : dès ${w.year} (dette à ${fmt(w.debtPct, 0)} % du PIB), la trajectoire dépasse le domaine empirique d'estimation de β (40–${W.betaOutOfSampleDebtPct} % du PIB, BCE WP 1131 ; Bernoth et al. 2012 ; Kirpson et Staehr 2025). La prime de risque souveraine est plafonnée à +${fmt(SPREAD_MAX * 10000, 0)} pb au-dessus de i* (alignement DSM) ; en pratique, consolidation forcée, intervention BCE/TPI ou restructuration interviendraient.`
 
 /** Texte du palier 1 : le repère concerne les économies avancées seulement. */
 export const tier1Text = (w) =>
@@ -62,7 +62,7 @@ const TIER2_SUITE = 'Bien avant ce point, un défaut, une forte inflation ou une
  */
 export function tier2Explanation(betaPb = PARAM_BY_ID['dette.beta'].value) {
   const b = Number.isFinite(betaPb) ? fmt(betaPb, Number.isInteger(betaPb) ? 0 : 1) : '—'
-  return `Hypothèse du modèle : le taux d'intérêt monte de ${b} point${betaPb > 1 ? 's' : ''} de base par point de dette au-delà de la référence (taux à l'émission plafonné à ${fmt(RATE_MAX * 100, 0)} %). `
+  return `Hypothèse du modèle : le taux d'intérêt monte de ${b} point${betaPb > 1 ? 's' : ''} de base par point de dette au-delà de la référence (prime souveraine plafonnée à +${fmt(SPREAD_MAX * 10000, 0)} pb, taux à l'émission plafonné à ${fmt(RATE_MAX * 100, 0)} %). `
     + 'Cette pente est une hypothèse, non un fait (voir « Hypothèses utilisées », paramètre dette.beta) : c\'est elle qui fait dépasser les recettes par les intérêts à ces niveaux.'
 }
 

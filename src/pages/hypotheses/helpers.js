@@ -12,7 +12,7 @@ import { deriveBAutres, deriveMPrestations } from '../../engine/internal-derivat
 import { lvtComponents } from '../../engine/lvt-module.js'
 import { LVT_PROVENANCE } from '../../engine/lvt-snapshot.js'
 import { MICROSIM_SNAPSHOT } from '../../engine/microsim-snapshot.js'
-import { START_YEAR, RATE_MAX, HORIZONS, projectScenario } from '../../engine/project.js'
+import { START_YEAR, RATE_MAX, SPREAD_MAX, HORIZONS, projectScenario } from '../../engine/project.js'
 import { fmt, isFlagged, paramRange, BLOCK_LABELS } from '../budget/helpers.js'
 
 const APU_BLOCK_SPECS = [
@@ -74,7 +74,7 @@ export function buildEquations(P) {
     { id: 'E6', titre: 'PIB effectif', formule: 'Y(t) = Yb(t) × (1 + yD(t) + yS(t))', detail: 'Combinaison de la trajectoire tendancielle, de l\'écart de demande et des effets d\'offre.' },
     { id: 'E7', titre: 'Passage au solde (D13)', formule: 'Δsolde_PIB(t) = ε × yD(t) + ε_offre × yS(t)', detail: `La demande passe par les stabilisateurs cycliques (ε = ${fmt(P['fisc.eps'], 1)}) ; l'offre passe par le taux de prélèvements obligatoires (ε_offre = ${fmt(P['fisc.eps_offre'] * 100, 1)} %), sans dépense cyclique induite.` },
     { id: 'E8', titre: 'Solde primaire par bloc', formule: 'sp(t) = spb(0) − d(t) + Σ_j (1 − θ_j) a(j,t) + ε yD(t) + ε_offre yS(t)', detail: `Dérive de référence d(t) = dA(t) (vieillissement COR retraites + santé Commission 2024, bloc ASSO) + dB(t) (autres dépenses : ${fmt(P['ref.derive.b_autres'], 2)} pt/an, estimation interne Eurostat 1995–2024).` },
-    { id: 'E9', titre: 'Taux à l\'émission et prime β', formule: `i_new(t) = clamp(i* + β × (dette/PIB(t−1) − dette/PIB(2026)), 0 %, ${fmt(RATE_MAX * 100, 0)} %)`, detail: `Ancre i* pondérée BTF / OAT 2–8 ans / OAT 10 ans+. Pente linéaire β = ${fmt(P['dette.beta'], 0)} pb/pt (fourchette ${fmt(betaLo, 0)}–${fmt(betaHi, 0)}) au-delà du ratio de 2026 ; le plafond de ${fmt(RATE_MAX * 100, 0)} % porte sur le taux à l'émission total.` },
+    { id: 'E9', titre: 'Taux à l\'émission et prime β', formule: `i_new(t) = clamp(i* + min(+${fmt(SPREAD_MAX * 10000, 0)} pb, β × (dette/PIB(t−1) − dette/PIB(2026))), 0 %, ${fmt(RATE_MAX * 100, 0)} %)`, detail: `Ancre i* pondérée BTF / OAT 2–8 ans / OAT 10 ans+. Pente linéaire β = ${fmt(P['dette.beta'], 0)} pb/pt (fourchette ${fmt(betaLo, 0)}–${fmt(betaHi, 0)}) au-delà du ratio de 2026, avec prime souveraine plafonnée à +${fmt(SPREAD_MAX * 10000, 0)} pb et alerte de rupture de régime au-delà de 180 % du PIB ; le plafond de ${fmt(RATE_MAX * 100, 0)} % porte sur le taux à l'émission total.` },
     { id: 'E10', titre: 'Taux moyen du stock de dette', formule: 'i_moy(t) = (1 − φ(t)) i_moy(t−1) + φ(t) i_new(t) ; φ = min(1, 1/M + max(0, ΔD)/D)', detail: `Inertie de la maturité moyenne M = ${fmt(P['dette.M'], 2)} ans plus part de dette nouvelle émise dans l'année.` },
     { id: 'E11', titre: 'Charge d\'intérêts et dette', formule: 'INT(t) = i_moy(t) × D(t−1) ; D(t) = D(t−1) + INT(t) − sp(t) × Yb(t)', detail: 'Ajustements stock-flux nuls ; charge d\'intérêts répartie entre les trois blocs selon leur part observée en 2025.' },
     { id: 'E12', titre: 'Chômage (loi d\'Okun)', formule: 'u(t) = u_ref − κ × 100 × (yD(t) + yS(t))', detail: `Une baisse de 1 % du PIB relève le taux de chômage de κ = ${fmt(P['emploi.kappa'], 1)} point (chômage de référence maintenu à ${fmt(P['base.chomage_ref'], 1)} %).` },
@@ -228,16 +228,16 @@ const lastRow = (r) => r.total[r.total.length - 1]
 /** Dette/PIB (%) en fin d'horizon 30 ans pour une pente β donnée (référence sans levier). */
 export const debt30AtBeta = (beta) => lastRow(projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': beta } })).debtRatio * 100
 
-/** Écart de solde primaire (Md€) en fin d'horizon 30 ans dû à +1 % du produit de l'IR, pour une élasticité e_L donnée. */
+/** Écart de solde primaire (Md€) en fin d'horizon 30 ans dû à +1 % du produit de l'IR en mode Day 1, pour une élasticité e_L donnée. */
 export function irPrimaryGap30(eL, refRow = null) {
-  const ref = refRow ?? lastRow(projectScenario({ horizon: 'trenteAns' }))
-  const res = lastRow(projectScenario({ horizon: 'trenteAns', overrides: { 'offre.e_L': eL }, levers: { ir: 1 } }))
+  const ref = refRow ?? lastRow(projectScenario({ horizon: 'trenteAns', microCalibration: 'off' }))
+  const res = lastRow(projectScenario({ horizon: 'trenteAns', overrides: { 'offre.e_L': eL }, levers: { ir: 1 }, microCalibration: 'off' }))
   return res.primaryBalance - ref.primaryBalance
 }
 
-/** Élasticité e_L qui annule l'écart de solde primaire à 30 ans d'une hausse de l'IR (bissection sur [0 ; 2 × haut]) ; null si aucun changement de signe. */
+/** Élasticité e_L qui annule l'écart de solde primaire à 30 ans d'une hausse de l'IR en mode Day 1 (bissection sur [0 ; 2 × haut]) ; null si aucun changement de signe. */
 export function irBreakEvenEL(refRow = null) {
-  const ref = refRow ?? lastRow(projectScenario({ horizon: 'trenteAns' }))
+  const ref = refRow ?? lastRow(projectScenario({ horizon: 'trenteAns', microCalibration: 'off' }))
   let lo = 0
   let hi = 2 * PARAM_BY_ID['offre.e_L'].high
   let fLo = irPrimaryGap30(lo, ref)
@@ -252,7 +252,7 @@ export function irBreakEvenEL(refRow = null) {
 
 /**
  * Quatre fiches de synthèse aux relecteurs (docs/model-note.md §12 ; la quatrième correspond à la question 6 de la note).
- * Les fiches 1 et 4 intègrent la résolution Day 2b (policyengine-fr, opt-in) ; les fiches 2 et 3 ajoutent les réponses
+ * Les fiches 1 et 4 intègrent la résolution Day 2b (policyengine-fr, actif par défaut) ; les fiches 2 et 3 ajoutent les réponses
  * de la littérature primaire. Toutes les valeurs viennent de PARAMS, d'une projection du moteur ou de MICROSIM_SNAPSHOT (zéro chiffre en dur).
  */
 export function buildReviewerQuestions() {
@@ -285,26 +285,26 @@ export function buildReviewerQuestions() {
     {
       numero: 1,
       titre: 'Une hausse uniforme de l\'impôt sur le revenu perd-elle de l\'argent à long terme ?',
-      resume: `En mode Day 1 par défaut, avec e_L = ${fmt(eL.value, 2)} et un effet d'offre calculé tranche par tranche (revenus DGFiP 2024 estimés, coin marginal complet IR + CSG/CRDS + CEHR ; taux marginal moyen implicite ${fmt(tauImplicite * 100, 1)} %, contre ${fmt(tauIr.value, 0)} % (fourchette ${fmt(tauIr.low, 0)}–${fmt(tauIr.high, 0)} %) retenu pour θ), +1 % du produit de l'IR génère un effet d'offre calculé σ = ${fmt(sigmaIr, 3).replace('-', '−')} % du PIB qui, passé au solde par ε_offre = ${pctTxt(epsOffre.value)}, ${gapCentral < 0 ? 'dépasse' : 'reste inférieur à'} la recette statique à l'horizon ${endYear}${breakEven === null ? '' : ` (seuil de rentabilité vers e_L ≈ ${fmt(breakEven, 2)})`}. Au bas de la fourchette (e_L = ${fmt(eL.low, 2)}), ${outcome(gapLow)} ; au haut (${fmt(eL.high, 2)}), ${outcome(gapHigh)}. En mode microsimulé Day 2b (policyengine-fr, opt-in, actifs uniquement et EMTR statutaire complet, choc IR +${fmt(irMs.reference_param, 0)} %), l'érosion comportementale reste inférieure à 1 : θ_réel = ${fmt(irMs.theta_real_micro.central, 2)}, θ_ETI = ${fmt(irMs.theta_eti_micro.central, 2)}, θ_total = ${fmt(irMs.theta_total_with_emigration.central, 2)} (haut ${fmt(irMs.theta_total_with_emigration.high, 2)}) — la hausse reste donc nettement rentable.`,
-      statut: 'Résolu en mode microsimulé Day 2b (policyengine-fr, §4ter, opt-in) ; effet d\'offre IR non validé en mode Day 1 par défaut.',
+      resume: `En mode Day 1 (mc=off), avec e_L = ${fmt(eL.value, 2)} et un effet d'offre calculé tranche par tranche (revenus DGFiP 2024 estimés, coin marginal complet IR + CSG/CRDS + CEHR ; taux marginal moyen implicite ${fmt(tauImplicite * 100, 1)} %, contre ${fmt(tauIr.value, 0)} % (fourchette ${fmt(tauIr.low, 0)}–${fmt(tauIr.high, 0)} %) retenu pour θ), +1 % du produit de l'IR génère un effet d'offre calculé σ = ${fmt(sigmaIr, 3).replace('-', '−')} % du PIB qui, passé au solde par ε_offre = ${pctTxt(epsOffre.value)}, ${gapCentral < 0 ? 'dépasse' : 'reste inférieur à'} la recette statique à l'horizon ${endYear}${breakEven === null ? '' : ` (seuil de rentabilité vers e_L ≈ ${fmt(breakEven, 2)})`}. Au bas de la fourchette (e_L = ${fmt(eL.low, 2)}), ${outcome(gapLow)} ; au haut (${fmt(eL.high, 2)}), ${outcome(gapHigh)}. En mode microsimulé Day 2b (défaut actif, policyengine-fr sur actifs uniquement et EMTR statutaire complet incluant ASPA/APL, choc IR +${fmt(irMs.reference_param, 0)} %), l'érosion comportementale reste inférieure à 1 : θ_réel = ${fmt(irMs.theta_real_micro.central, 2)}, θ_ETI = ${fmt(irMs.theta_eti_micro.central, 2)}, θ_total = ${fmt(irMs.theta_total_with_emigration.central, 2)} (haut ${fmt(irMs.theta_total_with_emigration.high, 2)}) — la hausse reste donc nettement rentable.`,
+      statut: 'Résolu en mode microsimulé Day 2b (policyengine-fr, actif par défaut, §4ter) ; effet d\'offre Day 1 conservé sur mc=off.',
     },
     {
       numero: 2,
       titre: `Le taux de prélèvements obligatoires (ε_offre = ${pctTxt(epsOffre.value)}) est-il le bon coefficient de passage des effets d'offre au solde ?`,
-      resume: `Décision D13 : les écarts de demande passent par la semi-élasticité cyclique ε = ${fmt(P['fisc.eps'], 1)} (recettes + dépenses automatiques de chômage), alors que les effets d'offre passent par ε_offre = ${pctTxt(epsOffre.value)} (taux de PO Insee 2025 ; haut ${pctTxt(epsOffre.high)}, recettes APU / PIB) car ils déplacent l'assiette fiscale sans déclencher de dépense cyclique. Limites : élasticité unitaire des recettes et absence d'indexation des dépenses sur les salaires. Littérature (Mourre et al. EC DP 098 ; Girouard et André OCDE WP 434) : le centre ${pctTxt(epsOffre.value)} est bien fondé à moyen terme (absence de dépense cyclique de chômage) ; recommandation : abaisser le haut vers ~47 % (hors recettes non fiscales peu élastiques) et élargir le bas vers ~33–35 % à 20–30 ans pour l'ajustement tendanciel des dépenses.`,
-      statut: 'Question macroéconomique ouverte — paramètres fisc.eps_offre (D13) et fisc.eps (E7) ; révision de fourchette recommandée (~33–47 %).',
+      resume: `Décision D13 et révision de fourchette (§12 Q2) : les écarts de demande passent par la semi-élasticité cyclique ε = ${fmt(P['fisc.eps'], 1)} (recettes + dépenses automatiques de chômage), alors que les effets d'offre passent par ε_offre = ${pctTxt(epsOffre.value)} (taux de PO Insee 2025 ; fourchette ${pctTxt(epsOffre.low)}–${pctTxt(epsOffre.high)}). La littérature primaire (Mourre et al. EC DP 098 ; Girouard et André OCDE WP 434) confirme le centre à moyen terme (absence de dépense cyclique de chômage) et justifie le bas à ${pctTxt(epsOffre.low)} (ajustement tendanciel des dépenses à 20–30 ans) ainsi que le haut à ${pctTxt(epsOffre.high)} (hors recettes non fiscales peu élastiques).`,
+      statut: `Fourchette révisée (${pctTxt(epsOffre.low)}–${pctTxt(epsOffre.high)}) — paramètres fisc.eps_offre (D13) et fisc.eps (E7).`,
     },
     {
       numero: 3,
       titre: `La pente de taux β = ${fmt(beta.value, 0)} pb/pt (fourchette ${fmt(beta.low, 0)}–${fmt(beta.high, 0)}) est-elle bien calibrée pour la France en zone euro ?`,
-      resume: `Les estimations empiriques sont dispersées (Kirpson et Staehr 2025 : ≈ 3 pb en zone euro ; Laubach 2009 : 3–4 pb aux États-Unis ; Banque de France WP 494 : 0,7 pb à long terme, 4,5 pb à court terme, non significatif en zone euro après 2008). Or β pilote la trajectoire de dette à 30 ans (${debts.map(({ b, d }) => `${fmt(d, 0)} % à β = ${fmt(b, 0)}`).join(', ')}). Faut-il conserver ${fmt(beta.value, 0)} pb au centre et prolonger linéairement au-delà de 200 % du PIB, ou plafonner ? Littérature primaire (BCE WP 1131 ; Bernoth et al. 2012 ; FMI WP 10/184 ; Gruber et Kamin 2012 ; DSM 2025) : ${fmt(beta.value, 0)} pb/pt est bien étayé dans la zone 100–150 % du PIB, mais ne doit pas être extrapolé linéairement au-delà de 160–200 % du PIB (recommandation : plafonner le spread vers +300–400 pb ou signaler une rupture de régime hors modèle).`,
-      statut: `Question macro-obligataire ouverte — paramètre dette.beta : ${beta.status} ; plafonnement recommandé au-delà de 160–180 % du PIB.`,
+      resume: `La littérature primaire zone euro/OCDE (BCE WP 1131 ; Bernoth et al. 2012 ; FMI WP 10/184 ; Gruber et Kamin 2012 ; Kirpson et Staehr 2025 ; EC DSM 2025) conforte β = ${fmt(beta.value, 0)} pb/pt entre 100 % et 150 % du PIB. Avec le plafonnement de la prime souveraine à +${fmt(SPREAD_MAX * 10000, 0)} pb (SPREAD_MAX) et l'alerte de rupture de régime au-delà de 180 % du PIB, la trajectoire de dette à 30 ans est de ${debts.map(({ b, d }) => `${fmt(d, 0)} % à β = ${fmt(b, 0)}`).join(', ')}.`,
+      statut: `Prime plafonnée à +${fmt(SPREAD_MAX * 10000, 0)} pb + alerte rupture de régime (> 180 % PIB) — paramètre dette.beta : ${beta.status}.`,
     },
     {
       numero: 4,
       titre: 'Élasticité réelle de l\'offre de travail (e_L) et élasticité totale de l\'IR (θ) : laquelle retenir ?',
-      resume: `En mode Day 1 par défaut, l'élasticité uniforme équivalente à θ_IR = ${fmt(thetaIr.value, 2)} est ≈ ${fmt(etiUniforme, 2)}. Or e_L = ${fmt(eL.value, 2)} (pondérée par ${fmt(partActifs * 100, 0)} % de revenus d'activité), retenue pour l'effet d'offre, ${thetaReel > thetaIr.value ? `la dépasse en effet réel : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) excède la réponse totale dont elle devrait n'être qu'une partie, et la part non réelle de θ tombe à 0 à plein effet d'offre.` : `reste en deçà : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) est une partie de la réponse totale θ.`} Les deux chiffres viennent de littératures différentes (offre de travail agrégée pour e_L, élasticité du revenu imposable pour θ). En outre, l'effet d'offre passe au solde par ε_offre = ${pctTxt(epsOffre.value)} sur toutes les recettes publiques : une hausse de 1 % de l'IR ${gapCentral < 0 ? `coûte ${md(-gapCentral)}` : `rapporte ${md(gapCentral)}`} au solde primaire en ${endYear}. Le seuil de rentabilité de la question 1 se lit donc sur e_L seule, non sur θ. Résolu en mode microsimulé Day 2b (policyengine-fr, opt-in) : chaque tranche impose e_L ≤ ETI et le schéma garantit θ_réel ≤ θ_ETI ≤ θ_total — IR (+${fmt(irMs.reference_param, 0)} %) : ${fmt(irMs.theta_real_micro.central, 3)} ≤ ${fmt(irMs.theta_eti_micro.central, 3)} ≤ ${fmt(irMs.theta_total_with_emigration.central, 3)} ; CSG (+${fmt(csgMs.reference_param, 0)} pt) : ${fmt(csgMs.theta_real_micro.central, 3)} ≤ ${fmt(csgMs.theta_eti_micro.central, 3)} ≤ ${fmt(csgMs.theta_total_with_emigration.central, 3)}.`,
-      statut: 'Résolu en mode microsimulé Day 2b (policyengine-fr, §4ter, opt-in) ; paramètres offre.e_L et comp.theta.ir en mode Day 1 par défaut (question 6 de la note de modèle).',
+      resume: `En mode Day 1 (mc=off), l'élasticité uniforme équivalente à θ_IR = ${fmt(thetaIr.value, 2)} est ≈ ${fmt(etiUniforme, 2)}. Or e_L = ${fmt(eL.value, 2)} (pondérée par ${fmt(partActifs * 100, 0)} % de revenus d'activité), retenue pour l'effet d'offre, ${thetaReel > thetaIr.value ? `la dépasse en effet réel : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) excède la réponse totale dont elle devrait n'être qu'une partie, et la part non réelle de θ tombe à 0 à plein effet d'offre.` : `reste en deçà : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) est une partie de la réponse totale θ.`} Les deux chiffres viennent de littératures différentes (offre de travail agrégée pour e_L, élasticité du revenu imposable pour θ). En outre, l'effet d'offre passe au solde par ε_offre = ${pctTxt(epsOffre.value)} sur toutes les recettes publiques : une hausse de 1 % de l'IR ${gapCentral < 0 ? `coûte ${md(-gapCentral)}` : `rapporte ${md(gapCentral)}`} au solde primaire en ${endYear}. Le seuil de rentabilité de la question 1 se lit donc sur e_L seule, non sur θ. Résolu en mode microsimulé Day 2b (défaut actif, policyengine-fr) : chaque tranche impose e_L ≤ ETI et le schéma garantit θ_réel ≤ θ_ETI ≤ θ_total — IR (+${fmt(irMs.reference_param, 0)} %) : ${fmt(irMs.theta_real_micro.central, 3)} ≤ ${fmt(irMs.theta_eti_micro.central, 3)} ≤ ${fmt(irMs.theta_total_with_emigration.central, 3)} ; CSG (+${fmt(csgMs.reference_param, 0)} pt) : ${fmt(csgMs.theta_real_micro.central, 3)} ≤ ${fmt(csgMs.theta_eti_micro.central, 3)} ≤ ${fmt(csgMs.theta_total_with_emigration.central, 3)}.`,
+      statut: 'Résolu en mode microsimulé Day 2b (policyengine-fr, actif par défaut, §4ter) ; tension Day 1 documentée sur mc=off (question 6 de la note de modèle).',
     },
   ]
 }

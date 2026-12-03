@@ -1,7 +1,7 @@
-# Bookmark — Intégration `policyengine-fr` (microsimulation ménages → moteur macro v2)
+# Intégration `policyengine-fr` (microsimulation ménages → moteur macro v2)
 
-> **Statut :** Bookmarked pour la semaine suivante (décembre 2026).  
-> **Dépôt compagnon :** `alles-delenda-est/policyengine-fr` (branche `feat/roadmap-2026-consolidation` : barèmes 2024–2025 IR/QF/décote/CEHR/PFU, cotisations salariales/patronales + réduction générale, CSG/CRDS/CASA pensions à 4 tranches, RSA, Prime d'activité, AF/ASF — 25/25 cas oracles DGFiP & `openfisca-france` validés).
+> **Statut :** Intégré et actif par défaut (`microCalibration = 'micro_emigration'`, Day 2a/2b).  
+> **Dépôt compagnon :** `alles-delenda-est/policyengine-fr` (`main` : barèmes 2024–2025 IR/QF/décote/CEHR/PFU, cotisations salariales/patronales + réduction générale, CSG/CRDS/CASA pensions à 4 tranches, ARE, ASPA, APL secteur locatif ordinaire, RSA, Prime d'activité, AF/ASF — 224 tests YAML & 112 tests pytest validés avec oracles DGFiP & `openfisca-france`).
 
 ---
 
@@ -38,11 +38,11 @@ Même contrat découplé et reproductible que `LVTShift` (`src/engine/data/lvt-y
 
 ---
 
-## 3. Prérequis à traiter la semaine prochaine
+## 3. État d'avancement (réalisé — Day 2a/2b actif par défaut)
 
-- [ ] **Microdataset calibré dans `policyengine-fr` :** construire la population synthétique pondérée (calage sur marges DGFiP Stat n° 53 + INSEE ERFS/Revenus fiscaux + CCSS + DREES) avec tolérance `< 1 %` sur IR net, CSG par assiette et masses de revenus.
-- [ ] **Compléter les prestations manquantes pour `comp.offset.prestations` :** ajouter ASPA et APL (ou documenter la borne partielle RSA/PPA/AF/IR/CSG).
-- [ ] **Exporter `microsim-snapshot.json` + tests croisés** dans `budget_fr_sim_test`, puis basculer `ir-tranches.js` / `supply.js` sur le snapshot épinglé avec repli documenté.
+- [x] **Microdataset calibré dans `policyengine-fr` :** population synthétique pondérée (11 800 ménages × 1 180 tranches Pareto, calage Deville–Särndal sur marges DGFiP Stat n° 53 + INSEE ERFS/Revenus fiscaux + CCSS + DREES) passant les 16 cibles à `< 1 %` et les cibles Gini / pauvreté 60 % / D9/D1.
+- [x] **Prestations sous condition de ressources (`comp.offset.prestations`) :** ASPA et APL (secteur locatif ordinaire) modélisées dans le noyau statutaire de `policyengine-fr` et incluses dans `revenu_disponible`.
+- [x] **Export `microsim-snapshot.json` + couplage par défaut :** instantané épinglé SHA-256 vendu dans `src/engine/data/microsim-snapshot.json`, activé par défaut via `DEFAULT_MICRO_CALIBRATION = 'micro_emigration'` (mode Day 1 conservé sur `mc=off`).
 
 ---
 

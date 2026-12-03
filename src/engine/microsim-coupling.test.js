@@ -4,19 +4,19 @@ import { interpolateLeverKnot, microBehavioralForLever } from './microsim-snapsh
 import { encodeScenario, decodeScenario } from '../pages/budget/share.js'
 
 describe('Couplage microsimulé opt-in C1–C4', () => {
-  it('C1 : mode microCalibration="off" est bit-identique au Day 1 par défaut', () => {
+  it('C1 : mode par défaut est "micro_emigration" (Day 2b) et "off" reste accessible explicitement en Day 1', () => {
     const levers = { tva_normal: 2, csg: 0.5, ir: 10, indexation_pensions: -1, ondam: -2 }
     const rDefault = projectScenario({ levers, horizon: 'dixAns' })
-    const rOff = projectScenario({ levers, horizon: 'dixAns', microCalibration: 'off' })
-    expect(rOff).toEqual(rDefault)
+    const rEmig = projectScenario({ levers, horizon: 'dixAns', microCalibration: 'micro_emigration' })
+    expect(rDefault).toEqual(rEmig)
 
-    const qs = encodeScenario({ values: levers, microCalibration: 'off' })
-    expect(qs).not.toContain('mc=')
-    expect(decodeScenario(qs).microCalibration).toBeUndefined()
+    const qsDef = encodeScenario({ values: levers, microCalibration: 'micro_emigration' })
+    expect(qsDef).not.toContain('mc=')
+    expect(decodeScenario(qsDef).microCalibration).toBeUndefined()
   })
 
-  it('C1b : encodeScenario / decodeScenario préservent mc=micro et mc=micro_emigration', () => {
-    for (const mode of ['micro', 'micro_emigration']) {
+  it('C1b : encodeScenario / decodeScenario préservent mc=off et mc=micro (micro_emigration omis car défaut)', () => {
+    for (const mode of ['off', 'micro']) {
       const qs = encodeScenario({ values: { ir: 10 }, microCalibration: mode })
       expect(qs).toContain(`mc=${mode}`)
       expect(decodeScenario(qs).microCalibration).toBe(mode)
@@ -27,7 +27,9 @@ describe('Couplage microsimulé opt-in C1–C4', () => {
   it('C2 : l’interpolation des nœuds est lisse à 0 et active en mode "micro"', () => {
     const z = interpolateLeverKnot('ir', 0)
     expect(z.r_stat_meur).toBe(0)
-    expect(z.theta_eti_micro.central).toBe(0)
+    expect(z.r_beh_meur.central).toBe(0)
+    expect(z.theta_eti_micro.central).toBeGreaterThan(0)
+    expect(microBehavioralForLever('ir', 0, { mode: 'micro' })).toBeNull()
 
     const mid = interpolateLeverKnot('ir', 7.5)
     expect(mid.r_stat_meur).toBeGreaterThan(5000)

@@ -87,7 +87,7 @@ export function WarningBanner({ warnings }) {
     <div className="sb-warnings">
       {warnings.tier2 && <p className="sb-warning sb-warning-2" role="alert"><strong>Attention.</strong> {tier2Text(warnings.tier2)} <span className="sb-warning-why">{tier2Explanation()}</span></p>}
       {warnings.tier1 && <p className="sb-warning sb-warning-1" role="status">{tier1Text(warnings.tier1)}</p>}
-      {warnings.betaRegime && !warnings.tier2 && <p className="sb-warning sb-warning-info" role="status">{betaRegimeText(warnings.betaRegime)}</p>}
+      {warnings.betaRegime && <p className="sb-warning sb-warning-info" role="status">{betaRegimeText(warnings.betaRegime)}</p>}
     </div>
   )
 }

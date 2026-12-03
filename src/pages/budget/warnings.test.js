@@ -31,6 +31,8 @@ describe('evaluateWarnings', () => {
     expect(b.tier2).toBeNull()
     expect(betaRegimeText(b.betaRegime)).toContain('180 %')
     expect(betaRegimeText(b.betaRegime)).toContain('2028')
+    expect(betaRegimeText(b.betaRegime)).toContain('Rupture de régime')
+    expect(betaRegimeText(b.betaRegime)).toContain('+400 pb')
   })
   it('palier 1 : première année strictement au-dessus de 260 %', () => {
     const w = evaluateWarnings(path([120, 259.9, 260.1, 300, 261]))

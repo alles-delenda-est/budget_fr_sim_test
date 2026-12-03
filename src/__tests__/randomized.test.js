@@ -453,13 +453,15 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
       const levers = rng() < 0.3 ? extremeMixLevers(rng) : randomLevers(rng)
       const horizon = pick(rng, HORIZON_IDS)
       c.info = { levers, horizon }
-      const run = (ysCase, sigma) => projectScenario({ levers, horizon, ysCase, sigma })
+      const run = (ysCase, sigma, microCalibration = 'micro_emigration') =>
+        projectScenario({ levers, horizon, ysCase, sigma, microCalibration })
       const [bas, central, haut] = CASES.map((k) => run(k))
       const gap = (r) => r.total[r.total.length - 1].gdpEffect
       const tol = 1e-12
       expect(gap(bas), `bas ${gap(bas)} central ${gap(central)}`).toBeLessThanOrEqual(gap(central) + tol)
       expect(gap(central), `central ${gap(central)} haut ${gap(haut)}`).toBeLessThanOrEqual(gap(haut) + tol)
-      const [b0, c0, h0] = CASES.map((k) => run(k, zeroSigma))
+      // En mode Day 1 (mc='off'), θ et m ne dépendent pas de ysCase : à σ = 0, bas === central === haut.
+      const [b0, c0, h0] = CASES.map((k) => run(k, zeroSigma, 'off'))
       expect(b0.total).toEqual(c0.total)
       expect(c0.total).toEqual(h0.total)
     })

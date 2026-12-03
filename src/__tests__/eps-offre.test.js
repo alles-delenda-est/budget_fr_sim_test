@@ -21,9 +21,9 @@ function mulberry32(seed) {
 const uniform = (rng, lo, hi) => lo + (hi - lo) * rng()
 
 describe('fisc.eps_offre (D13)', () => {
-  it('valeurs du catalogue : 0,436 (Insee 2025), bas 0,436, haut 0,522 ; fisc.eps inchangé à 0,6', () => {
+  it('valeurs du catalogue : 0,436 (Insee 2025), fourchette recommandée (§12 Q2) bas 0,34, haut 0,47 ; fisc.eps inchangé à 0,6', () => {
     const q = PARAM_BY_ID['fisc.eps_offre']
-    expect([q.value, q.low, q.high, q.status]).toEqual([0.436, 0.436, 0.522, 'sourcé'])
+    expect([q.value, q.low, q.high, q.status]).toEqual([0.436, 0.34, 0.47, 'sourcé (fourchette), centre choisi'])
     expect(PARAM_BY_ID['fisc.eps'].value).toBe(0.6)
   })
 

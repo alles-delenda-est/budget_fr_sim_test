@@ -18,12 +18,14 @@ export const HORIZONS = {
 const SECU = { centrales: 'centrales', securiteSociale: 'secu', locales: 'locales' } // clé de bloc -> suffixe de paramètre
 /** Plafond du taux à l'émission i_new (fraction) dans E9 : s'applique au taux total (i* + prime β), non à la seule prime. */
 export const RATE_MAX = 0.25
+/** Plafond de la prime de risque souveraine β (fraction = +400 pb au-dessus de i*) dans E9, au-delà duquel une rupture de régime est signalée (CE DSM / §12 Q3). */
+export const SPREAD_MAX = 0.04
 
 /** Régimes de multiplicateurs de demande (Phase 3, opt-in ; 'normal' par défaut = identique au Day 0). */
 export const DEMAND_REGIMES = ['normal', 'recession', 'elb', 'endogene']
-/** Modes de calibrage microsimulé (Day 2b, opt-in ; 'off' par défaut = bit-identique au Day 1). */
+/** Modes de calibrage microsimulé (Day 2b : 'micro_emigration' actif par défaut ; 'off' pour le standard Day 1). */
 export const MICRO_CALIBRATION_MODES = ['off', 'micro', 'micro_emigration']
-export const DEFAULT_MICRO_CALIBRATION = 'off'
+export const DEFAULT_MICRO_CALIBRATION = 'micro_emigration'
 /** Durées prédéfinies d'étalement pluriannuel des mesures nouvelles (1 = dès 2027 par défaut, 3 = 2027–2029, 5 = 2027–2031 type PSMT). */
 export const PHASING_YEARS = [1, 3, 5]
 export const DEFAULT_PHASING_YEARS = 1
@@ -240,8 +242,10 @@ export function projectScenario(options = {}) {
     const Y = Yb * Math.max(1e-6, 1 + gap) // E6
 
     // E9 : taux à l'émission. INTERPRÉTATION : en 2026 la référence de dette est celle de 2025 (pas de prime en t = 0) ;
-    // dette/PIB(0) devient la référence dès 2027.
-    const premium = beta * (ratioPrev - (ratioRef ?? ratioPrev)) * 100
+    // dette/PIB(0) devient la référence dès 2027. La prime souveraine positive est plafonnée à SPREAD_MAX (+400 pb) au-delà de i*.
+    const rawPremium = beta * (ratioPrev - (ratioRef ?? ratioPrev)) * 100
+    const premium = Math.min(SPREAD_MAX, rawPremium)
+    const spreadCapped = rawPremium > SPREAD_MAX
     const inflRateFeedback = endogenousInflation ? P['infl.zone_euro.poids_fr'] * 1.5 * deltaPiCpi : 0
     const iNew = Math.min(RATE_MAX, Math.max(0, iStar + premium + inflRateFeedback))
     // E10 : taux moyen du stock
@@ -328,7 +332,7 @@ export function projectScenario(options = {}) {
       year: START_YEAR + t, t, gdp: Y, gdpBase: Yb, gdpBaseExog: YbExog, gdpEffect: gap, yD, yS,
       balance, balanceRatio: balance / Y, primaryBalance: primary, primaryBalanceRatio: primary / Y,
       refPrimaryExog: refExogTot,
-      revenue, interest: INT, interestRatio: INT / Y, avgRate: iAvg, newRate: iNew, riskPremium: premium,
+      revenue, interest: INT, interestRatio: INT / Y, avgRate: iAvg, newRate: iNew, riskPremium: premium, spreadCapped,
       debt: D, debtRatio: ratio, unemployment: u, byInstrument: perInstrument, driftA: dA, driftB: dB, issuanceRate: iStar,
       slackProb, deltaPiCpi, deltaPiDefl, inflFiscal, oatiAdj,
     })

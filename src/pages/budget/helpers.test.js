@@ -419,13 +419,13 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
       expect(ev.debtStabilization.status).toBe('unreached')
       expect(ev.deficit3Pct.status).toBe('unreached')
     }
-    // 2. Stabilisation temporaire 2028–2029 suivie d'une rechute par renouvellement du stock et vieillissement
+    // 2. Stabilisation temporaire en 2028 suivie d'une rechute par renouvellement du stock et vieillissement
     const rTrans = projectScenario({
       levers: { tva_normal: 5, csg: 2.5, dep_affaires_eco: -14, ondam: -5, indexation_pensions: -2, age_legal: 1 },
       horizon: 'trenteAns',
     })
     const evTrans = evaluateFiscalTargets(rTrans, P0)
-    expect(evTrans.debtStabilization).toMatchObject({ status: 'transient', firstYear: 2028, lastYear: 2029 })
+    expect(evTrans.debtStabilization).toMatchObject({ status: 'transient', firstYear: 2028, lastYear: 2028 })
     // 3. Consolidation forte : hausse transitoire du ratio en 2027 (contraction PIB) puis baisse continue dès 2028 et solde ≥ −3 %
     const rSust = projectScenario({
       levers: { dep_enseignement: -30, dep_defense: -30, dep_ordre_securite: -30, dep_affaires_eco: -30, ondam: -10 },
