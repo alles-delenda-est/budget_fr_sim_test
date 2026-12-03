@@ -114,10 +114,11 @@ function buildSortedKnots(leverId, snapshot = MICROSIM_SNAPSHOT) {
  */
 export function interpolateLeverKnot(leverId, x, snapshot = MICROSIM_SNAPSHOT) {
   const knots = buildSortedKnots(leverId, snapshot)
-  if (!knots || !Number.isFinite(x)) return null
+  if (!knots?.length || !Number.isFinite(x)) return null
 
   if (Math.abs(x) < 1e-9) {
-    return { ...(knots.find((k) => Math.abs(k.param) < 1e-9) ?? knots[0]) }
+    const k0 = knots.find((k) => Math.abs(k.param) < 1e-9) ?? knots[0]
+    return k0 ? { ...k0 } : null
   }
 
   let k0, k1, t
