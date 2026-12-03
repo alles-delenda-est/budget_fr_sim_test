@@ -505,10 +505,10 @@ describe('paramètres d\'offre décidés le 17 novembre (offre.sigma.*, offre.la
     expect(yS(run('bas', { dep_enseignement: -10 }))[30]).toBeCloseTo(-(sig * 10 / 100) * (21 / 27), 10)
     expect(yS(run('haut', { dep_enseignement: -10 }))[30]).toBe(0)
   })
-  it('TVA : σ calculé (−0,19 par point au centre), symétrique ; « tous taux » à l\'échelle de son rendement ; plus de cas nul', () => {
+  it('TVA : σ calculé (−0,12 par point au centre), symétrique ; « tous taux » à l\'échelle de son rendement ; plus de cas nul', () => {
     const run = (levers, ysCase) => projectScenario({ levers, ysCase })
     const sg = sigmaFiscal('tva_normal', P)
-    expect([sg.low, sg.value, sg.high].map((v) => Number(v.toFixed(3)))).toEqual([-0.097, -0.194, -0.267])
+    expect([sg.low, sg.value, sg.high].map((v) => Number(v.toFixed(3)))).toEqual([-0.073, -0.121, -0.194])
     // 1 point relevé, L = 5 : plein effet à τ = 5 (t = 6) ; τ = 2 : 40 %
     expect(yS(run({ tva_normal: 1 }, 'central'))[6]).toBeCloseTo(sg.value / 100, 10)
     expect(yS(run({ tva_normal: 1 }, 'central'))[3]).toBeCloseTo((sg.value / 100) * 0.4, 10)
@@ -604,10 +604,10 @@ describe('remarques de la revue de la PR n° 6', () => {
 describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-fiscal.md, décisions du 18 nov.)', () => {
   const yS = (r) => r.total.map((x) => x.yS)
   const Pm = (id) => P[id]
-  const eL = (c) => ({ low: 0.20, value: 0.40, high: 0.55 }[c])
+  const eL = (c) => ({ low: 0.15, value: 0.25, high: 0.40 }[c])
   it('nouveaux paramètres : valeurs, fourchettes, statuts', () => {
     const t = (id) => [PARAM_BY_ID[id].low, PARAM_BY_ID[id].value, PARAM_BY_ID[id].high]
-    expect(t('offre.e_L')).toEqual([0.20, 0.40, 0.55])
+    expect(t('offre.e_L')).toEqual([0.15, 0.25, 0.40])
     expect(PARAM_BY_ID['offre.e_L'].status).toBe('sourcé (fourchette), centre choisi')
     expect(P['comp.coin.part_nette']).toBe(0.57)
     expect(P['offre.is.z']).toBe(0.742)
@@ -631,21 +631,21 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
   it('σ par levier : formules et valeurs centrales (± 0,01), cas bas et haut', () => {
     // cotisations patronales : e_L × 0,01 / (1 + τ_patronal), en % du PIB par point
     for (const c of ['low', 'value', 'high']) expect(sigmaFiscalCase('cotis_patronales', P, c)).toBeCloseTo(-eL(c) / (1 + Pm('comp.tau0.cotis') / 100), 10)
-    expect(sigmaFiscal('cotis_patronales', P).value).toBeCloseTo(-0.29, 2)
-    expect(sigmaFiscal('cotis_patronales', P).low).toBeCloseTo(-0.15, 2)
-    expect(sigmaFiscal('cotis_patronales', P).high).toBeCloseTo(-0.40, 2)
+    expect(sigmaFiscal('cotis_patronales', P).value).toBeCloseTo(-0.18, 2)
+    expect(sigmaFiscal('cotis_patronales', P).low).toBeCloseTo(-0.11, 2)
+    expect(sigmaFiscal('cotis_patronales', P).high).toBeCloseTo(-0.29, 2)
     // CSG : assiette 0,9825 ; part déductible 6,8 / 9,2 imposée à 30 % ; pondéré par offre.csg.part_actifs (70,4 %, CCSS oct. 2026) ; divisé par la part nette 0,57
     const dlnCsg = (P['offre.csg.part_actifs'] * 0.01 * 0.9825 * ((6.8 / 9.2) * 0.7 + (1 - 6.8 / 9.2))) / 0.57
-    expect(sigmaFiscalCase('csg', P)).toBeCloseTo(-100 * 0.4 * dlnCsg, 10)
-    expect(sigmaFiscal('csg', P).value).toBeCloseTo(-0.38, 2)
-    expect(sigmaFiscal('csg', P).low).toBeCloseTo(-0.19, 2)
-    expect(sigmaFiscal('csg', P).high).toBeCloseTo(-0.52, 2)
+    expect(sigmaFiscalCase('csg', P)).toBeCloseTo(-100 * 0.25 * dlnCsg, 10)
+    expect(sigmaFiscal('csg', P).value).toBeCloseTo(-0.24, 2)
+    expect(sigmaFiscal('csg', P).low).toBeCloseTo(-0.14, 2)
+    expect(sigmaFiscal('csg', P).high).toBeCloseTo(-0.38, 2)
     // TVA : e_L × rendement du point / consommation des ménages
-    expect(sigmaFiscalCase('tva_normal', P)).toBeCloseTo(-100 * 0.4 * (7.5 / 1545.9), 10)
-    expect(sigmaFiscalCase('tva_tous_taux', P)).toBeCloseTo(-100 * 0.4 * (11.4 / 1545.9), 10)
-    expect(sigmaFiscal('tva_normal', P).value).toBeCloseTo(-0.19, 2)
-    expect(sigmaFiscal('tva_normal', P).low).toBeCloseTo(-0.10, 2)
-    expect(sigmaFiscal('tva_normal', P).high).toBeCloseTo(-0.27, 2)
+    expect(sigmaFiscalCase('tva_normal', P)).toBeCloseTo(-100 * 0.25 * (7.5 / 1545.9), 10)
+    expect(sigmaFiscalCase('tva_tous_taux', P)).toBeCloseTo(-100 * 0.25 * (11.4 / 1545.9), 10)
+    expect(sigmaFiscal('tva_normal', P).value).toBeCloseTo(-0.12, 2)
+    expect(sigmaFiscal('tva_normal', P).low).toBeCloseTo(-0.07, 2)
+    expect(sigmaFiscal('tva_normal', P).high).toBeCloseTo(-0.19, 2)
     // IS : α × ε_K × Δc/c, Δc/c = 0,01 × (1/(1 − τ) − z/(1 − τz)), τ = 25,8 %, z = 0,742
     const tau = 0.258
     const dc = 0.01 * (1 / (1 - tau) - 0.742 / (1 - tau * 0.742))
@@ -657,10 +657,10 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(sigmaFiscal('is', P).high).toBeCloseTo(-100 * 0.21 * 1.0 * dc, 10)
     expect(sigmaFiscal('is', P).high).toBeCloseTo(-0.09, 2)
     // IR : e_L × part_actifs × Σ_i (Z_i / Z) × 0,01 × τ_i × (1 − 6,8 %) / (1 − w_i), par 1 % du produit (barème par tranche, ir-tranches.js)
-    expect(sigmaFiscalCase('ir', P)).toBeCloseTo(-100 * 0.4 * irDeltaLnNet(P), 10)
-    expect(sigmaFiscal('ir', P).value).toBeCloseTo(-0.084, 3)
-    expect(sigmaFiscal('ir', P).low).toBeCloseTo(-0.042, 3)
-    expect(sigmaFiscal('ir', P).high).toBeCloseTo(-0.116, 3)
+    expect(sigmaFiscalCase('ir', P)).toBeCloseTo(-100 * 0.25 * irDeltaLnNet(P), 10)
+    expect(sigmaFiscal('ir', P).value).toBeCloseTo(-0.053, 3)
+    expect(sigmaFiscal('ir', P).low).toBeCloseTo(-0.032, 3)
+    expect(sigmaFiscal('ir', P).high).toBeCloseTo(-0.084, 3)
   })
   it('plafond de l\'IS (Gemini n° 4) : 0,15 par point en valeur absolue, sans effet au centre ; pas de plafond pour le travail', () => {
     expect(Math.abs(sigmaFiscal('is', P).high)).toBeLessThan(P['offre.is.plafond'])
@@ -680,7 +680,7 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(yS(is)[8]).toBeCloseTo(sigmaFiscal('is', P).value / 100, 10) // τ = 7 = L
   })
   it('θ non réel : ≥ 0, valeurs centrales attendues, jamais supérieur à θ', () => {
-    const attendu = { cotis_patronales: 0.05, csg: 0, tva_normal: 0, ir: 0, is: 0.25 }
+    const attendu = { cotis_patronales: 0.09, csg: 0.01, tva_normal: 0, ir: 0.10, is: 0.25 }
     for (const [id, th] of Object.entries(attendu)) {
       const lever = LEVER_BY_ID[id]
       const theta = leverTheta(lever, 1, P)
@@ -707,7 +707,7 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(zero.supply.lignes).toEqual([])
     const calc = run(undefined)
     expect(1 - ex(calc, 30).exPost / ex(calc, 30).exAnte).toBeLessThan(theta0)
-    expect(1 - ex(calc, 30).exPost / ex(calc, 30).exAnte).toBeCloseTo(0.05, 1)
+    expect(1 - ex(calc, 30).exPost / ex(calc, 30).exAnte).toBeCloseTo(0.09, 1)
     // l'année de l'entrée en vigueur, aucun effet d'offre n'a encore joué : θ est entier
     expect(1 - ex(calc, 1).exPost / ex(calc, 1).exAnte).toBeCloseTo(theta0, 10)
     // un σ explicite positif (sens contraire) ne réduit pas θ
@@ -746,7 +746,7 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(row2.yS).toBeLessThan(0)
     expect(netOwn).toBeGreaterThan(0)
     // Avec TOUTES les recettes qui suivent le PIB (effet d'offre passé au solde par ε_offre = taux de prélèvements obligatoires, E7, D13),
-    // le seuil de rentabilité de l'IR se déplace (voir le rapport de la PR) ; on vérifie seulement qu'elle est finie et au-dessus de celle de e_L = 0,40.
+    // le seuil de rentabilité de l'IR se déplace (voir le rapport de la PR) ; on vérifie seulement qu'elle est finie et au-dessus de celle de e_L = 0,25 (centre).
     const dPrimary2 = row2.primaryBalance - ref.total[t].primaryBalance
     expect(Number.isFinite(dPrimary2)).toBe(true)
     expect(dPrimary2).toBeGreaterThan(dPrimary)
@@ -839,16 +839,19 @@ describe('suivi de l\'audit Day 0 (PR #30/#32) : corrections de sources et fourc
     expect(PARAM_BY_ID['comp.theta.cotis'].source).toMatch(/Source indirecte.*11 estimations/)
     expect(PARAM_BY_ID['comp.theta.ir'].source).toMatch(/Cabannes, Houdré et Landais.*0,31/)
   })
-  it('CSG : avec σ actif et offre.csg.part_actifs = 70,4 % (CCSS oct. 2026), θ_réel (0,035 au cas central) dépasse θ (0,034) et la part non réelle est bloquée à 0', () => {
+  it('CSG : avec σ actif et offre.csg.part_actifs = 70,4 % (CCSS oct. 2026), θ_réel (0,022 au cas central) reste sous θ (0,034) ; au cas bas (e_L = 0,40), θ_réel (0,035) dépasse θ et la part non réelle est bloquée à 0', () => {
     const l = LEVER_BY_ID.csg
     const th = leverTheta(l, 1, P)
     expect(th).toBeCloseTo(0.0336, 4)
     const s = supplyForCase('csg', 1, P, undefined, 'central')
     const reel = partReelle('csg', s.sigma, l.rendement(P, 1), P)
-    expect(reel).toBeCloseTo(0.0349, 3)
-    expect(Math.max(0, th - reel)).toBe(0)
+    expect(reel).toBeCloseTo(0.0217, 3)
+    expect(Math.max(0, th - reel)).toBeCloseTo(0.0119, 3)
+    const bas = supplyForCase('csg', 1, P, undefined, 'bas')
+    expect(partReelle('csg', bas.sigma, l.rendement(P, 1), P)).toBeCloseTo(0.0348, 3)
+    expect(Math.max(0, th - partReelle('csg', bas.sigma, l.rendement(P, 1), P))).toBe(0)
     const haut = supplyForCase('csg', 1, P, undefined, 'haut')
-    expect(Math.max(0, th - partReelle('csg', haut.sigma, l.rendement(P, 1), P))).toBeCloseTo(0.0162, 3)
+    expect(Math.max(0, th - partReelle('csg', haut.sigma, l.rendement(P, 1), P))).toBeCloseTo(0.0206, 3)
   })
   it('COFOG : parts nettes des transferts entre sous-secteurs affichées (GF04 66,9 % contre 68,7 % retenu), valeurs moteur inchangées', () => {
     expect(P['bloc.cofog.affaires_economiques.centrales']).toBeCloseTo(123826.5 / (123826.5 + 56428.3), 10)
@@ -1109,18 +1112,18 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
     // ne dépend plus de la recette propre base.ir.2025
     expect(partReelle('ir', sigma, l.rendement(P, 1), resolveParams({ 'base.ir.2025': 1 }))).toBeCloseTo(partReelle('ir', sigma, l.rendement(P, 1), P), 12)
   })
-  it('σ de l\'IR et θ_non_réel (avec offre.ir.part_actifs = 68,9 %, DGFiP Stat n° 53) : part réelle 0,412 au centre, 0,567 au bas, 0,206 au haut', () => {
+  it('σ de l\'IR et θ_non_réel (avec offre.ir.part_actifs = 68,9 %, DGFiP Stat n° 53) : part réelle 0,258 au centre, 0,412 au bas, 0,155 au haut', () => {
     const l = LEVER_BY_ID.ir
     const th = leverTheta(l, 1, P)
     const reel = (c) => partReelle('ir', supplyForCase('ir', 1, P, undefined, c).sigma, l.rendement(P, 1), P)
     const nonReel = (c) => Math.max(0, th - reel(c))
     expect(th).toBeCloseTo(0.3544, 4)
-    expect(reel('central')).toBeCloseTo(0.4125, 4)
-    expect(reel('bas')).toBeCloseTo(0.5672, 4)
-    expect(reel('haut')).toBeCloseTo(0.2062, 4)
-    expect(nonReel('central')).toBe(0)
+    expect(reel('central')).toBeCloseTo(0.2578, 4)
+    expect(reel('bas')).toBeCloseTo(0.4125, 4)
+    expect(reel('haut')).toBeCloseTo(0.1547, 4)
+    expect(nonReel('central')).toBeCloseTo(0.0966, 4)
     expect(nonReel('bas')).toBe(0)
-    expect(nonReel('haut')).toBeCloseTo(0.1482, 4)
+    expect(nonReel('haut')).toBeCloseTo(0.1998, 4)
   })
   it('sous_indexation_ciblee (D-P6) : +1,65 Md€ brut/pt, retour fiscal 38 % hautes pensions, bloc ASSO seul', () => {
     const l = LEVER_BY_ID.sous_indexation_ciblee

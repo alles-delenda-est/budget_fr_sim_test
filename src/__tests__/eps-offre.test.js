@@ -97,14 +97,14 @@ describe('σ de la CSG et offre.csg.tmi_salarie', () => {
     const dln = (P['offre.csg.part_actifs'] * 0.01 * 0.9825 * (6.8 / 9.2 * (1 - 0.30) + (1 - 6.8 / 9.2))) / P['comp.coin.part_nette']
     return -100 * e * dln
   }
-  it('à tmi_salarie = 30 % et offre.csg.part_actifs = 110 670 / 157 207 (CCSS oct. 2026), σ_CSG suit la formule littérale (centre −0,38, bas −0,19, haut −0,52 % du PIB par point)', () => {
+  it('à tmi_salarie = 30 % et offre.csg.part_actifs = 110 670 / 157 207 (CCSS oct. 2026), σ_CSG suit la formule littérale (centre −0,24, bas −0,14, haut −0,38 % du PIB par point)', () => {
     expect(P['offre.csg.tmi_salarie']).toBe(30)
     expect(P['offre.csg.part_actifs']).toBeCloseTo(110670 / 157207, 10)
     const s = sigmaFiscal('csg', P)
-    expect(s.value).toBeCloseTo(sigmaLitteral(0.40), 9)
-    expect(s.low).toBeCloseTo(sigmaLitteral(0.20), 9)
-    expect(s.high).toBeCloseTo(sigmaLitteral(0.55), 9)
-    expect(s.value).toBeCloseTo(-0.38, 2)
+    expect(s.value).toBeCloseTo(sigmaLitteral(0.25), 9)
+    expect(s.low).toBeCloseTo(sigmaLitteral(0.15), 9)
+    expect(s.high).toBeCloseTo(sigmaLitteral(0.40), 9)
+    expect(s.value).toBeCloseTo(-0.24, 2)
   })
   it('σ_CSG lit le paramètre : un taux marginal plus élevé réduit |σ| (la part déductible coûte moins)', () => {
     const hi = sigmaFiscal('csg', resolveParams({ 'offre.csg.tmi_salarie': 41 }))

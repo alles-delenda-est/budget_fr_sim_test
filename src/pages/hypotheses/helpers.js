@@ -347,7 +347,7 @@ export function buildInternalDerivations(P) {
   const irSensitivity = [
     { id: 'central', label: `Base actuelle (e_L = ${fmt(P['offre.e_L'], 2)}, part actifs IR = ${fmt(P['offre.ir.part_actifs'] * 100, 1)} %, parts TMI 30 % = ${fmt(P['offre.ir.tranche.30.parts'], 1)})`, p: P },
     { id: 'stat53_16', label: 'Audit DGFiP Stat 53 (parts TMI 30 % = 1,6)', p: pParts16 },
-    { id: 'el_025', label: 'Sensibilité e_L = 0,25 (CBO / littérature française)', p: resolveParams({ 'offre.e_L': 0.25 }) },
+    { id: 'el_040', label: 'Sensibilité e_L = 0,40 (ancien centre, Chetty et al. 2011, non corrigé du biais de publication)', p: resolveParams({ 'offre.e_L': 0.40 }) },
   ].map(({ id, label, p: Pi }) => {
     const sig = sigmaFiscalCase('ir', Pi, 'value')
     return {

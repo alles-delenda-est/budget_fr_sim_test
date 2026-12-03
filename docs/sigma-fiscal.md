@@ -2,6 +2,8 @@
 
 **Statut : approuvé par Patrick le 18 novembre 2026 (décisions en section 6). Mis en œuvre dans le moteur (branche `engine/tax-sigma`) : σ calculé dans `src/engine/supply.js`, θ réduit à sa part non réelle dans `src/engine/levers.js`.** Décision de Patrick du 17 novembre : σ central non nul pour les leviers fiscaux, tiré de la part « activité réelle » de la réponse comportementale.
 
+**v3 (3 décembre 2026, décision de Patrick) : e_L ramené de 0,40 (0,20–0,55) à 0,25 (0,15–0,40)**, voir la section 8. Les sections 2 à 7 gardent le raisonnement et les chiffres du 18 au 25 novembre (e_L = 0,40) pour mémoire.
+
 **v2 (18 novembre) :** e_L relevé de 0,19 à 0,40 (preuves des économies à prélèvements élevés, section 2) ; τ, z et α vérifiés (section 3) ; section 5 sur Laffer ; plafond Gemini abandonné pour les impôts larges sur le travail, gardé pour l'IS (à décider).
 
 ## 1. Méthode
@@ -93,6 +95,32 @@ DGFiP (impôt 2026 sur les revenus 2025) : foyers et impôt moyen par taux margi
 
 Conséquence : l'IR net (92,6 Md€ en 2025) vaut environ 7 % du revenu, pour un taux marginal de 21 % ; multiplier tout le barème augmente les taux marginaux trois fois plus vite que la recette. Avec e_L = 0,40, une hausse uniforme de l'IR perd de l'argent à long terme (même en excluant les pensions, environ 26 % des revenus déclarés) ; avec e_L = 0,20, elle garde environ 15 % de son rendement statique en 2056.
 
+## 8. Mise à jour du 3 décembre 2026 : e_L = 0,25 (0,15–0,40)
+
+**Décision de Patrick.** Centre 0,25, bas 0,15, haut 0,40 (contre 0,40 / 0,20 / 0,55).
+
+**Raisons.**
+- Elminejad, Havranek, Horvath et Irsova (2023, *Review of Economic Dynamics* 51, 1095–1113 ; résumé lu) : sur plus de 700 estimations par marge, la moyenne publiée (0,5) est gonflée par le biais de publication ; après correction et en privilégiant les études quasi expérimentales, l'élasticité de Frisch de la marge intensive tombe à 0,2, celle de la marge extensive devient « minuscule », et une élasticité des heures totales d'environ 0,25 est « la plus cohérente avec les données ». Dans le modèle standard, l'élasticité de Frisch majore l'élasticité compensée (hicksienne) que le moteur utilise : 0,25 est donc plutôt un plafond qu'un plancher pour cette mesure.
+- Les chiffres de la section 2 qui justifiaient 0,40 (Chetty et al. 0,51–0,56 ; Davis et Henrekson 0,34–0,44 ; Prescott) ne sont pas corrigés du biais de publication, et les comparaisons entre pays prêtent aux impôts des écarts que d'autres attribuent à la réglementation (Alesina, Glaeser et Sacerdote 2005). Ils fixent désormais le haut de la fourchette (0,40), pas le centre.
+- Bas 0,15 : hommes d'âge actif 0,05–0,15 (Bargain, Orsini et Peichl 2014, lu via une synthèse secondaire, non relu directement) et élasticité totale du CBO (0,19).
+- Contrôle de cohérence (illustratif, pas une cible de calibrage) : ramener le coin fiscal moyen français au niveau moyen de l'UE-22 (47,2 % → 41,7 %, OCDE *Taxing Wages*) donne Δ ln(1 − T) ≈ 9,9 %, soit +2,5 % de PIB à long terme avec e_L = 0,25 (contre +4,0 % avec 0,40).
+
+**Effets dans le moteur** (tests mis à jour) :
+
+| Levier | σ bas / central / haut (% du PIB par point) — avant | après |
+|---|---|---|
+| Cotisations patronales, +1 pt | −0,15 / −0,29 / −0,40 | −0,11 / **−0,18** / −0,29 |
+| CSG, +1 pt | −0,19 / −0,38 / −0,52 | −0,14 / **−0,24** / −0,38 |
+| TVA taux normal, +1 pt | −0,10 / −0,19 / −0,27 | −0,07 / **−0,12** / −0,19 |
+| IR, +1 % du produit | −0,042 / −0,084 / −0,116 | −0,032 / **−0,053** / −0,084 |
+| IS, +1 pt | inchangé (ne dépend pas de e_L) | −0,02 / −0,04 / −0,09 |
+
+- Par point de PIB de coût statique, la baisse des cotisations patronales passe de 1,19 à 0,74 % du PIB ; celle de la TVA de 0,79 à 0,48.
+- **IR** : le seuil de rentabilité reste vers e_L ≈ 0,36 (mode Day 1). Au nouveau centre, une hausse de 1 % du produit de l'IR rapporte +0,53 Md€ au solde primaire en 2056 (contre −0,24 Md€) ; elle ne coûte qu'au haut de la fourchette (0,40). θ_réel de l'IR tombe à 0,26 < θ_IR = 0,35 : l'incohérence relevée en question 4 (part réelle supérieure à la réponse totale) disparaît au cas central du mode Day 1.
+- **θ_non_réel** au cas central : cotisations 0,090 (contre 0,050), CSG 0,012 (contre 0), IR 0,097 (contre 0) ; TVA et IS inchangés.
+- **Laffer** (section 5) : avec e_L = 0,25, T* = 80 % ; une baisse des impôts sur le travail s'autofinance à long terme à 35 % (T = 58,2 %) ou 46 % (T ≈ 65 %, avec la consommation), un peu sous les 54 % de Trabandt et Uhlig (2011, UE-14), dont le modèle suppose une élasticité plus forte.
+- L'effet d'offre σ (E5) se calcule avec e_L dans tous les modes, Day 2b compris : la baisse de σ y vaut aussi. En mode microsimulé Day 2b (policyengine-fr, défaut), θ et θ_réel de l'IR et de la CSG viennent de l'instantané de microsimulation (élasticités par tranche) ; les chiffres d'IR ci-dessus (seuil de rentabilité, θ_réel, θ_non_réel) sont ceux du mode Day 1 (`mc=off`).
+
 ## Sources
 
 - CBO, *Dynamic Scoring at CBO* : élasticité totale 0,19 (substitution 0,24, revenu −0,05).
@@ -102,6 +130,8 @@ Conséquence : l'IR net (92,6 Md€ en 2025) vaut environ 7 % du revenu, pour un
 - Prescott (2004), FRB Minneapolis *Quarterly Review* 28(1) ; Alesina, Glaeser & Sacerdote (2005), *NBER Macroeconomics Annual*.
 - Keane & Rogerson (2012), *JEL* 50(2), 464–476 ; (2015), *Annual Review of Economics* 7, 89–117.
 - Trabandt & Uhlig (2011), *Journal of Monetary Economics* 58(4), 305–327.
+- Elminejad, Havranek, Horvath & Irsova (2023), *Review of Economic Dynamics* 51, 1095–1113 (résumé lu).
+- Bargain, Orsini & Peichl (2014), *Journal of Human Resources* 49(3), 723–838 (via synthèse secondaire).
 - BOFiP, actualité du 12 août 2026 (contribution exceptionnelle) ; Legifiscal (taux global).
 - Tax Foundation, *Capital Allowances in Europe 2025*.
 - Insee, comptes nationaux 2025 (taux de marge des SNF ; compte des sociétés et entrepreneurs non financiers) ; Insee Analyses sur la réforme du taux d'IS.
