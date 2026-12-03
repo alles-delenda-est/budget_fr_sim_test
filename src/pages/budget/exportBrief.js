@@ -253,7 +253,7 @@ export function buildBriefData({
   const alerts = []
   if (warnings?.tier2) alerts.push({ level: 'critique', text: tier2Text(warnings.tier2) })
   if (warnings?.tier1) alerts.push({ level: 'alerte', text: tier1Text(warnings.tier1) })
-  if (warnings?.betaRegime && !warnings?.tier2) alerts.push({ level: 'info', text: betaRegimeText(warnings.betaRegime) })
+  if (warnings?.betaRegime) alerts.push({ level: 'info', text: betaRegimeText(warnings.betaRegime) })
   if (tvaOverlap) {
     alerts.push({
       level: 'info',

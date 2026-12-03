@@ -57,9 +57,9 @@ export const DEMAND_REGIME_OPTIONS = [
 ]
 
 export const MICRO_CALIBRATION_OPTIONS = [
-  { id: 'off', label: 'Standard Day 1 (défaut — θ et m du catalogue)' },
-  { id: 'micro', label: 'Microsimulé policyengine-fr (MPC + ETI/e_L par tranche)' },
-  { id: 'micro_emigration', label: 'Microsimulé + émigration hauts patrimoines (CGI art. 965)' },
+  { id: 'micro_emigration', label: 'Microsimulé + émigration hauts patrimoines (défaut Day 2b, CGI art. 965)' },
+  { id: 'micro', label: 'Microsimulé policyengine-fr sans émigration (MPC + ETI/e_L par tranche)' },
+  { id: 'off', label: 'Standard Day 1 (θ et m agrégés du catalogue)' },
 ]
 
 export const PHASING_OPTIONS = [

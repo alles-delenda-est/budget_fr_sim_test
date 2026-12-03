@@ -695,7 +695,7 @@ export default function HypothesesPage() {
                 <code>offre.ir.part_actifs = {fmt(derivations.irTranches.paramPartActifs.value * 100, 1)} %</code>{' '}
                 (1 017 / 1 475 Md€, DGFiP Stat n° 53 Tab. 1 ; la CSG utilise sa propre part active{' '}
                 <code>offre.csg.part_actifs = {fmt(derivations.irTranches.paramPartActifsCsg.value * 100, 1)} %</code>,
-                110 670 / 157 207 M€ CCSS oct. 2026 ; ratios agrégés du mode Day 1 par défaut, remplacés en mode microsimulé Day 2b opt-in par le noyau statutaire <code>policyengine-fr</code> (section 4ter ci-dessous), voir <code>docs/policyengine-fr-linkage.md</code>).
+                110 670 / 157 207 M€ CCSS oct. 2026 ; ratios agrégés du mode Day 1 (<code>mc=off</code>), remplacés par défaut en mode microsimulé Day 2b par le noyau statutaire <code>policyengine-fr</code> (section 4ter ci-dessous), voir <code>docs/policyengine-fr-linkage.md</code>).
               </p>
               <div className="hyp-table-wrap">
                 <table className="hyp-table">
@@ -734,7 +734,10 @@ export default function HypothesesPage() {
           <code>{MICROSIM_SOURCE.commit?.slice(0, 7)}</code>, {MICROSIM_SNAPSHOT.as_of}, SHA-256{' '}
           <code>{MICROSIM_SOURCE.sha256?.slice(0, 12)}</code>) sur {fmt(MICROSIM_SNAPSHOT.calibration_audit.n_households, 0)} ménages
           synthétiques ({fmt(MICROSIM_SNAPSHOT.calibration_audit.n_slices, 0)} tranches dont queue de Pareto P99→P99,999).
-          Le noyau statutaire n&apos;inclut pas les aides au logement ({MICROSIM_SNAPSHOT.unmodeled_clawback_programs.join(', ').toUpperCase()}).
+          {' '}
+          {MICROSIM_SNAPSHOT.unmodeled_clawback_programs.length > 0
+            ? `Le noyau statutaire n’inclut pas les aides au logement (${MICROSIM_SNAPSHOT.unmodeled_clawback_programs.join(', ').toUpperCase()}).`
+            : 'Le noyau statutaire couvre l’ensemble de la chaîne socio-fiscale modélisée, y compris l’ASPA et les aides au logement (APL).'}
         </p>
 
         <h3>Table 1 — Calibrage macroéconomique et inégalités {MICROSIM_SNAPSHOT.year}</h3>
@@ -830,13 +833,13 @@ export default function HypothesesPage() {
 
       {/* 5. QUESTIONS AUX RELECTEURS */}
       <section id="hyp-questions" className="hyp-section">
-        <h2>5. Questions aux relecteurs : résolutions Day 2b et enjeux macroéconomiques (<code>docs/model-note.md</code> §12)</h2>
+        <h2>5. Questions aux relecteurs : résolutions Day 2b (par défaut) et cadrage macroéconomique (<code>docs/model-note.md</code> §12)</h2>
         <p className="sb-help">
           Deux des quatre fiches ci-dessous (questions 1 et 4, couvrant les points 1, 4, 5 et 6 de{' '}
-          <code>docs/model-note.md</code> §12) sont désormais résolues en mode microsimulé Day 2b opt-in (
-          <code>policyengine-fr</code>, section 4ter) tout en conservant les valeurs Day 1 par défaut ; les questions 2
-          et 3 restent des choix macroéconomiques et obligataires documentés avec les recommandations de la littérature
-          primaire :
+          <code>docs/model-note.md</code> §12) sont désormais résolues et actives par défaut via la microsimulation Day 2b (
+          <code>policyengine-fr</code>, section 4ter) ; les questions 2 et 3 intègrent les révisions recommandées par la
+          littérature primaire (fourchette de <code>fisc.eps_offre</code> à 34–47 %, plafonnement de la prime souveraine à
+          +400 pb et alerte de rupture de régime au-delà de 180 % du PIB) :
         </p>
         <div className="hyp-questions">
           {questions.map((q) => (

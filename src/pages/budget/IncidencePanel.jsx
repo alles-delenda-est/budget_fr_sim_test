@@ -185,7 +185,10 @@ export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) 
                 {stageB.uncoveredLevers?.length > 0 && (
                   <> (mesures hors champ ménages direct — {stageB.uncoveredLevers.join(', ')} — restant en ventilation statutaire A ci-dessus)</>
                 )}
-                . Modèle calibré 2025 (1 180 tranches Pareto), hors amortisseur {stageB.unmodeledClawbacks?.join(', ').toUpperCase() || 'APL'} (non statutaire).
+                . Modèle calibré 2025 (1 180 tranches Pareto),{' '}
+                {stageB.unmodeledClawbacks?.length > 0
+                  ? `hors amortisseur ${stageB.unmodeledClawbacks.join(', ').toUpperCase()} (non statutaire).`
+                  : 'noyau statutaire complet incluant ASPA et APL.'}
               </p>
 
               {stageB.nonAdditivityWarning && (

@@ -26,7 +26,8 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 | `src/engine/lvt-snapshot.js` | Dérive de `src/engine/data/lvt-yields.json` (`yields.json` de LVTShift, commit épinglé 322190e) : `LVT_SCENARIOS`, `LVT_PRELEVEMENTS_SOCIAUX`, `LVT_IMPOTS_NATIONAUX_SUPPRIMES`, `LVT_LIGNES` (source et statut par ligne), `LVT_BASE_FONCIERE`, `LVT_PROVENANCE`. |
 | `src/engine/lvt-yields-schema.js` | `validateLvtYields` / `assertLvtYields` : contrôle de structure de `yields.json` (script d'import et chargement du moteur). |
 | `src/engine/data/lvt-yields.json`, `lvt-yields.source.json` | Copie verbatim de `yields.json` (LVTShift) et sa provenance (commit, date d'import, SHA-256). Ne pas éditer à la main : `npm run sync:lvt -- <commit>` (`scripts/sync-lvt-yields.mjs`). |
-| `src/engine/project.js` | Boucle de projection E1–E12 (`projectScenario`, `HORIZONS` : 10 ans / 2040 / 30 ans, `issuanceRate`, `deepFreeze`, `DECOMPOSITION_LABELS`). |
+| `src/engine/microsim-snapshot.js`, `microsim-schema.js` | Instantané déterministe `policyengine-fr` (`src/engine/data/microsim-snapshot.json` + `.source.json`, SHA-256 vérifié) alimentant les élasticités comportementales par tranche, la MPC effective et l'incidence Stage B D1–D10 / Pareto (`npm run sync:microsim`). |
+| `src/engine/project.js` | Boucle de projection E1–E12 (`projectScenario`, `HORIZONS` : 10 ans / 2040 / 30 ans, `issuanceRate`, `SPREAD_MAX = 0,04`, `DEFAULT_MICRO_CALIBRATION = 'micro_emigration'`, `deepFreeze`, `DECOMPOSITION_LABELS`). |
 
 ### Équations clés (E1–E12)
 - **E1** : PIB nominal de référence `Yb(t) = Yb(t-1) * (1 + g + pi)` (croissance et inflation = médiane des prévisionnistes indépendants, jamais les prévisions du Gouvernement).
@@ -35,9 +36,9 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 - **E4** : Effet de demande en niveau, qui s'estompe (`λ = 0,7`), par catégorie de multiplicateur `dem.m.*`.
 - **E5** : Effets d'offre permanents sur le niveau du PIB (`yS`), isolés ligne par ligne avec cas `bas` / `central` / `haut` ordonnés par résultat PIB.
 - **E6** : PIB réalisé `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.
-- **E7 (D13)** : Passage au solde par deux coefficients distincts : `ε = 0,6` (`fisc.eps`) pour la demande `yD`, `ε_offre = 0,436` (`fisc.eps_offre`, taux de prélèvements obligatoires 2025) pour l'offre `yS`.
+- **E7 (D13)** : Passage au solde par deux coefficients distincts : `ε = 0,6` (`fisc.eps`) pour la demande `yD`, `ε_offre = 0,436` (`fisc.eps_offre`, fourchette révisée `0,34–0,47`, taux de prélèvements obligatoires 2025) pour l'offre `yS`.
 - **E8** : Solde primaire par bloc = référence (`spb0` moins dérive `dA + dB`) + mesures ex post + stabilisateurs.
-- **E9** : Taux à l'émission `i_new = clamp(i* + β * (ratioPrev - ratioRef) * 100, 0, 25 %)`, avec `i*` pondéré BTF / OAT 2–8 ans / OAT 10 ans+ (≈ 4,38 %) et `β = 3 pb/pt` (fourchette 1–5) ancré sur 2026.
+- **E9** : Taux à l'émission `i_new = clamp(i* + min(SPREAD_MAX, β * (ratioPrev - ratioRef) * 100), 0, 25 %)`, avec `i*` pondéré BTF / OAT 2–8 ans / OAT 10 ans+ (≈ 4,38 %), `SPREAD_MAX = +400 pb` (`0,04`), et `β = 3 pb/pt` (fourchette 1–5) ancré sur 2026.
 - **E10** : Inertie du taux moyen du stock `φ = min(1, 1/M + max(0, ΔD)/D)`, `M = 8,45 ans`.
 - **E11** : Intérêts `INT = i_moy * D(t-1)` et dette `D(t) = D(t-1) + INT - primary` (ajustements stock-flux nuls).
 - **E12** : Chômage d'Okun `u(t) = u_ref - κ * 100 * (yD + yS)`.
@@ -76,8 +77,8 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 ## 6. Limites connues (alignées sur `docs/model-note.md` §10–§12)
 
 - **Paramètres à vérifier / collecter** : **0 paramètre `de mémoire` restant** ; **0 paramètre `à valider` restant** ; 1 seul `à collecter` (`cmp.aft.taux_emission.2026`, rapport annuel AFT 2026 attendu en 2027) ; 10 `calculé (estimation)` (`comp.tau0.ir`, `rend.is`, les 6 revenus par tranche de l'IR `offre.ir.tranche.*.parts`, `offre.ir.tranche.0.revenu`, `offre.ir.tranche.45.hors_bareme`, ainsi que les estimations internes `ref.derive.b_autres = 0,05` et `dem.m.prestations = 0,45`) ; `non validé` pour `macro.g/pi` 2026–2027, `dem.lambda`, délais `offre.lag/t0`, effet d'offre de l'IR, `NDC_MODULE`, `LVT_MODULE`. Voir `docs/review-day0-parameters.md`.
-- **Hors périmètre Day 0** : modèle déterministe (pas de distribution probabiliste), inflation exogène (pas de boucle prix-salaires), régime unique de multiplicateurs d'expansion, prolongement linéaire de `β` jusqu'au plafond de 25 % (encadré par les paliers 1 et 2).
-- **Questions ouvertes aux relecteurs (§12)** : (1) rentabilité long terme d'une hausse uniforme d'IR (`e_L = 0,40`, `τ_m = 21 %`), (2) calibrage de `ε_offre = 0,436` (D13), (3) pente dette–taux `β = 3 pb/pt` en zone euro et comportement au-delà de 200 % de dette/PIB, (4) `e_L = 0,40` contre l'ETI uniforme ≈ 0,23 impliquée par `θ_IR = 0,35` (note §12, question 6).
+- **Hors périmètre Day 0** : modèle déterministe (pas de distribution probabiliste), inflation exogène (optionnelle via boucle réduite opt-in), régime unique de multiplicateurs d'expansion par défaut (régimes récession/ELB/endogène opt-in), prime souveraine β plafonnée à `+400 pb` (`SPREAD_MAX`) avec alerte de rupture de régime au-delà de `180 %` du PIB et plafond de taux de `25 %` (paliers 1 et 2).
+- **Questions aux relecteurs (§12)** : Q1, Q4, Q5 et Q6 sont résolues et actives par défaut en mode microsimulé Day 2b (`policyengine-fr`, noyau statutaire incluant ASPA et APL) ; Q2 (`fisc.eps_offre` centre `0,436`, fourchette révisée `0,34–0,47`) et Q3 (`β = 3 pb/pt`, prime plafonnée à `+400 pb` et rupture de régime > `180 %` PIB) intègrent les recommandations de la littérature primaire.
 
 ---
 

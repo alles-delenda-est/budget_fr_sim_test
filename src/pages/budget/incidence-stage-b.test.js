@@ -21,7 +21,7 @@ describe('Stage B microsimulation ménages (policyengine-fr)', () => {
     expect(sb.paretoTail).toHaveLength(4)
     expect(sb.inequalityDelta).not.toBeNull()
     expect(sb.casTypes).toHaveLength(8)
-    expect(sb.unmodeledClawbacks).toContain('apl')
+    expect(sb.unmodeledClawbacks).toEqual([])
   })
 
   it('signale la non-additivité et omet Δ Gini sur une combinaison multi-leviers hors preset', () => {

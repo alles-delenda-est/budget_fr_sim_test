@@ -57,21 +57,40 @@ function buildSortedKnots(leverId, snapshot = MICROSIM_SNAPSHOT) {
   const sorted = [...entry.knots].sort((a, b) => a.param - b.param)
   if (sorted.some((k) => Math.abs(k.param) < 1e-9)) return sorted
 
-  // Trouve l'ancre m_effective la plus proche de 0 pour éviter un saut artificiel près de x = 0.
+  // Interpole les ratios sans dimension (m_effective, θ) à x = 0 entre les nœuds encadrants pour éviter tout saut ou pente artificielle près de 0.
   let nearest = sorted[0]
+  let lastNeg = null
+  let firstPos = null
   for (const k of sorted) {
     if (Math.abs(k.param) < Math.abs(nearest.param)) nearest = k
+    if (k.param < 0) lastNeg = k
+    else if (k.param > 0 && !firstPos) firstPos = k
+  }
+  const ratioAtZero = (field) => (
+    lastNeg && firstPos
+      ? bandLerp(lastNeg[field], firstPos[field], -lastNeg.param / (firstPos.param - lastNeg.param))
+      : { ...nearest[field] }
+  )
+  const thReal0 = ratioAtZero('theta_real_micro')
+  const thEti0 = ratioAtZero('theta_eti_micro')
+  const thEmig0 = ratioAtZero('theta_emigration')
+  const thTotal0 = ratioAtZero('theta_total_with_emigration')
+  for (const b of BANDS) {
+    thReal0[b] = clamp(thReal0[b], 0, 0.92)
+    thEti0[b] = clamp(Math.max(thReal0[b], thEti0[b]), 0, 0.95)
+    thEmig0[b] = clamp(thEmig0[b], 0, 0.95)
+    thTotal0[b] = clamp(Math.max(thEti0[b], thTotal0[b]), 0, 0.95)
   }
   const zeroBand = { low: 0, central: 0, high: 0 }
   const zeroKnot = {
     param: 0,
     lever_family: entry.lever_family,
     r_stat_meur: 0,
-    m_effective: { ...nearest.m_effective },
-    theta_real_micro: { ...zeroBand },
-    theta_eti_micro: { ...zeroBand },
-    theta_emigration: { ...zeroBand },
-    theta_total_with_emigration: { ...zeroBand },
+    m_effective: ratioAtZero('m_effective'),
+    theta_real_micro: thReal0,
+    theta_eti_micro: thEti0,
+    theta_emigration: thEmig0,
+    theta_total_with_emigration: thTotal0,
     r_beh_meur: { ...zeroBand },
     emigration_exits_foyers: { ...zeroBand },
     deciles: zeroDistRows(nearest.deciles),

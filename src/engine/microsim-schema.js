@@ -76,8 +76,8 @@ export function validateMicrosimSnapshot(data) {
   if (data.schema_version !== '1.0.0') errors.push(`schema_version attendue « 1.0.0 », reçue « ${data.schema_version} »`)
   if (!Number.isInteger(data.year) || data.year !== 2025) errors.push(`year attendue 2025, reçue ${data.year}`)
   if (typeof data.as_of !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.as_of)) errors.push('as_of invalide')
-  if (!Array.isArray(data.unmodeled_clawback_programs) || !data.unmodeled_clawback_programs.includes('apl')) {
-    errors.push('unmodeled_clawback_programs doit inclure "apl"')
+  if (!Array.isArray(data.unmodeled_clawback_programs) || data.unmodeled_clawback_programs.some((x) => typeof x !== 'string')) {
+    errors.push('unmodeled_clawback_programs doit être un tableau de chaînes')
   }
 
   if (!isObj(data.calibration_audit) || data.calibration_audit.all_passed !== true) {

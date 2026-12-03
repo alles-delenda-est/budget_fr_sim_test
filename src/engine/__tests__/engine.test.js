@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { PARAMS, PARAM_BY_ID, STATUSES, resolveParams } from '../params.js'
 import { LEVERS, LEVER_BY_ID, STRUCTURAL_LEVERS, QUALITATIVE_NOTES, staticYield, thetaElasticity, thetaAtRate, leverTheta, effectiveRampFor, BLOCKS } from '../levers.js'
-import { projectScenario, HORIZONS, issuanceRate, deepFreeze, effectiveMultiplier, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS, DECOMPOSITION_LABELS } from '../project.js'
+import { projectScenario, HORIZONS, issuanceRate, deepFreeze, effectiveMultiplier, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS, DECOMPOSITION_LABELS, SPREAD_MAX } from '../project.js'
 import { TEST_MODULE, validateModuleDefinition, runModule } from '../modules.js'
 import { NDC_MODULE } from '../ndc-module.js'
 import { LVT_MODULE } from '../lvt-module.js'
@@ -198,6 +198,16 @@ describe('E9 : pente de la dette et taux à l\'émission pondéré', () => {
   it('la part des BTF et les rendements sont modifiables par surcharge', () => {
     const a = issuanceRate(resolveParams({ 'dette.y_btf': 0.5 }))
     expect(a).toBeLessThan(issuanceRate(P))
+  })
+  it('prime souveraine β plafonnée à SPREAD_MAX (+400 pb) à très forte dette (rupture de régime), mais linéaire en zone 100–160 %', () => {
+    expect(SPREAD_MAX).toBe(0.04)
+    const r = projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': 5 } })
+    const capped = r.total.filter((row) => row.spreadCapped)
+    expect(capped.length).toBeGreaterThan(0)
+    for (const row of r.total) {
+      expect(row.riskPremium).toBeLessThanOrEqual(SPREAD_MAX + 1e-12)
+      if (row.spreadCapped) expect(row.riskPremium).toBeCloseTo(SPREAD_MAX, 12)
+    }
   })
 })
 
@@ -1124,10 +1134,10 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
     expect(r.blocks.locales[1].leversExAnte).toBe(0)
     expect(r.blocks.securiteSociale[1].leversExAnte).toBeGreaterThan(0)
   })
-  it('θ_non_réel de l\'IR reste dans [0, θ] chaque année, pour toute taille de levier et tout cas d\'offre', () => {
+  it('θ_non_réel de l\'IR reste dans [0, θ] chaque année en mode Day 1, pour toute taille de levier et tout cas d\'offre', () => {
     for (const ysCase of ['bas', 'central', 'haut']) {
       for (const x of [-30, -10, -1, 1, 10, 30]) {
-        const r = projectScenario({ levers: { ir: x }, horizon: 'trenteAns', ysCase })
+        const r = projectScenario({ levers: { ir: x }, horizon: 'trenteAns', ysCase, microCalibration: 'off' })
         const th = leverTheta(LEVER_BY_ID.ir, x, P)
         for (const row of r.total) {
           const v = row.byInstrument.ir

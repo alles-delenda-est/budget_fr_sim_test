@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { PARAMS, PARAM_BY_ID, resolveParams } from '../../engine/params.js'
-import { projectScenario, RATE_MAX } from '../../engine/project.js'
+import { projectScenario, RATE_MAX, SPREAD_MAX } from '../../engine/project.js'
 import { sigmaFiscalCase } from '../../engine/supply.js'
 import { LEVERS } from '../../engine/levers.js'
 import { MICROSIM_SNAPSHOT } from '../../engine/microsim-snapshot.js'
@@ -62,6 +62,7 @@ describe('Hypothèses : comptes 2025, COFOG et équations', () => {
     expect(qs[3].resume).toContain('≈ 0,23') // ETI uniforme équivalente à θ_IR (0,35 / 1,496)
     expect(qs[3].resume).toContain('θ_réel ≈ 0,41') // pondéré par offre.ir.part_actifs = 68,9 % (DGFiP Stat n° 53)
     expect(qs[3].resume).toContain('à plein effet d\'offre')
+    expect(eqs.find((e) => e.id === 'E9').formule).toContain(`+${fmt(SPREAD_MAX * 10000, 0)} pb`)
     expect(eqs.find((e) => e.id === 'E9').formule).toContain(`${fmt(RATE_MAX * 100, 0)} %)`)
     expect(eqs.find((e) => e.id === 'E1').detail).toContain(macroGrowthSourceLabel())
   })
@@ -100,20 +101,21 @@ describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le
     expect(q1.resume).toContain(`θ_ETI = ${fmt(irMs.theta_eti_micro.central, 2)}`)
     expect(q1.resume).toContain(`θ_total = ${fmt(irMs.theta_total_with_emigration.central, 2)}`)
     expect(q1.statut).toContain('Day 2b')
+    expect(q1.statut).toContain('actif par défaut')
     expect(q1.statut).toContain('policyengine-fr')
   })
 
-  it('question 2 : ε_offre (central et haut), ε lus dans PARAMS et recommandations de littérature', () => {
+  it('question 2 : ε_offre (central, bas et haut), ε lus dans PARAMS et recommandations de littérature', () => {
     const e = q('fisc.eps_offre')
     expect(q2.titre).toContain(`ε_offre = ${pctTxt(e.value)}`)
-    expect(q2.resume).toContain(`haut ${pctTxt(e.high)}`)
+    expect(q2.resume).toContain(`fourchette ${pctTxt(e.low)}–${pctTxt(e.high)}`)
     expect(q2.resume).toContain(`ε = ${fmt(q('fisc.eps').value, 1)}`)
     expect(q2.resume).toContain('Mourre')
-    expect(q2.resume).toContain('~47 %')
-    expect(q2.resume).toContain('~33–35 %')
+    expect(q2.resume).toContain('Girouard')
+    expect(q2.statut).toContain('Fourchette révisée')
   })
 
-  it('question 3 : β, dette à 30 ans recalculée par le moteur et plafonnement au-delà de 160–200 %', () => {
+  it('question 3 : β, dette à 30 ans recalculée par le moteur, plafonnement SPREAD_MAX et alerte > 180 %', () => {
     const b = q('dette.beta')
     expect(q3.titre).toContain(`β = ${fmt(b.value, 0)} pb/pt (fourchette ${fmt(b.low, 0)}–${fmt(b.high, 0)})`)
     for (const beta of [b.low, b.value, b.high, 0]) {
@@ -121,9 +123,9 @@ describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le
       const d = r.total[r.total.length - 1].debtRatio * 100
       expect(q3.resume).toContain(`${fmt(d, 0)} % à β = ${fmt(beta, 0)}`)
     }
-    expect(q3.resume).toContain('100–150 %')
-    expect(q3.resume).toContain('160–200 %')
-    expect(q3.resume).toContain('plafonner')
+    expect(q3.resume).toContain(`+${fmt(SPREAD_MAX * 10000, 0)} pb`)
+    expect(q3.resume).toContain('180 %')
+    expect(q3.statut).toContain('Prime plafonnée')
     expect(q3.statut).toContain(b.status)
   })
 
@@ -135,6 +137,7 @@ describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le
       `CSG (+${fmt(csgMs.reference_param, 0)} pt) : ${fmt(csgMs.theta_real_micro.central, 3)} ≤ ${fmt(csgMs.theta_eti_micro.central, 3)} ≤ ${fmt(csgMs.theta_total_with_emigration.central, 3)}`,
     )
     expect(q4.statut).toContain('Day 2b')
+    expect(q4.statut).toContain('actif par défaut')
     expect(q4.statut).toContain('policyengine-fr')
   })
 
