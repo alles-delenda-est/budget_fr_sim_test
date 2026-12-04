@@ -30,9 +30,9 @@ export const STRESS_TESTS = Object.freeze([
     id: 'croissance_basse',
     shortLabel: 'Croiss. 0,80 %',
     titre: 'Croissance potentielle basse (0,80 %/an)',
-    badge: 'g_pot 0,80 % · dérive D7 & COR hautes',
-    description: 'Croissance potentielle abaissée à 0,80 %/an (sous le plancher FMI oct. 2026) avec répercussion cohérente sur l\'inertie des dépenses primaires (borne haute D7 à 0,09 pt/an) et la variante basse productivité COR retraites.',
-    paramIds: Object.freeze(['macro.g.potentielle', 'ref.derive.b_autres', 'ref.derive.a_retraites']),
+    badge: 'g_pot 0,80 % · dérive D7 haute',
+    description: 'Croissance potentielle abaissée à 0,80 %/an (sous le plancher FMI oct. 2026) avec répercussion cohérente sur l\'inertie des dépenses primaires (borne haute D7 à 0,09 pt/an). La variante basse productivité du COR (0,4 %) est déjà la trajectoire de retraites par défaut depuis le 4 déc. 2026 ; le COR ne publie pas de variante plus pessimiste.',
+    paramIds: Object.freeze(['macro.g.potentielle', 'ref.derive.b_autres']),
   }),
   Object.freeze({
     id: 'recession_2027',
@@ -91,7 +91,6 @@ export function resolveStressConfig(stressId, nYears = 10, P = resolveParams()) 
       overrides: {
         'macro.g.potentielle': 0.80,
         'ref.derive.b_autres': PARAM_BY_ID['ref.derive.b_autres'].high,
-        'ref.derive.a_retraites': PARAM_BY_ID['ref.derive.a_retraites'].high,
       },
       demandRegime: null,
       yDExog: null,

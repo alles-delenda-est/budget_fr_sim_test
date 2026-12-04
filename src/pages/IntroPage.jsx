@@ -215,8 +215,8 @@ export default function IntroPage({ navigateTo }) {
           >
             <h3>Simulateur Retraites</h3>
             <p>
-              Exploration des trajectoires du <strong>COR (juin 2026)</strong> selon la productivité (centrale, haute 1,0 %,
-              basse 0,4 %) et la dérive santé / dépendance (Commission européenne 2024). Leviers retenus pour la version
+              Exploration des trajectoires du <strong>COR (juin 2026)</strong> selon la productivité (basse 0,4 % par défaut, référence 0,7 %, haute 1,0 %)
+              et la dérive santé / dépendance (Commission européenne 2024). Leviers retenus pour la version
               0.9 : <strong>âge légal de départ</strong> ({LEGAL_AGE_BASE + AGE_LEVER.min} à{' '}
               {LEGAL_AGE_BASE + AGE_LEVER.max} ans dès janvier {START_YEAR + AGE_LEVER.defaultRamp.start} avec effet d'offre emploi seniors ; statut
               « {statusOf('rend.age_legal.hausse', 'rend.age_legal.baisse', 'offre.sigma.age_legal')} ») et <strong>indexation des pensions</strong> (statut

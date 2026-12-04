@@ -781,7 +781,7 @@ export default function SimulateurRetraitesPage() {
               <div className="ret-demo-card">
                 <h3>Trajectoire COR (juin 2026)</h3>
                 <p>
-                  Dépenses de retraites à droit en vigueur (scénario central) :{' '}
+                  Dépenses de retraites à droit en vigueur (variante productivité 0,4 %, par défaut) :{' '}
                   {Object.entries(COR_PARAM.value).map(([y, v], i, arr) => (
                     <span key={y}><strong>{fmt(v, 1)} %</strong>{i === 0 ? ' du PIB' : ''} en {y}{i < arr.length - 1 ? ', ' : ''}</span>
                   ))}{' '}
