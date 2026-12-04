@@ -337,5 +337,5 @@ Eurostat `gov_10a_exp` (France S13, 2024, lu directement) : `GF1002` Vieillesse 
   - Comparateur CE automne 2026 (`ip348_en.pdf`) : solde `−5,5 %` (2026) / `−5,4 %` (2027) ; dette `119,2 %` (2026) / `122,1 %` (2027).
 - **Taux souverains & adjudications AFT 2026 :**
   - `dette.y_long` : **`4,89 %`** (Eurostat `irt_lt_mcby_m` oct. 2026, décision D-P1) ; recoupement primaire AFT `2026-11_hist_mlt.xlsx` : `adju_LT` oct. 2026 = `5,043 %` (`15,61 Md€`).
-  - `cmp.aft.taux_emission.2026` : **`3,50 %`** (calcul direct sur AFT `2026-11_hist_mlt.xlsx`, 111 adjudications MLT janv.–oct. 2026, `308,83 Md€` émis : `adju_MT 3,219 %`, `adju_LT 3,989 %`, `adju_I 1,731 %` réel).
+  - `cmp.aft.taux_emission.2026` : **`3,61 %`** (calcul direct sur AFT `2026-11_hist_mlt.xlsx`, adjudications MLT janv.–oct. 2026, OAT nominales à taux fixe seules, `291,60 Md€` émis : `adju_MT 3,219 %`, `adju_LT 3,989 %` ; les indexées `adju_I` à `1,731 %` réel sont exclues — corrigé le 4 déc. 2026, l'ancien `3,50 %` les incluait). Repère 2025 sur le même périmètre : `cmp.aft.taux_emission.2025` = **`3,14 %`** (le `2,73 %` de l'AFT inclut les BTF).
 - **Dérive santé (`ref.derive.a_sante`, décision D-P2) :** rebasée `2025 → 2070` sur EC *2024 Ageing Report* (`ip279_en.pdf` primaire) : `+0,66 pt / 45 ans = 0,0147 pt/an` (santé seule), `+1,37 pt / 45 ans = 0,0304 pt/an` (santé + dépendance).
