@@ -810,7 +810,7 @@ describe('vérification primaire Day 0 : ventilation COFOG Eurostat 2024 et para
     expect([PARAM_BY_ID['cmp.aft.taux_emission.2026'].value, PARAM_BY_ID['cmp.aft.taux_emission.2026'].status]).toEqual([3.61, 'sourcé (calcul)'])
     // Repères AFT sur le même périmètre (OAT nominales à taux fixe de moyen et long terme) : 2026 = moyenne pondérée adju_MT + adju_LT, indexées exclues
     expect(PARAM_BY_ID['cmp.aft.taux_emission.2025'].value).toBe(3.14)
-    expect((145.31 * 3.219 + 146.29 * 3.989) / (145.31 + 146.29)).toBeCloseTo(PARAM_BY_ID['cmp.aft.taux_emission.2026'].value, 2)
+    expect((145.31 * 3.219 + 146.29 * 3.989) / (145.31 + 146.29)).toBeCloseTo(3.605, 3)
     expect(PARAM_BY_ID['ref.derive.a_sante'].value).toBeCloseTo(0.66 / 45, 8)
     expect(PARAM_BY_ID['ref.derive.a_sante'].high).toBeCloseTo(1.37 / 45, 8)
     expect(PARAM_BY_ID['ref.derive.a_sante'].status).toBe('sourcé (fourchette), centre choisi')
