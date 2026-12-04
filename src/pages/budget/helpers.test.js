@@ -425,7 +425,9 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
       horizon: 'trenteAns',
     })
     const evTrans = evaluateFiscalTargets(rTrans, P0)
-    expect(evTrans.debtStabilization).toMatchObject({ status: 'transient', firstYear: 2028, lastYear: 2030 })
+    // lastYear 2030 → 2033 : en mode microsimulé (défaut), l'effet d'offre utilise e_L = 0,15 (policyengine-fr) au lieu de 0,25,
+    // donc les hausses de TVA et de CSG du scénario coûtent moins de PIB (audit inter-dépôts §3.2).
+    expect(evTrans.debtStabilization).toMatchObject({ status: 'transient', firstYear: 2028, lastYear: 2033 })
     // 3. Consolidation forte : hausse transitoire du ratio en 2027 (contraction PIB) puis baisse continue dès 2028 et solde ≥ −3 %
     const rSust = projectScenario({
       levers: { dep_enseignement: -30, dep_defense: -30, dep_ordre_securite: -30, dep_affaires_eco: -30, ondam: -10 },

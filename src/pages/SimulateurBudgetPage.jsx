@@ -471,7 +471,7 @@ export default function SimulateurBudgetPage() {
               <label htmlFor="sb-infl">Inflation endogène et répercussion TVA (courbe de Phillips, indexation pensions t−1, OATi)</label>
             </div>
           </div>
-          <p className="sb-help">Le calibrage microsimulé Day 2b (<code>policyengine-fr</code> avec émigration fiscale, ASPA et APL inclus) est actif par défaut pour éviter le double compte de m et θ par tranche (repli Day 1 accessible via « Désactivé (Day 1) »). Le régime de récession ou ELB (Gechert &amp; Rannenberg 2018 ; BdF WP 883) et l&apos;inflation endogène (répercussion TVA ~80 %, courbe de Phillips bornée à ±3 pts, OATi et décalage d&apos;un an CSS L. 161-25) restent désactivés par défaut.</p>
+          <p className="sb-help">Le calibrage microsimulé Day 2b (<code>policyengine-fr</code> avec émigration fiscale, ASPA et APL inclus) est actif par défaut pour éviter le double compte de m et θ par tranche (repli Day 1 accessible via « Désactivé (Day 1) »). Il sert de référence pour les réactions comportementales : élasticité réelle du travail 0,15 au lieu de 0,25, θ de la CSG ≈ 0,23 au lieu de 0,03 (coin marginal complet des ménages plutôt que le seul taux de CSG) et θ de l&apos;IR ≈ 0,62 au lieu de 0,35 (cotisations, décote, quotient familial, retraits de prestations et élasticité plus forte du top 1 %). Le mode Day 1 reste disponible comme variante simplifiée. Le régime de récession ou ELB (Gechert &amp; Rannenberg 2018 ; BdF WP 883) et l&apos;inflation endogène (répercussion TVA ~80 %, courbe de Phillips bornée à ±3 pts, OATi et décalage d&apos;un an CSS L. 161-25) restent désactivés par défaut.</p>
         </details>
       </section>
 

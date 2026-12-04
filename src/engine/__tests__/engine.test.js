@@ -502,11 +502,12 @@ describe('paramètres d\'offre décidés le 17 novembre (offre.sigma.*, offre.la
     // hausse de la dépense : PIB plus haut ; baisse : PIB plus bas (symétrique)
     expect(yS(h)[30]).toBeGreaterThan(0)
     // pour une baisse, le cas « bas » (PIB le plus bas) est celui qui porte la perte
+  // Ces tests vérifient la formule σ du mode Day 1 (offre.e_L = 0,25) ; le mode microsimulé utilise offre.e_L.micro (voir behavioural-alignment.test.js).
     expect(yS(run('bas', { dep_enseignement: -10 }))[30]).toBeCloseTo(-(sig * 10 / 100) * (21 / 27), 10)
     expect(yS(run('haut', { dep_enseignement: -10 }))[30]).toBe(0)
   })
   it('TVA : σ calculé (−0,12 par point au centre), symétrique ; « tous taux » à l\'échelle de son rendement ; plus de cas nul', () => {
-    const run = (levers, ysCase) => projectScenario({ levers, ysCase })
+    const run = (levers, ysCase) => projectScenario({ levers, ysCase, microCalibration: 'off' })
     const sg = sigmaFiscal('tva_normal', P)
     expect([sg.low, sg.value, sg.high].map((v) => Number(v.toFixed(3)))).toEqual([-0.073, -0.121, -0.194])
     // 1 point relevé, L = 5 : plein effet à τ = 5 (t = 6) ; τ = 2 : 40 %
@@ -669,13 +670,13 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(sigmaFiscalCase('cotis_patronales', resolveParams({ 'offre.e_L': 5 }))).toBeLessThan(-0.15)
   })
   it('le moteur applique le σ calculé : hausse = baisse du PIB, baisse = gain symétrique, L = 5 (IS : L = 7, t0 = 1)', () => {
-    const up = projectScenario({ levers: { cotis_patronales: 1 } })
-    const down = projectScenario({ levers: { cotis_patronales: -1 } })
+    const up = projectScenario({ microCalibration: 'off', levers: { cotis_patronales: 1 } })
+    const down = projectScenario({ microCalibration: 'off', levers: { cotis_patronales: -1 } })
     expect(yS(up)[6]).toBeCloseTo(sigmaFiscal('cotis_patronales', P).value / 100, 10)
     expect(yS(up)[6]).toBeLessThan(0)
     expect(yS(down)[6]).toBeCloseTo(-yS(up)[6], 12)
     expect(yS(up)[1]).toBe(0)
-    const is = projectScenario({ levers: { is: 1 } })
+    const is = projectScenario({ microCalibration: 'off', levers: { is: 1 } })
     expect(yS(is)[2]).toBe(0) // τ = 1 = t0
     expect(yS(is)[8]).toBeCloseTo(sigmaFiscal('is', P).value / 100, 10) // τ = 7 = L
   })
@@ -717,7 +718,7 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(supplyForCase('dep_defense', -10, P)).toBeNull()
   })
   it('pas de double compte : perte de recette propre à long terme = θ × statique (θ_non_réel + perte due au PIB), pas θ + θ_réel', () => {
-    const r = projectScenario({ levers: { cotis_patronales: 1 }, horizon: 'trenteAns' })
+    const r = projectScenario({ microCalibration: 'off', levers: { cotis_patronales: 1 }, horizon: 'trenteAns' })
     const t = 30
     const row = r.total[t]
     const a = row.byInstrument.cotis_patronales.exAnte
@@ -731,15 +732,15 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(perteGdp / a).toBeCloseTo(reel, 6)
   })
   it('IR +1 % du produit, cas central, trente ans : effet d\'offre négatif ; recette nette à long terme finie ; avec e_L = 0,20 le gain net de la seule recette propre reste positif', () => {
-    const ref = projectScenario({ horizon: 'trenteAns' })
-    const r = projectScenario({ levers: { ir: 1 }, horizon: 'trenteAns' })
+    const ref = projectScenario({ microCalibration: 'off', horizon: 'trenteAns' })
+    const r = projectScenario({ microCalibration: 'off', levers: { ir: 1 }, horizon: 'trenteAns' })
     const t = 30
     const row = r.total[t]
     const dPrimary = row.primaryBalance - ref.total[t].primaryBalance // recette nette de long terme, Md€ par an, année 2056
     expect(Number.isFinite(dPrimary)).toBe(true)
     expect(row.yS).toBeLessThan(0)
     // e_L = 0,20 : θ + perte du PIB sur la seule recette propre de l'IR (92,6 Md€) laissent un gain positif
-    const r2 = projectScenario({ levers: { ir: 1 }, horizon: 'trenteAns', overrides: { 'offre.e_L': 0.2 } })
+    const r2 = projectScenario({ microCalibration: 'off', levers: { ir: 1 }, horizon: 'trenteAns', overrides: { 'offre.e_L': 0.2 } })
     const row2 = r2.total[t]
     const ownLoss = -row2.yS * (P['base.ir.2025'] / Y0) * row2.gdpBase
     const netOwn = row2.byInstrument.ir.exPost - ownLoss

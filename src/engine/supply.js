@@ -81,7 +81,12 @@ export const SUPPLY_BY_LEVER = Object.fromEntries(SUPPLY_EFFECTS.map((e) => [e.l
 // ---------- σ des leviers fiscaux, calculé ----------
 const CASES = ['low', 'value', 'high']
 /** Valeur d'un paramètre dans un cas : `value` suit les remplacements éventuels, low et high le catalogue (à défaut, la valeur courante). */
-const pc = (P, id, c) => (c === 'value' ? P[id] : (PARAM_BY_ID[id][c] ?? P[id]))
+// Bornes de cas : `P['<id>#low']` / `P['<id>#high']` les surchargent quand elles existent (mode microsimulé, voir project.js).
+const pc = (P, id, c) => {
+  if (c === 'value') return P[id]
+  const override = P[`${id}#${c}`]
+  return Number.isFinite(override) ? override : (PARAM_BY_ID[id][c] ?? P[id])
+}
 
 // Δ ln(1 − T) par unité du levier (fraction), pour les impôts sur le travail ; coin fiscal du salarié moyen : part_nette (dénominateur).
 const DLN = {
