@@ -183,7 +183,7 @@ Pour éviter tout double compte avec la dérive démographique `dA` (retraites C
 ## 8. Bilan Day 0 — Décisions ouvertes pour Patrick (avant le 10 décembre / `main`)
 
 1. **`0` paramètre `de mémoire` restant** dans `src/engine/params.js` (sur 17 initiaux).
-2. **`1` seul paramètre `à collecter` restant :** `cmp.aft.taux_emission.2026` (`3,5 %`, affichage seul, en attente du rapport annuel AFT 2026).
+2. **`1` seul paramètre `à collecter` restant :** `cmp.aft.taux_emission.2026` (`3,5 %`, affichage seul, en attente du rapport annuel AFT 2026). *Mise à jour du 4 déc. 2026 : `3,61 %` (OAT nominales à taux fixe seules, indexées exclues) et repère 2025 `3,14 %` au même périmètre ; voir `docs/baseline-data.md`.*
 3. **3 calibrations approuvées le 24 nov. 2026 :** `comp.offset.prestations = 0,20`, `comp.theta.csg = 0,03`, `rend.cotis = 7,4 Md€/pt` (avec rééquilibrage du préréglage `tva_sociale`).
 4. **`0` décision `à valider` restante (25 nov. 2026) :**
    - `ref.derive.b_autres = +0,05` (`[0 ; 0,11]`, **`calculé (estimation)`**, §4) : médiane des 5 fenêtres Eurostat D7 face à `g_pot = 1,0 %` (identique à la fenêtre 2007–2024).
