@@ -5,7 +5,7 @@
 import { resolveParams, interpolateSeries, PARAM_BY_ID } from './params.js'
 import { BLOCKS, LEVER_BY_ID, leversToInstruments } from './levers.js'
 import { runModule } from './modules.js'
-import { coreSupplyLines } from './supply.js'
+import { coreSupplyLines, CASE_BOUNDS } from './supply.js'
 
 export const START_YEAR = 2026
 /** Trois horizons prédéfinis (D10). */
@@ -123,9 +123,9 @@ export function projectScenario(options = {}) {
   // Modes microsimulés : l'effet d'offre E5 utilise l'élasticité réelle de policyengine-fr (offre.e_L.micro), la même que celle
   // dont la part réelle θ_réel est retirée de θ — sinon E5 ajoute plus d'effet réel qu'il n'en est retiré. Une surcharge
   // explicite de offre.e_L reste prioritaire (audit inter-dépôts du 4 déc. 2026, §3.2).
-  if (microCalibration !== 'off' && !Object.hasOwn(options.overrides ?? {}, 'offre.e_L')) {
+  if (microCalibration !== 'off' && options.overrides?.['offre.e_L'] === undefined) {
     const micro = PARAM_BY_ID['offre.e_L.micro']
-    P = { ...P, 'offre.e_L': P['offre.e_L.micro'], 'offre.e_L#low': micro.low, 'offre.e_L#high': micro.high }
+    P = { ...P, 'offre.e_L': P['offre.e_L.micro'], [CASE_BOUNDS]: { 'offre.e_L': { low: micro.low, high: micro.high } } }
   }
 
   // ---- Instruments : leviers natifs + modules ----

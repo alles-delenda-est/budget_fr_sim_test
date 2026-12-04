@@ -502,10 +502,10 @@ describe('paramètres d\'offre décidés le 17 novembre (offre.sigma.*, offre.la
     // hausse de la dépense : PIB plus haut ; baisse : PIB plus bas (symétrique)
     expect(yS(h)[30]).toBeGreaterThan(0)
     // pour une baisse, le cas « bas » (PIB le plus bas) est celui qui porte la perte
-  // Ces tests vérifient la formule σ du mode Day 1 (offre.e_L = 0,25) ; le mode microsimulé utilise offre.e_L.micro (voir behavioural-alignment.test.js).
     expect(yS(run('bas', { dep_enseignement: -10 }))[30]).toBeCloseTo(-(sig * 10 / 100) * (21 / 27), 10)
     expect(yS(run('haut', { dep_enseignement: -10 }))[30]).toBe(0)
   })
+  // Ces tests vérifient la formule σ du mode Day 1 (offre.e_L = 0,25) ; le mode microsimulé utilise offre.e_L.micro (voir behavioural-alignment.test.js).
   it('TVA : σ calculé (−0,12 par point au centre), symétrique ; « tous taux » à l\'échelle de son rendement ; plus de cas nul', () => {
     const run = (levers, ysCase) => projectScenario({ levers, ysCase, microCalibration: 'off' })
     const sg = sigmaFiscal('tva_normal', P)

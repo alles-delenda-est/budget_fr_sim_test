@@ -81,10 +81,14 @@ export const SUPPLY_BY_LEVER = Object.fromEntries(SUPPLY_EFFECTS.map((e) => [e.l
 // ---------- σ des leviers fiscaux, calculé ----------
 const CASES = ['low', 'value', 'high']
 /** Valeur d'un paramètre dans un cas : `value` suit les remplacements éventuels, low et high le catalogue (à défaut, la valeur courante). */
-// Bornes de cas : `P['<id>#low']` / `P['<id>#high']` les surchargent quand elles existent (mode microsimulé, voir project.js).
+/**
+ * Clé symbole des bornes de cas surchargées : `P[CASE_BOUNDS] = { 'offre.e_L': { low, high } }` (mode microsimulé, voir
+ * project.js). Un Symbol ne peut pas être forgé par une surcharge, une URL ou du JSON, et reste invisible à Object.keys(P).
+ */
+export const CASE_BOUNDS = Symbol('caseBounds')
 const pc = (P, id, c) => {
   if (c === 'value') return P[id]
-  const override = P[`${id}#${c}`]
+  const override = P[CASE_BOUNDS]?.[id]?.[c]
   return Number.isFinite(override) ? override : (PARAM_BY_ID[id][c] ?? P[id])
 }
 
