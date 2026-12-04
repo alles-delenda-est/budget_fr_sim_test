@@ -284,7 +284,7 @@ export default function HypothesesPage() {
         <h2>3. Catalogue des leviers et effets d'offre (σ)</h2>
         <p className="sb-help">
           Les effets d'offre <code>σ</code> des impôts (cotisations, CSG, TVA, IR, IS) sont <strong>calculés</strong> dans{' '}
-          <code>supply.js</code> à partir de <code>offre.e_L</code> ({fmt(P['offre.e_L'], 2)}) et du coût d'usage du capital
+          <code>supply.js</code> à partir de <code>offre.e_L.micro</code> ({fmt(P['offre.e_L.micro'], 2)}, policyengine-fr, mode microsimulé par défaut) ou de <code>offre.e_L</code> ({fmt(P['offre.e_L'], 2)}, mode Day 1) et du coût d'usage du capital
           (IS). Ceux de l'âge légal, de l'assurance chômage et de l'enseignement sont <strong>décidés</strong> d'après la
           revue de preuves.
         </p>

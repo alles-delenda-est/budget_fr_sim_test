@@ -108,7 +108,7 @@ export default function IntroPage({ navigateTo }) {
               Les effets de demande jouent en niveau et s'estompent (persistance <code>λ = {fmt(P['dem.lambda'], 1)}</code>).
               La réaction comportementale <code>θ</code> est symétrique en paramètres, évaluée au taux après réforme, et
               réduite à sa seule part non réelle quand un effet d'offre <code>σ ≠ 0</code> existe. Les effets d'offre
-              explicites (impôts sur le travail via <code>e_L = {fmt(P['offre.e_L'], 2)}</code>, IS via le coût d'usage du
+              explicites (impôts sur le travail via <code>e_L = {fmt(P['offre.e_L.micro'], 2)}</code> en mode microsimulé par défaut, {fmt(P['offre.e_L'], 2)} en mode Day 1, IS via le coût d'usage du
               capital, âge légal, assurance chômage, enseignement) passent au solde par le taux de prélèvements obligatoires{' '}
               <code>ε_offre = {fmt(P['fisc.eps_offre'] * 100, 1)} %</code>, distinct des stabilisateurs de demande{' '}
               <code>ε = {fmt(P['fisc.eps'], 1)}</code>.
