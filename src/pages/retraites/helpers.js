@@ -1,7 +1,7 @@
 // Fonctions pures de la page « Simulateur Retraites » (moteur v2) :
 // variantes COR 2026 et santé Commission 2024, correspondance âge légal, séries graphiques et fiches clés.
 
-import { PARAM_BY_ID, interpolateSeries } from '../../engine/params.js'
+import { PARAM_BY_ID, interpolateSeries, COR_REFERENCE } from '../../engine/params.js'
 import { START_YEAR } from '../../engine/project.js'
 import { LEVER_BY_ID, LEGAL_AGE_BASE } from '../../engine/levers.js'
 import { NDC_START_T, NDC_RAMP_YEARS } from '../../engine/ndc-module.js'
@@ -61,14 +61,24 @@ export const COR_SHARE_2025 = interpolateSeries(COR.value, 2025)
 // Source : COR, rapport annuel de juin 2026 [S23].
 const COR_PRODUCTIVITY = { central: 0.7, haute: 1.0, basse: 0.4 }
 
-/** Variantes de productivité du COR (rapport annuel de juin 2026, dépenses de retraites en 2070). */
+/**
+ * Variantes de productivité du COR (rapport annuel de juin 2026, dépenses de retraites en 2070). La première est la valeur
+ * par défaut : productivité basse 0,4 % (décision de Patrick du 4 déc. 2026, alignement avec CapiModel).
+ */
 export const COR_VARIANTS = [
   {
-    id: 'central',
-    label: `Référence COR (${pct1(COR.value[COR_LAST_YEAR])} en ${COR_LAST_YEAR})`,
-    shortLabel: 'Référence COR',
-    description: `Productivité centrale (${pct1(COR_PRODUCTIVITY.central)} [S23]) : dépenses de retraites à ${corPath(COR.value)}.`,
+    id: 'basse',
+    label: `Productivité basse ${pct1(COR_PRODUCTIVITY.basse)} [S23], par défaut (${pct1(COR.value[COR_LAST_YEAR])} en ${COR_LAST_YEAR})`,
+    shortLabel: `Productivité basse (${pct1(COR_PRODUCTIVITY.basse)}, défaut)`,
+    description: `Productivité basse du COR [S23], retenue par défaut : dépenses de retraites à ${corPath(COR.value)}.`,
     series: COR.value,
+  },
+  {
+    id: 'central',
+    label: `Référence COR ${pct1(COR_PRODUCTIVITY.central)} [S23] (${pct1(COR_REFERENCE[COR_LAST_YEAR])} en ${COR_LAST_YEAR})`,
+    shortLabel: `Référence COR (${pct1(COR_PRODUCTIVITY.central)})`,
+    description: `Scénario de référence du COR, productivité ${pct1(COR_PRODUCTIVITY.central)} [S23] : dépenses de retraites à ${corPath(COR_REFERENCE)}.`,
+    series: COR_REFERENCE,
   },
   {
     id: 'haute',
@@ -76,13 +86,6 @@ export const COR_VARIANTS = [
     shortLabel: `Productivité haute (${pct1(COR_PRODUCTIVITY.haute)})`,
     description: `Productivité haute du COR [S23] : dépenses de retraites à ${pct1(COR.low[COR_LAST_YEAR])} du PIB en ${COR_LAST_YEAR} (borne basse de la dérive).`,
     series: COR.low,
-  },
-  {
-    id: 'basse',
-    label: `Productivité basse ${pct1(COR_PRODUCTIVITY.basse)} [S23] (${pct1(COR.high[COR_LAST_YEAR])} en ${COR_LAST_YEAR})`,
-    shortLabel: `Productivité basse (${pct1(COR_PRODUCTIVITY.basse)})`,
-    description: `Productivité basse du COR [S23] : dépenses de retraites à ${pct1(COR.high[COR_LAST_YEAR])} du PIB en ${COR_LAST_YEAR} (borne haute de la dérive).`,
-    series: COR.high,
   },
 ]
 
@@ -155,7 +158,7 @@ export const UNVALIDATED_PENSION_ITEMS = [
 ]
 
 /** Construit les `overrides` du moteur v2 pour les variantes COR et santé choisies. */
-export function buildPensionOverrides({ corVariant = 'central', healthVariant = 'central' } = {}) {
+export function buildPensionOverrides({ corVariant = 'basse', healthVariant = 'central' } = {}) {
   const cor = COR_VARIANTS.find((v) => v.id === corVariant) ?? COR_VARIANTS[0]
   const health = HEALTH_VARIANTS.find((v) => v.id === healthVariant) ?? HEALTH_VARIANTS[0]
   return {

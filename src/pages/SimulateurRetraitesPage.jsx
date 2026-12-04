@@ -233,7 +233,7 @@ function DualLineChart({ id, titre, unite, data, dataKey, refKey, dec = 1, tier1
 }
 
 export default function SimulateurRetraitesPage() {
-  const [corVariant, setCorVariant] = useState('central')
+  const [corVariant, setCorVariant] = useState('basse')
   const [healthVariant, setHealthVariant] = useState('central')
   const [horizon, setHorizon] = useState('trenteAns')
   const [ysCase, setYsCase] = useState('central')

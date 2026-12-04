@@ -58,17 +58,19 @@ describe('Simulateur Retraites : variantes COR 2026 & santé Commission 2024', (
     }
   })
 
-  it('une productivité COR basse ou la dérive dépendance aggrave la dette à 30 ans', () => {
-    const central = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides() })
+  it('par défaut la productivité COR basse (0,4 %) ; référence COR et productivité haute allègent la dette à 30 ans ; la dérive dépendance l’aggrave', () => {
+    const defaut = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides() })
     const corBasse = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides({ corVariant: 'basse' }) })
+    const corReference = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides({ corVariant: 'central' }) })
     const corHaute = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides({ corVariant: 'haute' }) })
     const dependance = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides({ healthVariant: 'longueDuree' }) })
 
     const lastDebt = (r) => r.total[r.total.length - 1].debtRatio
-    expect(lastDebt(corBasse)).toBeGreaterThan(lastDebt(central))
-    expect(lastDebt(corHaute)).toBeLessThan(lastDebt(central))
-    expect(lastDebt(dependance)).toBeGreaterThan(lastDebt(central))
-    expect(evaluateWarnings(central).tier1).not.toBeNull()
+    expect(lastDebt(corBasse)).toBe(lastDebt(defaut))
+    expect(lastDebt(corReference)).toBeLessThan(lastDebt(defaut))
+    expect(lastDebt(corHaute)).toBeLessThan(lastDebt(corReference))
+    expect(lastDebt(dependance)).toBeGreaterThan(lastDebt(defaut))
+    expect(evaluateWarnings(defaut).tier1).not.toBeNull()
   })
 })
 
@@ -158,9 +160,12 @@ describe('Simulateur Retraites : textes lus dans les paramètres et sources lié
   const COR = PARAM_BY_ID['ref.derive.a_retraites']
 
   it('les libellés COR et santé reprennent les valeurs des paramètres (aucun « favorable / défavorable »)', () => {
+    expect(COR_VARIANTS.map((v) => v.id)).toEqual(['basse', 'central', 'haute'])
     expect(COR_VARIANTS[0].label).toContain(`${COR.value[2070].toFixed(1).replace('.', ',')} % en 2070`)
-    expect(COR_VARIANTS[1].label).toContain(`${COR.low[2070].toFixed(1).replace('.', ',')} % en 2070`)
-    expect(COR_VARIANTS[2].label).toContain(`${COR.high[2070].toFixed(1).replace('.', ',')} % en 2070`)
+    expect(COR_VARIANTS[0].series).toBe(COR.value)
+    expect(COR.value[2070]).toBe(16.1)
+    expect(COR_VARIANTS[1].label).toContain('15,3 % en 2070')
+    expect(COR_VARIANTS[2].label).toContain(`${COR.low[2070].toFixed(1).replace('.', ',')} % en 2070`)
     for (const v of COR_VARIANTS) expect(v.description).not.toMatch(/favorable/)
     expect(HEALTH_VARIANTS.every((v) => !/NaN|undefined/.test(v.label + v.description))).toBe(true)
   })

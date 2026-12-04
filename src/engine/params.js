@@ -92,7 +92,11 @@ const unedic = [
     'Allocations versées par l\'Unédic en 2025 (allocations brutes et aides, qui comprennent l\'ARE mais aussi l\'Arce et la prime CSP : l\'ARE seule n\'est pas isolée dans le document). Sert d\'étalon : 1 % de cette ligne = 0,372 Md€, soit 0,012 % du PIB.'),
 ]
 
-const COR = Object.freeze({ 2025: 14.1, 2030: 14.1, 2045: 14.2, 2070: 15.3 })
+// COR, rapport annuel de juin 2026 [S23] : dépenses de retraites à droit en vigueur (% du PIB). Les trois variantes de
+// productivité ne diffèrent qu'en 2070 (0,7 % = scénario de référence du COR ; 1,0 % ; 0,4 %).
+export const COR_REFERENCE = Object.freeze({ 2025: 14.1, 2030: 14.1, 2045: 14.2, 2070: 15.3 })
+export const COR_PRODUCTIVITE_HAUTE = Object.freeze({ ...COR_REFERENCE, 2070: 14.5 })
+export const COR_PRODUCTIVITE_BASSE = Object.freeze({ ...COR_REFERENCE, 2070: 16.1 })
 
 // Comparateurs et repères (jamais des cibles) — section 1.2 et section 5.
 const cmp = (id, value, unit, source, explanation) => obs(id, value, unit, source, explanation)
@@ -247,8 +251,8 @@ const table = [
   p('emploi.kappa', 0.4, 0.3, 0.5, 'point de chômage par % de PIB', 'Ball, Leigh et Loungani (NBER WP 18668 / FMI WP 13/10, PDF primaire lu directement, Tableaux 5–6 pp. 29–30 ; publié JMCB 2017) : coefficient d\'Okun estimé pour la France = −0,367*** (erreur-type 0,044 ; pré-1995 −0,400, post-1995 −0,335), arrondi à 0,4 au centre, fourchette 0,3–0,5 (docs/review-day0-parameters.md)', 'sourcé (fourchette), centre choisi',
     '1 % de PIB en moins : 0,4 point de chômage en plus (Ball, Leigh et Loungani : −0,367 pour la France, fourchette 0,3–0,5).'),
   // ref.derive (D7)
-  p('ref.derive.a_retraites', COR, { ...COR, 2070: 14.5 }, { ...COR, 2070: 16.1 }, '% du PIB, par année', 'COR, rapport annuel de juin 2026 [S23] ; 2040 et 2050 non trouvés : interpolation linéaire', 'sourcé',
-    'Dépenses de retraites à droit en vigueur ; le vieillissement est l\'écart avec 2025. Bas/haut : productivité 1,0 % / 0,4 % en 2070 (2045 inchangé).'),
+  p('ref.derive.a_retraites', COR_PRODUCTIVITE_BASSE, COR_PRODUCTIVITE_HAUTE, COR_PRODUCTIVITE_BASSE, '% du PIB, par année', 'COR, rapport annuel de juin 2026 [S23] ; 2040 et 2050 non trouvés : interpolation linéaire. Centre = variante de productivité basse du COR (0,4 %/an : 16,1 % en 2070), décision de Patrick du 4 déc. 2026, partagée avec CapiModel (w_r = 0,4 %) ; scénario de référence du COR (0,7 %) : 15,3 % en 2070', 'sourcé',
+    'Dépenses de retraites à droit en vigueur ; le vieillissement est l\'écart avec 2025. Centre : productivité 0,4 % (16,1 % en 2070, variante la plus prudente du COR) ; bas : productivité 1,0 % (14,5 %) ; référence du COR à 0,7 % : 15,3 %. Les variantes ne diffèrent qu\'après 2045.'),
   p('ref.derive.a_sante', 0.66 / 45, 0, 1.37 / 45, 'points de PIB par an', 'Commission européenne, 2024 Ageing Report (Institutional Paper 279, ip279_en.pdf et annexe statistique lus directement, Tableaux II.1.107 et II.1.114, fiche France p. 275 ; décision D-P2 du 26 nov. 2026 : rebasage 2025 → 2070) : dépense publique de santé (HC) 8,41 % du PIB en 2025 → 9,07 % en 2070 (+0,66 pt / 45 ans = 0,0147 pt/an ; 8,75 % en 2022) ; soins de longue durée (LTC) 1,90 % → 2,61 % (+0,71 pt, soit HC + LTC = +1,37 pt / 45 ans = 0,0304 pt/an en borne haute). Bas = 0 : absence de dérive (choix conventionnel)', 'sourcé (fourchette), centre choisi',
     'Dérive annuelle de la dépense publique de santé due au vieillissement, en points de PIB par an (scénario de référence de la Commission, rebasé 2025 → 2070 : +0,66 pt sur 45 ans hors dépendance ; +1,37 pt en borne haute avec soins de longue durée). Pas de double comptage avec les retraites (COR) ni avec ref.derive.b_autres (estimée hors santé GF07 et vieillesse GF1002).'),
   p('ref.derive.b_autres', 0.03, 0, 0.09, 'points de PIB par an', 'Estimation interne calculée sur séries officielles Eurostat (gov_10a_exp, gov_10a_main, nama_10_gdp, France S13, 1995–2024, API lue le 24 nov. 2026 ; src/engine/internal-derivations.js, docs/review-day0-parameters.md §4) : dépense primaire hors vieillissement (TOTAL − intérêts D41PAY − santé GF07 − vieillesse GF1002 = 32,66 % PIB en 2024). Formule D7 face à g_pot = 1,05 % (automne 2026) : s_2024 × max(0, g_dép − g_pot) sur 5 fenêtres structurelles = +0,094 (1995–2024, borne haute 0,09), +0,088 (2000–2024), +0,033 (2007–2024, médiane des 5 fenêtres), 0 (2011–2024 et 2011–2019, plancher D7 à 0). Valeur interne retenue : médiane arrondie = +0,03 pt/an (était +0,05 à g_pot = 1,00 % en Day 0)', 'calculé (estimation)',
