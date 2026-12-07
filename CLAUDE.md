@@ -32,7 +32,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 ### Équations clés (E1–E12)
 - **E1** : PIB nominal de référence `Yb(t) = Yb(t-1) * (1 + g + pi)` (croissance et inflation = médiane des prévisionnistes indépendants, jamais les prévisions du Gouvernement).
 - **E2** : Effet ex ante d'un levier en part du PIB de base (`a(j,t)` positif = améliore le solde), indexé sur le PIB (zéro érosion nominale).
-- **E3** : Réponse comportementale `θ` symétrique en paramètres, évaluée au taux après réforme, réduite à sa part non réelle `θ_non_réel(t)` quand `σ ≠ 0` ; `θ = 0` sur les dépenses hors effets de report sociaux de l'âge légal (`comp.offset.age_legal = 0,20`) et décalage prestations (`comp.offset.prestations = 0,20`, Note IPP n° 129).
+- **E3** : Réponse comportementale `θ` symétrique en paramètres, évaluée au taux après réforme, réduite à sa part non réelle `θ_non_réel(t)` quand `σ ≠ 0` ; pour l'IR, une part `κ = comp.recup.ir = 0,20` de la perte non réelle (`θ_ETI − θ_réel`) est récupérée sur d'autres impôts (`recoveredTheta`) ; `θ = 0` sur les dépenses hors effets de report sociaux de l'âge légal (`comp.offset.age_legal = 0,20`) et décalage prestations (`comp.offset.prestations = 0,20`, Note IPP n° 129).
 - **E4** : Effet de demande en niveau, qui s'estompe (`λ = 0,7`), par catégorie de multiplicateur `dem.m.*`.
 - **E5** : Effets d'offre permanents sur le niveau du PIB (`yS`), isolés ligne par ligne avec cas `bas` / `central` / `haut` ordonnés par résultat PIB.
 - **E6** : PIB réalisé `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.

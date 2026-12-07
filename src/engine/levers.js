@@ -69,7 +69,7 @@ export const LEVERS = [
     rendement: (P) => P['rend.csg'], categorie: 'ir_csg', theta: { id: 'comp.theta.csg', tau0: 'comp.tau0.csg', mode: 'point', form: 'elasticite' },
     blocs: () => ALL_SECU, statut: 'sourcé', aide: 'Un point de CSG : environ 17 Md€ (FIPECO, 2024).' },
   { id: 'ir', titre: 'Impôt sur le revenu', unite: '% du produit', min: -30, max: 30, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.ir'], categorie: 'ir_csg', theta: { id: 'comp.theta.ir', tau0: 'comp.tau0.ir', mode: 'proportionnel', form: 'elasticite' },
+    rendement: (P) => P['rend.ir'], categorie: 'ir_csg', theta: { id: 'comp.theta.ir', tau0: 'comp.tau0.ir', mode: 'proportionnel', form: 'elasticite', recup: 'comp.recup.ir' },
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: AIDE_IR },
   { id: 'is', titre: 'Impôt sur les sociétés', unite: 'points de taux', min: -10, max: 10, type: 'recette', signe: 1,
     rendement: (P) => P['rend.is'], categorie: 'is', theta: { id: 'comp.theta.is', tau0: 'comp.tau0.is', mode: 'point', form: 'is', nonReel: true, asymBaisse: 'comp.is.asym_baisse' },
@@ -210,6 +210,21 @@ export function microResidualTheta(lever, x, P) {
   return 0
 }
 
+/**
+ * Externalité fiscale (paramètre `lever.theta.recup`, aujourd'hui l'IR seul) : une part κ de la perte non réelle
+ * (déplacements, calendrier) réapparaît sur d'autres assiettes taxées (IS, PFU, épargne retraite) au lieu d'être perdue.
+ *   θ' = θ − κ × max(0, θ_ETI − θ_réel)
+ * θ_ETI − θ_réel est la seule part non réelle (l'émigration et la vraie baisse d'activité ne sont pas récupérées).
+ * Le résultat est borné à 0 (θ du catalogue et de l'instantané est toujours ≥ 0) ; sans paramètre de récupération, θ est inchangé.
+ */
+export function recoveredTheta(lever, theta, thetaEti, thetaReal, P) {
+  const id = lever.theta?.recup
+  if (!id) return theta
+  const kappa = Math.min(1, Math.max(0, P[id]))
+  if (!Number.isFinite(kappa) || !Number.isFinite(thetaEti) || !Number.isFinite(thetaReal)) return theta
+  return Math.max(0, theta - kappa * Math.max(0, thetaEti - thetaReal))
+}
+
 /** Composition de deux fuites indépendantes appliquées successivement : 1 − (1 − a)(1 − b), chaque θ borné à [0, 1]. */
 const clampUnit = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0)
 export const composeTheta = (a, b) => 1 - (1 - clampUnit(a)) * (1 - clampUnit(b))
@@ -247,7 +262,7 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
       if (microAtFull) {
         if (r === 0) return 0
         const mb = r === 1 ? microAtFull : microBehavioralForLever(lever.id, x * r, { mode: microMode, ysCase: supply.ysCase })
-        const tot = microMode === 'micro_emigration' ? mb.thetaTotal : mb.thetaEti
+        const tot = recoveredTheta(lever, microMode === 'micro_emigration' ? mb.thetaTotal : mb.thetaEti, mb.thetaEti, mb.thetaReal, P)
         const phase = sup ? supplyPhase(t - start, sup.L, sup.t0) : 0
         const micro = sup ? thetaNonReel(tot, mb.thetaReal * phase) : tot
         // Le résidu (écart de conformité TVA, décalage prestations) est une fuite NON réelle : la part réelle a déjà été retirée
@@ -257,7 +272,9 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
         return composeTheta(micro, residual)
       }
       const theta = r === 1 ? thetaFull : (r === 0 ? 0 : leverTheta(lever, x * r, P))
-      return stripReal ? thetaNonReel(theta, thReel * supplyPhase(t - start, sup.L, sup.t0)) : theta
+      // Mode Day 1 : la part non réelle n'est connue que si l'effet d'offre est actif (θ_réel > 0) ; sans lui, pas de récupération κ.
+      if (!stripReal) return theta
+      return thetaNonReel(recoveredTheta(lever, theta, theta, thReel, P), thReel * supplyPhase(t - start, sup.L, sup.t0))
     })
     const aBlocks = { centrales: [], securiteSociale: [], locales: [] }
     for (let t = 0; t <= nYears; t++) for (const b of BLOCKS) aBlocks[b].push(total * shares[b] * ramp(t, leverRamp))

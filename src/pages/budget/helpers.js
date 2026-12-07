@@ -577,7 +577,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
     if (!values?.[l.id]) continue
     if (l.rendParams) ids.push(...l.rendParams)
     else if (PARAM_BY_ID[`rend.${l.id}`]) ids.push(`rend.${l.id}`)
-    if (l.theta) ids.push(l.theta.id, l.theta.tau0)
+    if (l.theta) ids.push(l.theta.id, l.theta.tau0, ...(l.theta.recup ? [l.theta.recup] : []))
     if (l.offsetParam) ids.push(l.offsetParam)
     if (l.offsetGroup === 'prestations') ids.push('comp.offset.prestations')
     if (l.categorie) ids.push(`dem.m.${l.categorie}`)
