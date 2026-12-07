@@ -126,6 +126,13 @@ describe('Mode microsimulé : θ résiduel non couvert par policyengine-fr (audi
       const gap = leverTheta(LEVER_BY_ID[id], 1, P)
       for (let t = 1; t <= 6; t++) expect(thetaAt(id, 1, 'off', t)).toBeCloseTo(gap, 12)
     }
+    // IS : bénéfices déplacés à l'étranger, fuite non réelle (l'effet réel passe par le coût du capital, E5) ; sans entrée
+    // microsimulée, même résultat dans tous les modes.
+    expect(LEVER_BY_ID.is.theta.nonReel).toBe(true)
+    const gapIs = leverTheta(LEVER_BY_ID.is, 1, P)
+    for (const mode of ['off', ...MICRO_CALIBRATION_MODES]) {
+      for (let t = 1; t <= 6; t++) expect(thetaAt('is', 1, mode, t)).toBeCloseTo(gapIs, 12)
+    }
     // Contrôle : le θ de l'IR (élasticité, contient la part réelle) reste diminué de θ_réel à pleine montée en charge.
     expect(LEVER_BY_ID.ir.theta.nonReel).toBeUndefined()
     expect(thetaAt('ir', 10, 'off', 6)).toBeLessThan(leverTheta(LEVER_BY_ID.ir, 10, P) - 0.05)
