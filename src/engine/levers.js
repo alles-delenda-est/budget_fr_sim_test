@@ -192,7 +192,7 @@ export function leverTheta(lever, x, P) {
  * - prestations (offsetParam / offsetGroup) : décalage mécanique. Le moteur part du rendement BRUT ; le θ microsimulé
  *   des leviers de prestations vaut 0 parce que policyengine-fr déduit déjà ce retour de son propre r_stat (net).
  *   Le remplacer par 0 effaçait donc le décalage (audit inter-dépôts du 4 déc. 2026, §2.1).
- * - TVA : écart de conformité comp.theta.tva ; policyengine-fr ne modélise que l'émigration sur la TVA.
+ * - TVA : écart de conformité comp.theta.tva ; policyengine-fr ne modélise pas cet écart (seulement marge extensive et émigration sur la TVA).
  * IR et CSG : le θ microsimulé remplace entièrement le θ du catalogue (même mécanisme, mesuré par ménage).
  */
 export function microResidualTheta(lever, x, P) {

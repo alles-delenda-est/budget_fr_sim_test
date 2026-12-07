@@ -9,7 +9,7 @@ const EXPECTED_LEVERS = [
   'indexation_pensions',
   'travail_assurance_chomage',
 ]
-const EXPECTED_LVT = ['S1', 'S2', 'S3', 'S3_IFI']
+const EXPECTED_LVT = ['S1', 'S2', 'S2_IFI', 'S3', 'S3_IFI']
 const EXPECTED_DIAG = ['pfu_plus_5pp', 'cehr_plus_2pp', 'ifi_x2', 'broad_wealth_1pct', 'broad_wealth_2pct']
 const EXPECTED_PRESETS = ['reference', 'previsions_gouv', 'equilibre', 'depenses', 'recettes', 'tva_sociale']
 const BANDS = ['low', 'central', 'high']
