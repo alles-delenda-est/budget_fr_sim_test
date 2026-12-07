@@ -60,10 +60,10 @@ const cofogBlocks = (slug) => (P) => ({
  */
 export const LEVERS = [
   { id: 'tva_normal', titre: 'TVA, taux normal', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.tva_normal'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite' },
+    rendement: (P) => P['rend.tva_normal'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: 'Un point de TVA au taux normal : environ 7,5 Md€ (DG Trésor).' },
   { id: 'tva_tous_taux', titre: 'TVA, tous les taux', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.tva_tous_taux'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite' },
+    rendement: (P) => P['rend.tva_tous_taux'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: 'Un point sur tous les taux : environ 11,4 Md€ nets. Ne pas cumuler avec le levier « taux normal ».' },
   { id: 'csg', titre: 'CSG, toutes assiettes', unite: 'points de taux', min: -3, max: 3, type: 'recette', signe: 1,
     rendement: (P) => P['rend.csg'], categorie: 'ir_csg', theta: { id: 'comp.theta.csg', tau0: 'comp.tau0.csg', mode: 'point', form: 'elasticite' },
@@ -72,7 +72,7 @@ export const LEVERS = [
     rendement: (P) => P['rend.ir'], categorie: 'ir_csg', theta: { id: 'comp.theta.ir', tau0: 'comp.tau0.ir', mode: 'proportionnel', form: 'elasticite', recup: 'comp.recup.ir' },
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: AIDE_IR },
   { id: 'is', titre: 'Impôt sur les sociétés', unite: 'points de taux', min: -10, max: 10, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.is'], categorie: 'is', theta: { id: 'comp.theta.is', tau0: 'comp.tau0.is', mode: 'point', form: 'is' },
+    rendement: (P) => P['rend.is'], categorie: 'is', theta: { id: 'comp.theta.is', tau0: 'comp.tau0.is', mode: 'point', form: 'is', nonReel: true, asymBaisse: 'comp.is.asym_baisse' },
     blocs: () => ALL_CENTRAL, statut: 'calculé (estimation)', aide: AIDE_IS },
   { id: 'cotis_patronales', titre: 'Cotisations patronales', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
     rendement: (P) => P['rend.cotis'], categorie: 'cotisations', theta: { id: 'comp.theta.cotis', tau0: 'comp.tau0.cotis', mode: 'point', form: 'elasticite' },
@@ -181,7 +181,16 @@ export function postReformRate(lever, x, P) {
 export function leverTheta(lever, x, P) {
   if (lever.type === 'recette') {
     const t = lever.theta
-    return thetaAtRate(P[t.id], P[t.tau0] / 100, postReformRate(lever, x, P), t.form)
+    const tau0 = clampTau(P[t.tau0] / 100)
+    const tau1 = postReformRate(lever, x, P)
+    const theta = thetaAtRate(P[t.id], tau0, tau1, t.form)
+    // Réaction asymétrique (IS) : une baisse de taux ne fait revenir qu'une fraction `asymBaisse` des bénéfices qu'une
+    // hausse équivalente ferait partir (décision de Patrick du 7 déc. 2026, voir comp.is.asym_baisse).
+    if (t.asymBaisse && tau1 < tau0) {
+      const a = P[t.asymBaisse]
+      return Number.isFinite(a) ? theta * Math.min(1, Math.max(0, a)) : theta
+    }
+    return theta
   }
   if (lever.offsetParam) return P[lever.offsetParam]
   return lever.offsetGroup === 'prestations' ? P['comp.offset.prestations'] : 0
@@ -196,27 +205,14 @@ export function leverTheta(lever, x, P) {
  * IR et CSG : le θ microsimulé remplace entièrement le θ du catalogue (même mécanisme, mesuré par ménage).
  */
 export function microResidualTheta(lever, x, P) {
-  if (lever.type === 'depense' || lever.categorie === 'tva') return leverTheta(lever, x, P)
+  // Même critère que le mode Day 1 : un θ non réel (écart de conformité TVA ; IS, sans entrée microsimulée) n'est jamais remplacé ni diminué.
+  if (lever.type === 'depense' || lever.theta?.nonReel) return leverTheta(lever, x, P)
   return 0
 }
 
-/**
- * Externalité fiscale (paramètre `lever.theta.recup`, aujourd'hui l'IR seul) : une part κ de la perte non réelle
- * (déplacements, calendrier) réapparaît sur d'autres assiettes taxées (IS, PFU, épargne retraite) au lieu d'être perdue.
- *   θ' = θ − κ × max(0, θ_ETI − θ_réel)
- * θ_ETI − θ_réel est la seule part non réelle (l'émigration et la vraie baisse d'activité ne sont pas récupérées).
- * Le résultat est borné à 0 (θ du catalogue et de l'instantané est toujours ≥ 0) ; sans paramètre de récupération, θ est inchangé.
- */
-export function recoveredTheta(lever, theta, thetaEti, thetaReal, P) {
-  const id = lever.theta?.recup
-  if (!id) return theta
-  const kappa = Math.min(1, Math.max(0, P[id]))
-  if (!Number.isFinite(kappa) || !Number.isFinite(thetaEti) || !Number.isFinite(thetaReal)) return theta
-  return Math.max(0, theta - kappa * Math.max(0, thetaEti - thetaReal))
-}
-
-/** Composition de deux fuites indépendantes appliquées successivement : 1 − (1 − a)(1 − b). */
-export const composeTheta = (a, b) => 1 - (1 - a) * (1 - b)
+/** Composition de deux fuites indépendantes appliquées successivement : 1 − (1 − a)(1 − b), chaque θ borné à [0, 1]. */
+const clampUnit = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0)
+export const composeTheta = (a, b) => 1 - (1 - clampUnit(a)) * (1 - clampUnit(b))
 
 /** Étalon statique en Md€ (ex ante) pour x unités : signe × rendement(P, x) × x. */
 export const staticYield = (lever, x, P) => lever.signe * lever.rendement(P, x) * x
@@ -242,6 +238,10 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
     const microMode = supply.microCalibration ?? 'off'
     const useMicro = microMode !== 'off'
     const microAtFull = useMicro ? microBehavioralForLever(lever.id, x, { mode: microMode, ysCase: supply.ysCase }) : null
+    // θ « non réel » par nature (écart de conformité TVA : fraude, achats transfrontaliers ; IS : bénéfices déplacés à
+    // l'étranger) : la part réelle n'en est jamais retirée — elle est comptée par E5 + E7 et ne fait pas partie de cette
+    // fuite (décisions de Patrick du 7 déc. 2026).
+    const stripReal = thReel > 0 && !lever.theta?.nonReel
     const thetaByYear = Array.from({ length: nYears + 1 }, (_, t) => {
       const r = ramp(t, leverRamp)
       if (microAtFull) {
@@ -250,14 +250,14 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
         const tot = recoveredTheta(lever, microMode === 'micro_emigration' ? mb.thetaTotal : mb.thetaEti, mb.thetaEti, mb.thetaReal, P)
         const phase = sup ? supplyPhase(t - start, sup.L, sup.t0) : 0
         const micro = sup ? thetaNonReel(tot, mb.thetaReal * phase) : tot
-        // Le résidu (écart de conformité TVA, décalage prestations) reçoit le même retrait de sa part réelle qu'en mode classique.
+        // Le résidu (écart de conformité TVA, décalage prestations) est une fuite NON réelle : la part réelle a déjà été retirée
+        // une fois, de `tot` (mb.thetaReal × phase). Lui retirer aussi thReel la comptait deux fois et effaçait l'écart de
+        // conformité TVA à pleine montée en charge (porte Gemini 4 Neon du 7 déc. 2026).
         const residual = microResidualTheta(lever, x * r, P)
-        return composeTheta(micro, thReel > 0 ? thetaNonReel(residual, thReel * phase) : residual)
+        return composeTheta(micro, residual)
       }
       const theta = r === 1 ? thetaFull : (r === 0 ? 0 : leverTheta(lever, x * r, P))
-      // Mode Day 1 : la part non réelle n'est connue que si l'effet d'offre est actif (θ_réel > 0) ; sans lui, pas de récupération.
-      if (!(thReel > 0)) return theta
-      return thetaNonReel(recoveredTheta(lever, theta, theta, thReel, P), thReel * supplyPhase(t - start, sup.L, sup.t0))
+      return stripReal ? thetaNonReel(theta, thReel * supplyPhase(t - start, sup.L, sup.t0)) : theta
     })
     const aBlocks = { centrales: [], securiteSociale: [], locales: [] }
     for (let t = 0; t <= nYears; t++) for (const b of BLOCKS) aBlocks[b].push(total * shares[b] * ramp(t, leverRamp))
