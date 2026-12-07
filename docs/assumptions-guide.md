@@ -1,6 +1,6 @@
 # Guide des hypothèses en langage clair — où concentrer votre attention
 
-Ce guide résume, sans jargon ni symbole grec, les **228 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
+Ce guide résume, sans jargon ni symbole grec, les **229 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
 
 ---
 
@@ -31,6 +31,7 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
 1. **L'effet économique d'une hausse d'impôt sur le revenu (`ir`)** — *statut : non validé — avis demandé*
    - *Question simple :* quand on augmente l'impôt sur le revenu, est-ce que la baisse de travail ou d'heures travaillées réduit assez le PIB pour faire perdre une partie importante de la recette (voire coûter net à long terme) ?
    - *État actuel :* le curseur fonctionne et affiche explicitement le bandeau *« non validé — avis demandé »* partout où il apparaît (panneau des leviers, décomposition, note de synthèse).
+   - *Part récupérée (7 déc. 2026) :* une partie des revenus qui échappent à la hausse n'est pas perdue : elle reste dans les sociétés et paie l'impôt sur les sociétés, puis la flat tax. Le simulateur en compte 20 % (fourchette 10 à 35 %) de la perte qui ne vient ni d'une vraie baisse du travail ni de départs à l'étranger (`comp.recup.ir`).
 2. **Les modules optionnels (taxe sur la valeur du sol LVT & comptes notionnels NDC)** — *statut : non validé*
    - Désactivés par défaut ; ne changent rien aux scénarios standards tant que l'utilisateur ne les coche pas explicitement.
 3. **Ce que fait le modèle au-delà de 180 % et 260 % de dette à 30 ans**
@@ -40,7 +41,7 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
 
 ## Priorité 3 — Ce qui est déjà solidement établi (rien à refaire)
 
-- **214 paramètres sur 228** proviennent directement de sources institutionnelles primaires (Insee comptes 2025, DGFiP Statistiques n° 53, CCSS oct. 2026, AFT adjudications 2026, COR juin 2026, Commission européenne *Ageing Report* & *AMECO*, Banque de France, FMI, OCDE, Unédic).
+- **214 paramètres sur 229** proviennent directement de sources institutionnelles primaires (Insee comptes 2025, DGFiP Statistiques n° 53, CCSS oct. 2026, AFT adjudications 2026, COR juin 2026, Commission européenne *Ageing Report* & *AMECO*, Banque de France, FMI, OCDE, Unédic).
 - **0 paramètre** en statut *« de mémoire »*, *« à collecter »* ou *« à valider »*.
 - **Exactitude comptable vérifiée :** la décomposition du solde par cause et la ventilation par bloc APU / groupe payeur (`G1`–`G5`) bouclent à moins de `10⁻⁶ Md€` sur l'ensemble des horizons et des combinaisons testées.
 

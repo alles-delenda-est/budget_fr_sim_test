@@ -205,7 +205,7 @@ export function microResidualTheta(lever, x, P) {
  * (déplacements, calendrier) réapparaît sur d'autres assiettes taxées (IS, PFU, épargne retraite) au lieu d'être perdue.
  *   θ' = θ − κ × max(0, θ_ETI − θ_réel)
  * θ_ETI − θ_réel est la seule part non réelle (l'émigration et la vraie baisse d'activité ne sont pas récupérées).
- * Le résultat garde le signe de θ et reste ≥ 0 ; sans paramètre de récupération, θ est inchangé.
+ * Le résultat est borné à 0 (θ du catalogue et de l'instantané est toujours ≥ 0) ; sans paramètre de récupération, θ est inchangé.
  */
 export function recoveredTheta(lever, theta, thetaEti, thetaReal, P) {
   const id = lever.theta?.recup

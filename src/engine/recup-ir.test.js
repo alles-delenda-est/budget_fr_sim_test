@@ -3,6 +3,7 @@ import { projectScenario } from './project.js'
 import { recoveredTheta, LEVER_BY_ID } from './levers.js'
 import { resolveParams, PARAM_BY_ID } from './params.js'
 import { microBehavioralForLever } from './microsim-snapshot.js'
+import { paramIdsFor } from '../pages/budget/helpers.js'
 
 // Externalité fiscale de l'IR (comp.recup.ir, décision de Patrick du 7 déc. 2026) :
 // θ' = θ − κ × max(0, θ_ETI − θ_réel), κ = part de la perte non réelle récupérée sur d'autres impôts.
@@ -60,5 +61,24 @@ describe('Part récupérée κ de l\'IR (externalité fiscale)', () => {
     const cut0 = exPost2036('micro_emigration', { 'comp.recup.ir': 0 }, -10)
     expect(cut.exPost).toBeLessThan(cut0.exPost) // plus négatif : la baisse coûte davantage
     expect(cut.exAnte).toBeLessThan(0)
+  })
+  it('années de montée en charge (rampe sur 3 ans) : la récupération suit le θ microsimulé de chaque année', () => {
+    const run = (k) => projectScenario({ levers: { ir: 10 }, horizon: 'dixAns', microCalibration: 'micro_emigration',
+      phasingYears: 3, overrides: { 'comp.recup.ir': k } }).total
+    const a = run(0.2), b = run(0)
+    for (const t of [1, 2, 3, 6]) {
+      const ex = a[t].byInstrument.ir.exAnte
+      expect(ex).toBeGreaterThan(0)
+      expect(a[t].byInstrument.ir.exPost).toBeGreaterThan(b[t].byInstrument.ir.exPost)
+      expect(a[t].byInstrument.ir.exPost).toBeLessThan(ex)
+    }
+    // Année 1 : rampe r = 1/3, instantané à x × r ; recouvrement = κ × (θ_ETI − θ_réel)(x r) × exAnte
+    const mb = microBehavioralForLever('ir', 10 / 3, { mode: 'micro_emigration' })
+    expect(a[1].byInstrument.ir.exPost - b[1].byInstrument.ir.exPost).toBeCloseTo(0.2 * (mb.thetaEti - mb.thetaReal) * a[1].byInstrument.ir.exAnte, 6)
+  })
+
+  it('le paramètre κ est listé avec les hypothèses du levier IR actif', () => {
+    expect(paramIdsFor({ ir: 10 }, null)).toContain('comp.recup.ir')
+    expect(paramIdsFor({ csg: 1 }, null)).not.toContain('comp.recup.ir')
   })
 })

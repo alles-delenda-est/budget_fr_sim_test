@@ -13,7 +13,7 @@ const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCas
   const id = useId()
   const yieldMd = staticYield(lever, value, P)
   const rendIds = lever.rendParams ?? [`rend.${lever.id}`]
-  const params = [...rendIds, lever.offsetParam, lever.theta?.id, lever.categorie && `dem.m.${lever.categorie}`, SUPPLY_BY_LEVER[lever.id]?.emplois].filter((p) => p && PARAM_BY_ID[p])
+  const params = [...rendIds, lever.offsetParam, lever.theta?.id, lever.theta?.recup, lever.categorie && `dem.m.${lever.categorie}`, SUPPLY_BY_LEVER[lever.id]?.emplois].filter((p) => p && PARAM_BY_ID[p])
   const activeRamp = effectiveRampFor(lever, value, phasingYears)
   const startYear = activeRamp ? START_YEAR + activeRamp.start : null
   const fullYear = activeRamp ? startYear + activeRamp.years - 1 : null
