@@ -1,6 +1,6 @@
 # Guide des hypothèses en langage clair — où concentrer votre attention
 
-Ce guide résume, sans jargon ni symbole grec, les **229 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
+Ce guide résume, sans jargon ni symbole grec, les **230 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
 
 ---
 
@@ -41,7 +41,7 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
 
 ## Priorité 3 — Ce qui est déjà solidement établi (rien à refaire)
 
-- **214 paramètres sur 229** proviennent directement de sources institutionnelles primaires (Insee comptes 2025, DGFiP Statistiques n° 53, CCSS oct. 2026, AFT adjudications 2026, COR juin 2026, Commission européenne *Ageing Report* & *AMECO*, Banque de France, FMI, OCDE, Unédic).
+- **214 paramètres sur 230** proviennent directement de sources institutionnelles primaires (Insee comptes 2025, DGFiP Statistiques n° 53, CCSS oct. 2026, AFT adjudications 2026, COR juin 2026, Commission européenne *Ageing Report* & *AMECO*, Banque de France, FMI, OCDE, Unédic).
 - **0 paramètre** en statut *« de mémoire »*, *« à collecter »* ou *« à valider »*.
 - **Exactitude comptable vérifiée :** la décomposition du solde par cause et la ventilation par bloc APU / groupe payeur (`G1`–`G5`) bouclent à moins de `10⁻⁶ Md€` sur l'ensemble des horizons et des combinaisons testées.
 
