@@ -170,15 +170,17 @@ export default function IntroPage({ navigateTo }) {
         <div className="intro-callout" role="note">
           <h3>À 30 ans ({end30.year}) : ce n'est pas une prévision, mais l'effet de l'hypothèse β</h3>
           <p>
-            Sans mesure nouvelle, la dette de référence atteint <strong>{fmt(end30.debtRatio * 100, 0)} % du PIB</strong> en{' '}
-            {end30.year} au centre (<code>β = {fmt(P['dette.beta'], 0)} pb/pt</code>)
-            {warnings30.tier1 ? `, franchissant le palier 1 (${W.tier1DebtPct} %) dès ${warnings30.tier1.year}` : ''}
-            {warnings30.tier2 ? ` puis le palier 2 en ${warnings30.tier2.year}` : ''}.
-            Cette divergence n'est pas une prévision : elle mesure la sensibilité mécanique à la pente de taux{' '}
-            <code>β</code> prolongée linéairement — en {end30.year}, la dette ressort à{' '}
-            <strong>{fmt(debt30BetaLow, 0)} %</strong> pour <code>β = {fmt(betaLow, 0)}</code>,{' '}
-            <strong>{fmt(debt30BetaHigh, 0)} %</strong> pour <code>β = {fmt(betaHigh, 0)}</code>, et{' '}
-            <strong>{fmt(debt30Beta0, 0)} %</strong> sans prime (<code>β = 0</code>).
+            Si rien ne change, la dette atteindrait <strong>{fmt(end30.debtRatio * 100, 0)} % du PIB</strong> en {end30.year}{' '}
+            dans le cas central
+            {warnings30.tier1 ? `. Elle passerait le palier 1 (${W.tier1DebtPct} %) en ${warnings30.tier1.year}` : ''}
+            {warnings30.tier2 ? `${warnings30.tier1 ? ' et' : '. Elle passerait'} le palier 2 en ${warnings30.tier2.year}` : ''}.
+            Ce n'est pas une prévision. Le chiffre dépend surtout d'une hypothèse : de combien les taux d'intérêt montent
+            quand la dette augmente. Le cas central retient {fmt(P['dette.beta'], 0)} centièmes de point de taux en plus par
+            point de dette (<code>β = {fmt(P['dette.beta'], 0)} pb/pt</code>), et le modèle prolonge cette règle bien au-delà
+            de ce qui a été observé. En {end30.year}, la dette serait de <strong>{fmt(debt30BetaLow, 0)} %</strong> avec une
+            hausse plus faible (<code>β = {fmt(betaLow, 0)}</code>), de <strong>{fmt(debt30BetaHigh, 0)} %</strong> avec une
+            hausse plus forte (<code>β = {fmt(betaHigh, 0)}</code>) et de <strong>{fmt(debt30Beta0, 0)} %</strong> si les taux
+            ne réagissaient pas du tout à la dette (<code>β = 0</code>).
           </p>
         </div>
       </section>
