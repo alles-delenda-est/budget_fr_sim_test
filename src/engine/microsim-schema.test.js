@@ -33,7 +33,7 @@ describe('microsim-snapshot schéma et provenance SHA-256', () => {
     expect(validateMicrosimSnapshot(badBand).some((e) => e.includes('non monotone'))).toBe(true)
 
     const badTheta = structuredClone(MICROSIM_SNAPSHOT)
-    badTheta.behavioral_summary.ir.theta_eti_micro.high = 0.94
+    badTheta.behavioral_summary.ir.theta_eti_micro.high = Math.min(1, badTheta.behavioral_summary.ir.theta_total_with_emigration.high + 0.02)
     expect(validateMicrosimSnapshot(badTheta).some((e) => e.includes('> theta_total_with_emigration'))).toBe(true)
   })
 })

@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { LVT_SCENARIO_BY_CODE } from '../../engine/lvt-snapshot.js'
+import { MICROSIM_SNAPSHOT } from '../../engine/microsim-snapshot.js'
 import { resolveParams } from '../../engine/params.js'
 import { projectScenario } from '../../engine/project.js'
 import { computeIncidenceAtYear } from './incidence.js'
@@ -59,5 +61,15 @@ describe('Stage B microsimulation ménages (policyengine-fr)', () => {
     expect(md).toContain('**Périmètre :** noyau statutaire complet (ASPA et APL inclus)')
     expect(md).not.toContain('**Hors champ :**')
     expect(md).toContain('| Top 0.1% |')
+  })
+
+  it('résout distinctement S2_IFI et S3_IFI (sans rediriger S2 + IFI vers S3_IFI)', () => {
+    const sbS2Ifi = computeStageBIncidence({ lvtScenario: LVT_SCENARIO_BY_CODE[3], P })
+    const sbS3Ifi = computeStageBIncidence({ lvtScenario: LVT_SCENARIO_BY_CODE[5], P })
+    const sbSynthS2Ifi = computeStageBIncidence({ lvtScenario: { code: 2, includeIfi: true }, P })
+    expect(sbS2Ifi.inequalityDelta.gini_delta).toBeCloseTo(MICROSIM_SNAPSHOT.lvt_scenarios.S2_IFI.inequality_delta.gini_delta, 6)
+    expect(sbSynthS2Ifi.inequalityDelta.gini_delta).toBeCloseTo(MICROSIM_SNAPSHOT.lvt_scenarios.S2_IFI.inequality_delta.gini_delta, 6)
+    expect(sbS3Ifi.inequalityDelta.gini_delta).toBeCloseTo(MICROSIM_SNAPSHOT.lvt_scenarios.S3_IFI.inequality_delta.gini_delta, 6)
+    expect(sbS2Ifi.inequalityDelta.gini_delta).not.toBeCloseTo(sbS3Ifi.inequalityDelta.gini_delta, 4)
   })
 })

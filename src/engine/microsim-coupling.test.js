@@ -4,6 +4,7 @@ import { interpolateLeverKnot, microBehavioralForLever } from './microsim-snapsh
 import { encodeScenario, decodeScenario } from '../pages/budget/share.js'
 import { leversToInstruments, microResidualTheta, composeTheta, LEVER_BY_ID } from './levers.js'
 import { resolveParams } from './params.js'
+import { supplyForCase, supplyPhase, thetaNonReel } from './supply.js'
 
 describe('Couplage microsimulé opt-in C1–C4', () => {
   it('C1 : mode par défaut est "micro_emigration" (Day 2b) et "off" reste accessible explicitement en Day 1', () => {
@@ -101,14 +102,22 @@ describe('Mode microsimulé : θ résiduel non couvert par policyengine-fr (audi
     expect(inst.theta[3]).toBe(0)
   })
 
-  it('TVA : l\'écart de conformité est conservé et composé avec l\'émigration microsimulée, 1 − (1 − θ_micro)(1 − θ_écart)', () => {
+  it('TVA : l\'écart de conformité est conservé et composé avec la réponse microsimulée (marge extensive + émigration), 1 − (1 − θ_micro)(1 − θ_écart)', () => {
     for (const id of ['tva_normal', 'tva_tous_taux']) {
+      const mb = microBehavioralForLever(id, 1, { mode: 'micro_emigration' })
+      const sup = supplyForCase(id, 1, P)
       for (let t = 1; t <= 6; t++) {
         const classic = thetaAt(id, 1, 'off', t)
         const micro = thetaAt(id, 1, 'micro_emigration', t)
-        if (t === 1) expect(classic).toBeGreaterThan(0.02) // plus tard, la part réelle (E5) absorbe l'écart dans les deux modes
+        const phase = supplyPhase(t - 1, sup.L, sup.t0)
+        const expected = composeTheta(thetaNonReel(mb.thetaTotal, mb.thetaReal * phase), classic)
+        expect(micro).toBeCloseTo(expected, 12)
         expect(micro).toBeGreaterThanOrEqual(classic - 1e-12)
-        expect(micro - classic).toBeLessThan(0.001) // émigration TVA ≈ 0,0001 dans le snapshot
+        if (t === 1) {
+          expect(classic).toBeGreaterThan(0.02)
+          expect(micro).toBeGreaterThan(classic + 0.02) // marge extensive non encore transférée à E5 (phase = 0)
+        }
+        if (t === 6) expect(micro - classic).toBeLessThan(0.001) // à pleine montée en charge E5 (phase = 1), seule l'émigration TVA ≈ 0,0001 subsiste
       }
     }
   })

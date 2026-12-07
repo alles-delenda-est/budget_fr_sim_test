@@ -10,7 +10,7 @@ import {
 } from '../../engine/microsim-snapshot.js'
 import { NEUTRAL_SCENARIOS } from './presets.js'
 
-const LVT_CODE_TO_KEY = Object.freeze({ 1: 'S1', 2: 'S2', 3: 'S3' })
+const LVT_CODE_TO_KEY = Object.freeze({ 1: 'S1', 2: 'S2', 3: 'S2_IFI', 4: 'S3', 5: 'S3_IFI' })
 
 function normalizeDistRows(rows) {
   const safe = Array.isArray(rows) ? rows : []
@@ -37,14 +37,20 @@ function normalizeDistRows(rows) {
 function lvtSnapshotKey(lvtScenario, snapshot = MICROSIM_SNAPSHOT) {
   if (!lvtScenario) return null
   const lvtMap = snapshot.lvt_scenarios ?? {}
-  if (lvtScenario.includeIfi && Object.hasOwn(lvtMap, 'S3_IFI')) {
-    return 'S3_IFI'
-  }
+  const wantIfi = Boolean(lvtScenario.ifi ?? lvtScenario.includeIfi)
   if (lvtScenario.id && Object.hasOwn(lvtMap, lvtScenario.id)) {
+    if (wantIfi && !lvtScenario.id.endsWith('_IFI')) {
+      const withIfi = `${lvtScenario.id}_IFI`
+      if (Object.hasOwn(lvtMap, withIfi)) return withIfi
+    }
     return lvtScenario.id
   }
   const byCode = Object.hasOwn(LVT_CODE_TO_KEY, lvtScenario.code) ? LVT_CODE_TO_KEY[lvtScenario.code] : null
-  return byCode && Object.hasOwn(lvtMap, byCode) ? byCode : null
+  if (!byCode) return null
+  if (wantIfi && !byCode.endsWith('_IFI') && Object.hasOwn(lvtMap, `${byCode}_IFI`)) {
+    return `${byCode}_IFI`
+  }
+  return Object.hasOwn(lvtMap, byCode) ? byCode : null
 }
 
 function matchExactPreset(values, lvtScenario, snapshot) {
