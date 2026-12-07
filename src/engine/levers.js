@@ -72,7 +72,7 @@ export const LEVERS = [
     rendement: (P) => P['rend.ir'], categorie: 'ir_csg', theta: { id: 'comp.theta.ir', tau0: 'comp.tau0.ir', mode: 'proportionnel', form: 'elasticite' },
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: AIDE_IR },
   { id: 'is', titre: 'Impôt sur les sociétés', unite: 'points de taux', min: -10, max: 10, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.is'], categorie: 'is', theta: { id: 'comp.theta.is', tau0: 'comp.tau0.is', mode: 'point', form: 'is' },
+    rendement: (P) => P['rend.is'], categorie: 'is', theta: { id: 'comp.theta.is', tau0: 'comp.tau0.is', mode: 'point', form: 'is', nonReel: true },
     blocs: () => ALL_CENTRAL, statut: 'calculé (estimation)', aide: AIDE_IS },
   { id: 'cotis_patronales', titre: 'Cotisations patronales', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
     rendement: (P) => P['rend.cotis'], categorie: 'cotisations', theta: { id: 'comp.theta.cotis', tau0: 'comp.tau0.cotis', mode: 'point', form: 'elasticite' },
@@ -196,7 +196,7 @@ export function leverTheta(lever, x, P) {
  * IR et CSG : le θ microsimulé remplace entièrement le θ du catalogue (même mécanisme, mesuré par ménage).
  */
 export function microResidualTheta(lever, x, P) {
-  // Même critère que le mode Day 1 : un θ non réel (écart de conformité TVA) n'est jamais remplacé ni diminué.
+  // Même critère que le mode Day 1 : un θ non réel (écart de conformité TVA ; IS, sans entrée microsimulée) n'est jamais remplacé ni diminué.
   if (lever.type === 'depense' || lever.theta?.nonReel) return leverTheta(lever, x, P)
   return 0
 }
@@ -229,8 +229,9 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
     const microMode = supply.microCalibration ?? 'off'
     const useMicro = microMode !== 'off'
     const microAtFull = useMicro ? microBehavioralForLever(lever.id, x, { mode: microMode, ysCase: supply.ysCase }) : null
-    // θ « non réel » par nature (écart de conformité TVA : fraude, achats transfrontaliers) : la part réelle n'en est jamais
-    // retirée — elle est comptée par E5 + E7 et ne fait pas partie de cette fuite (porte Gemini 4 Neon du 7 déc. 2026).
+    // θ « non réel » par nature (écart de conformité TVA : fraude, achats transfrontaliers ; IS : bénéfices déplacés à
+    // l'étranger) : la part réelle n'en est jamais retirée — elle est comptée par E5 + E7 et ne fait pas partie de cette
+    // fuite (décisions de Patrick du 7 déc. 2026).
     const stripReal = thReel > 0 && !lever.theta?.nonReel
     const thetaByYear = Array.from({ length: nYears + 1 }, (_, t) => {
       const r = ramp(t, leverRamp)
