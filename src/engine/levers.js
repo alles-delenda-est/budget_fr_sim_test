@@ -94,7 +94,8 @@ export const LEVERS = [
     statut: 'sourcé', aide: '1 % de la fonction « santé » (COFOG 2024, proxy de l\'ONDAM).' },
   { id: 'travail_assurance_chomage', titre: 'Assurance chômage (allocations)', unite: '% de la ligne', min: -30, max: 30, type: 'depense', signe: -1,
     rendement: (P) => P['base.unedic.allocations'] / 100, categorie: 'prestations', blocs: () => ALL_SECU,
-    statut: 'sourcé', aide: '1 % des allocations de l\'Unédic (37,2 Md€ en 2025) : environ 0,37 Md€. Positif = plus généreux (plus de dépense) ; négatif = resserrement. L\'Unédic est classée en sécurité sociale (ASSO).' },
+    offsetGroup: 'prestations', statut: 'sourcé',
+    aide: '1 % des allocations de l\'Unédic (37,2 Md€ en 2025) : environ 0,37 Md€ brut, dont une part revient par la CSG/CRDS et l\'IR perdus et la hausse du RSA, de la prime d\'activité et des APL (décalage comp.offset.prestations, 20 % par défaut ; policyengine-fr mesure ≈ 35 %). Positif = plus généreux (plus de dépense) ; négatif = resserrement. L\'Unédic est classée en sécurité sociale (ASSO).' },
   { id: 'indexation_pensions', titre: 'Indexation des pensions', unite: 'points par rapport à l\'inflation', min: -3, max: 3, type: 'depense', signe: -1,
     rendement: (P) => (P['ref.derive.a_retraites'][2025] / 100) * P['base.pib.2025'] / 100, categorie: 'prestations', blocs: () => ALL_SECU,
     offsetGroup: 'prestations', statut: 'sourcé',
@@ -186,6 +187,22 @@ export function leverTheta(lever, x, P) {
   return lever.offsetGroup === 'prestations' ? P['comp.offset.prestations'] : 0
 }
 
+/**
+ * Part de θ que la microsimulation policyengine-fr ne couvre pas, à conserver en mode `micro` / `micro_emigration` :
+ * - prestations (offsetParam / offsetGroup) : décalage mécanique. Le moteur part du rendement BRUT ; le θ microsimulé
+ *   des leviers de prestations vaut 0 parce que policyengine-fr déduit déjà ce retour de son propre r_stat (net).
+ *   Le remplacer par 0 effaçait donc le décalage (audit inter-dépôts du 4 déc. 2026, §2.1).
+ * - TVA : écart de conformité comp.theta.tva ; policyengine-fr ne modélise que l'émigration sur la TVA.
+ * IR et CSG : le θ microsimulé remplace entièrement le θ du catalogue (même mécanisme, mesuré par ménage).
+ */
+export function microResidualTheta(lever, x, P) {
+  if (lever.type === 'depense' || lever.categorie === 'tva') return leverTheta(lever, x, P)
+  return 0
+}
+
+/** Composition de deux fuites indépendantes appliquées successivement : 1 − (1 − a)(1 − b). */
+export const composeTheta = (a, b) => 1 - (1 - a) * (1 - b)
+
 /** Étalon statique en Md€ (ex ante) pour x unités : signe × rendement(P, x) × x. */
 export const staticYield = (lever, x, P) => lever.signe * lever.rendement(P, x) * x
 
@@ -216,7 +233,11 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
         if (r === 0) return 0
         const mb = r === 1 ? microAtFull : microBehavioralForLever(lever.id, x * r, { mode: microMode, ysCase: supply.ysCase })
         const tot = microMode === 'micro_emigration' ? mb.thetaTotal : mb.thetaEti
-        return sup ? thetaNonReel(tot, mb.thetaReal * supplyPhase(t - start, sup.L, sup.t0)) : tot
+        const phase = sup ? supplyPhase(t - start, sup.L, sup.t0) : 0
+        const micro = sup ? thetaNonReel(tot, mb.thetaReal * phase) : tot
+        // Le résidu (écart de conformité TVA, décalage prestations) reçoit le même retrait de sa part réelle qu'en mode classique.
+        const residual = microResidualTheta(lever, x * r, P)
+        return composeTheta(micro, thReel > 0 ? thetaNonReel(residual, thReel * phase) : residual)
       }
       const theta = r === 1 ? thetaFull : (r === 0 ? 0 : leverTheta(lever, x * r, P))
       return thReel > 0 ? thetaNonReel(theta, thReel * supplyPhase(t - start, sup.L, sup.t0)) : theta

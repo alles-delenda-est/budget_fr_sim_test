@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { projectScenario, MICRO_CALIBRATION_MODES } from './project.js'
 import { interpolateLeverKnot, microBehavioralForLever } from './microsim-snapshot.js'
 import { encodeScenario, decodeScenario } from '../pages/budget/share.js'
+import { leversToInstruments, microResidualTheta, composeTheta, LEVER_BY_ID } from './levers.js'
+import { resolveParams } from './params.js'
 
 describe('Couplage microsimulé opt-in C1–C4', () => {
   it('C1 : mode par défaut est "micro_emigration" (Day 2b) et "off" reste accessible explicitement en Day 1', () => {
@@ -77,5 +79,52 @@ describe('Couplage microsimulé opt-in C1–C4', () => {
         expect(row.debtRatio * 100).toBeLessThan(1000)
       }
     }
+  })
+})
+
+describe('Mode microsimulé : θ résiduel non couvert par policyengine-fr (audit inter-dépôts §2.1)', () => {
+  const P = resolveParams()
+  const thetaAt = (id, x, mode, t = 3) => leversToInstruments({ [id]: x }, P, 6, undefined, { microCalibration: mode })[0].theta[t]
+
+  it('indexation des pensions : le décalage prestations (20 %) survit au mode micro au lieu d\'être remplacé par θ = 0', () => {
+    for (const mode of MICRO_CALIBRATION_MODES) {
+      expect(thetaAt('indexation_pensions', -1, mode)).toBeCloseTo(P['comp.offset.prestations'], 12)
+      expect(thetaAt('indexation_pensions', 2, mode)).toBeCloseTo(P['comp.offset.prestations'], 12)
+    }
+  })
+
+  it('assurance chômage : même décalage prestations dans tous les modes (auparavant 0 partout)', () => {
+    expect(LEVER_BY_ID.travail_assurance_chomage.offsetGroup).toBe('prestations')
+    for (const mode of MICRO_CALIBRATION_MODES) expect(thetaAt('travail_assurance_chomage', -10, mode)).toBeCloseTo(0.2, 12)
+    const P0 = resolveParams({ 'comp.offset.prestations': 0 })
+    const inst = leversToInstruments({ travail_assurance_chomage: -10 }, P0, 4, undefined, { microCalibration: 'micro_emigration' })[0]
+    expect(inst.theta[3]).toBe(0)
+  })
+
+  it('TVA : l\'écart de conformité est conservé et composé avec l\'émigration microsimulée, 1 − (1 − θ_micro)(1 − θ_écart)', () => {
+    for (const id of ['tva_normal', 'tva_tous_taux']) {
+      for (let t = 1; t <= 6; t++) {
+        const classic = thetaAt(id, 1, 'off', t)
+        const micro = thetaAt(id, 1, 'micro_emigration', t)
+        if (t === 1) expect(classic).toBeGreaterThan(0.02) // plus tard, la part réelle (E5) absorbe l'écart dans les deux modes
+        expect(micro).toBeGreaterThanOrEqual(classic - 1e-12)
+        expect(micro - classic).toBeLessThan(0.001) // émigration TVA ≈ 0,0001 dans le snapshot
+      }
+    }
+  })
+
+  it('IR et CSG : le θ microsimulé remplace entièrement le θ du catalogue (aucun résidu composé)', () => {
+    expect(microResidualTheta(LEVER_BY_ID.ir, 10, P)).toBe(0)
+    expect(microResidualTheta(LEVER_BY_ID.csg, 1, P)).toBe(0)
+    const mb = microBehavioralForLever('csg', 1, { mode: 'micro_emigration' })
+    expect(thetaAt('csg', 1, 'micro_emigration', 1)).toBeLessThanOrEqual(mb.thetaTotal + 1e-12)
+  })
+
+  it('composeTheta : bornes et commutativité', () => {
+    expect(composeTheta(0, 0)).toBe(0)
+    expect(composeTheta(0.2, 0)).toBeCloseTo(0.2, 15)
+    expect(composeTheta(0.2, 0.1)).toBeCloseTo(0.28, 15)
+    expect(composeTheta(0.1, 0.2)).toBeCloseTo(composeTheta(0.2, 0.1), 15)
+    expect(composeTheta(1, 0.3)).toBe(1)
   })
 })
