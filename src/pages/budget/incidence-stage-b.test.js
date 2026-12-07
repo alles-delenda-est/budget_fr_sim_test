@@ -72,4 +72,26 @@ describe('Stage B microsimulation ménages (policyengine-fr)', () => {
     expect(sbS3Ifi.inequalityDelta.gini_delta).toBeCloseTo(MICROSIM_SNAPSHOT.lvt_scenarios.S3_IFI.inequality_delta.gini_delta, 6)
     expect(sbS2Ifi.inequalityDelta.gini_delta).not.toBeCloseTo(sbS3Ifi.inequalityDelta.gini_delta, 4)
   })
+
+  it('retourne null (sans repli sur la variante sans IFI) quand la variante *_IFI demandée est absente du snapshot', () => {
+    const { S2_IFI: _omitted, ...lvtWithoutS2Ifi } = MICROSIM_SNAPSHOT.lvt_scenarios
+    const snapshotWithoutS2Ifi = { ...MICROSIM_SNAPSHOT, lvt_scenarios: lvtWithoutS2Ifi }
+
+    for (const lvtScenario of [
+      { id: 'S2', includeIfi: true },
+      { code: 2, includeIfi: true },
+    ]) {
+      const sb = computeStageBIncidence({ lvtScenario, P, snapshot: snapshotWithoutS2Ifi })
+      expect(sb.lvtKey).toBeNull()
+      expect(sb.hasHouseholdMeasures).toBe(false)
+      expect(sb.mode).toBe('none')
+      expect(sb.deciles).toEqual([])
+    }
+
+    const sbS1Ifi = computeStageBIncidence({ lvtScenario: { id: 'S1', includeIfi: true }, P })
+    expect(sbS1Ifi.lvtKey).toBeNull()
+    expect(sbS1Ifi.hasHouseholdMeasures).toBe(false)
+    expect(sbS1Ifi.mode).toBe('none')
+    expect(sbS1Ifi.deciles).toEqual([])
+  })
 })

@@ -38,19 +38,15 @@ function lvtSnapshotKey(lvtScenario, snapshot = MICROSIM_SNAPSHOT) {
   if (!lvtScenario) return null
   const lvtMap = snapshot.lvt_scenarios ?? {}
   const wantIfi = Boolean(lvtScenario.ifi ?? lvtScenario.includeIfi)
-  if (lvtScenario.id && Object.hasOwn(lvtMap, lvtScenario.id)) {
-    if (wantIfi && !lvtScenario.id.endsWith('_IFI')) {
-      const withIfi = `${lvtScenario.id}_IFI`
-      if (Object.hasOwn(lvtMap, withIfi)) return withIfi
-    }
-    return lvtScenario.id
-  }
-  const byCode = Object.hasOwn(LVT_CODE_TO_KEY, lvtScenario.code) ? LVT_CODE_TO_KEY[lvtScenario.code] : null
-  if (!byCode) return null
-  if (wantIfi && !byCode.endsWith('_IFI') && Object.hasOwn(lvtMap, `${byCode}_IFI`)) {
-    return `${byCode}_IFI`
-  }
-  return Object.hasOwn(lvtMap, byCode) ? byCode : null
+  const baseKey =
+    typeof lvtScenario.id === 'string' && lvtScenario.id
+      ? lvtScenario.id
+      : Object.hasOwn(LVT_CODE_TO_KEY, lvtScenario.code)
+        ? LVT_CODE_TO_KEY[lvtScenario.code]
+        : null
+  if (!baseKey) return null
+  const targetKey = wantIfi && !baseKey.endsWith('_IFI') ? `${baseKey}_IFI` : baseKey
+  return Object.hasOwn(lvtMap, targetKey) ? targetKey : null
 }
 
 function matchExactPreset(values, lvtScenario, snapshot) {
