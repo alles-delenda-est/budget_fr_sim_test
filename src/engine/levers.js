@@ -72,7 +72,7 @@ export const LEVERS = [
     rendement: (P) => P['rend.ir'], categorie: 'ir_csg', theta: { id: 'comp.theta.ir', tau0: 'comp.tau0.ir', mode: 'proportionnel', form: 'elasticite' },
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: AIDE_IR },
   { id: 'is', titre: 'Impôt sur les sociétés', unite: 'points de taux', min: -10, max: 10, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.is'], categorie: 'is', theta: { id: 'comp.theta.is', tau0: 'comp.tau0.is', mode: 'point', form: 'is', nonReel: true },
+    rendement: (P) => P['rend.is'], categorie: 'is', theta: { id: 'comp.theta.is', tau0: 'comp.tau0.is', mode: 'point', form: 'is', nonReel: true, asymBaisse: 'comp.is.asym_baisse' },
     blocs: () => ALL_CENTRAL, statut: 'calculé (estimation)', aide: AIDE_IS },
   { id: 'cotis_patronales', titre: 'Cotisations patronales', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
     rendement: (P) => P['rend.cotis'], categorie: 'cotisations', theta: { id: 'comp.theta.cotis', tau0: 'comp.tau0.cotis', mode: 'point', form: 'elasticite' },
@@ -181,7 +181,16 @@ export function postReformRate(lever, x, P) {
 export function leverTheta(lever, x, P) {
   if (lever.type === 'recette') {
     const t = lever.theta
-    return thetaAtRate(P[t.id], P[t.tau0] / 100, postReformRate(lever, x, P), t.form)
+    const tau0 = clampTau(P[t.tau0] / 100)
+    const tau1 = postReformRate(lever, x, P)
+    const theta = thetaAtRate(P[t.id], tau0, tau1, t.form)
+    // Réaction asymétrique (IS) : une baisse de taux ne fait revenir qu'une fraction `asymBaisse` des bénéfices qu'une
+    // hausse équivalente ferait partir (décision de Patrick du 7 déc. 2026, voir comp.is.asym_baisse).
+    if (t.asymBaisse && tau1 < tau0) {
+      const a = P[t.asymBaisse]
+      return Number.isFinite(a) ? theta * Math.min(1, Math.max(0, a)) : theta
+    }
+    return theta
   }
   if (lever.offsetParam) return P[lever.offsetParam]
   return lever.offsetGroup === 'prestations' ? P['comp.offset.prestations'] : 0

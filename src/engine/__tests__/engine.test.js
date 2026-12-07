@@ -680,7 +680,7 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(yS(is)[8]).toBeCloseTo(sigmaFiscal('is', P).value / 100, 10) // τ = 7 = L
   })
   it('θ non réel : ≥ 0, valeurs centrales attendues, jamais supérieur à θ', () => {
-    const attendu = { cotis_patronales: 0.09, csg: 0.01, tva_normal: 0, ir: 0.10, is: 0.25 }
+    const attendu = { cotis_patronales: 0.09, csg: 0.01, tva_normal: 0, ir: 0.10, is: 0.20 }
     for (const [id, th] of Object.entries(attendu)) {
       const lever = LEVER_BY_ID[id]
       const theta = leverTheta(lever, 1, P)
