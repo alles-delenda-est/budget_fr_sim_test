@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { projectScenario, MICRO_CALIBRATION_MODES } from './project.js'
 import { interpolateLeverKnot, microBehavioralForLever } from './microsim-snapshot.js'
 import { encodeScenario, decodeScenario } from '../pages/budget/share.js'
-import { leversToInstruments, microResidualTheta, composeTheta, LEVER_BY_ID } from './levers.js'
+import { leversToInstruments, microResidualTheta, composeTheta, leverTheta, LEVER_BY_ID } from './levers.js'
 import { resolveParams } from './params.js'
 import { supplyForCase, supplyPhase, thetaNonReel } from './supply.js'
 
@@ -102,24 +102,29 @@ describe('Mode microsimulé : θ résiduel non couvert par policyengine-fr (audi
     expect(inst.theta[3]).toBe(0)
   })
 
-  it('TVA : l\'écart de conformité est conservé et composé avec la réponse microsimulée (marge extensive + émigration), 1 − (1 − θ_micro)(1 − θ_écart)', () => {
+  it('TVA : l\'écart de conformité est conservé tout au long de la montée en charge et composé avec la part non réelle microsimulée, 1 − (1 − θ_micro)(1 − θ_écart)', () => {
     for (const id of ['tva_normal', 'tva_tous_taux']) {
       const mb = microBehavioralForLever(id, 1, { mode: 'micro_emigration' })
       const sup = supplyForCase(id, 1, P)
+      const gap = leverTheta(LEVER_BY_ID[id], 1, P) // écart de conformité au taux après réforme : fuite NON réelle, jamais diminuée de la part réelle
+      expect(gap).toBeGreaterThan(0.02)
       for (let t = 1; t <= 6; t++) {
-        const classic = thetaAt(id, 1, 'off', t)
         const micro = thetaAt(id, 1, 'micro_emigration', t)
         const phase = supplyPhase(t - 1, sup.L, sup.t0)
-        const expected = composeTheta(thetaNonReel(mb.thetaTotal, mb.thetaReal * phase), classic)
+        const expected = composeTheta(thetaNonReel(mb.thetaTotal, mb.thetaReal * phase), gap)
         expect(micro).toBeCloseTo(expected, 12)
-        expect(micro).toBeGreaterThanOrEqual(classic - 1e-12)
-        if (t === 1) {
-          expect(classic).toBeGreaterThan(0.02)
-          expect(micro).toBeGreaterThan(classic + 0.02) // marge extensive non encore transférée à E5 (phase = 0)
-        }
-        if (t === 6) expect(micro - classic).toBeLessThan(0.001) // à pleine montée en charge E5 (phase = 1), seule l'émigration TVA ≈ 0,0001 subsiste
+        expect(micro).toBeGreaterThanOrEqual(gap - 1e-12) // la part réelle n'est retirée qu'une fois, de θ_micro
       }
+      // À pleine montée en charge E5 (phase = 1) : écart ≈ 0,03 + émigration ≈ 0,0001 (auparavant ≈ 0,0001 seulement : l'écart était effacé).
+      expect(thetaAt(id, 1, 'micro_emigration', 6)).toBeGreaterThan(0.02)
     }
+  })
+
+  it('composeTheta borne chaque θ à [0, 1] et neutralise les valeurs non finies', () => {
+    expect(composeTheta(0.1, 0.2)).toBeCloseTo(0.28, 12)
+    expect(composeTheta(-0.5, 0.2)).toBeCloseTo(0.2, 12)
+    expect(composeTheta(1.5, 0.2)).toBe(1)
+    expect(composeTheta(Number.NaN, 0.2)).toBeCloseTo(0.2, 12)
   })
 
   it('IR et CSG : le θ microsimulé remplace entièrement le θ du catalogue (aucun résidu composé)', () => {
