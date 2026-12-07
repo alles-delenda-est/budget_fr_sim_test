@@ -210,6 +210,21 @@ export function microResidualTheta(lever, x, P) {
   return 0
 }
 
+/**
+ * Externalité fiscale (paramètre `lever.theta.recup`, aujourd'hui l'IR seul) : une part κ de la perte non réelle
+ * (déplacements, calendrier) réapparaît sur d'autres assiettes taxées (IS, PFU, épargne retraite) au lieu d'être perdue.
+ *   θ' = θ − κ × max(0, θ_ETI − θ_réel)
+ * θ_ETI − θ_réel est la seule part non réelle (l'émigration et la vraie baisse d'activité ne sont pas récupérées).
+ * Le résultat est borné à 0 (θ du catalogue et de l'instantané est toujours ≥ 0) ; sans paramètre de récupération, θ est inchangé.
+ */
+export function recoveredTheta(lever, theta, thetaEti, thetaReal, P) {
+  const id = lever.theta?.recup
+  if (!id) return theta
+  const kappa = Math.min(1, Math.max(0, P[id]))
+  if (!Number.isFinite(kappa) || !Number.isFinite(thetaEti) || !Number.isFinite(thetaReal)) return theta
+  return Math.max(0, theta - kappa * Math.max(0, thetaEti - thetaReal))
+}
+
 /** Composition de deux fuites indépendantes appliquées successivement : 1 − (1 − a)(1 − b), chaque θ borné à [0, 1]. */
 const clampUnit = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0)
 export const composeTheta = (a, b) => 1 - (1 - clampUnit(a)) * (1 - clampUnit(b))
@@ -257,7 +272,9 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
         return composeTheta(micro, residual)
       }
       const theta = r === 1 ? thetaFull : (r === 0 ? 0 : leverTheta(lever, x * r, P))
-      return stripReal ? thetaNonReel(theta, thReel * supplyPhase(t - start, sup.L, sup.t0)) : theta
+      // Mode Day 1 : la part non réelle n'est connue que si l'effet d'offre est actif (θ_réel > 0) ; sans lui, pas de récupération κ.
+      if (!stripReal) return theta
+      return thetaNonReel(recoveredTheta(lever, theta, theta, thReel, P), thReel * supplyPhase(t - start, sup.L, sup.t0))
     })
     const aBlocks = { centrales: [], securiteSociale: [], locales: [] }
     for (let t = 0; t <= nYears; t++) for (const b of BLOCKS) aBlocks[b].push(total * shares[b] * ramp(t, leverRamp))
