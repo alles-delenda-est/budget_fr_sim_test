@@ -181,7 +181,7 @@ export function postReformRate(lever, x, P) {
 export function leverTheta(lever, x, P) {
   if (lever.type === 'recette') {
     const t = lever.theta
-    const tau0 = P[t.tau0] / 100
+    const tau0 = clampTau(P[t.tau0] / 100)
     const tau1 = postReformRate(lever, x, P)
     const theta = thetaAtRate(P[t.id], tau0, tau1, t.form)
     // Réaction asymétrique (IS) : une baisse de taux ne fait revenir qu'une fraction `asymBaisse` des bénéfices qu'une

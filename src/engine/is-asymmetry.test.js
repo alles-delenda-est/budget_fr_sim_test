@@ -36,3 +36,21 @@ describe('IS : semi-élasticité France et asymétrie hausse / baisse', () => {
     for (const l of Object.values(LEVER_BY_ID)) if (l.id !== 'is') expect(l.theta?.asymBaisse).toBeUndefined()
   })
 })
+
+describe('IS : asymétrie à travers leversToInstruments (rampe, horizon 30 ans)', async () => {
+  const { leversToInstruments } = await import('./levers.js')
+  const P = resolveParams()
+  it('baisse de 10 pts étalée sur 5 ans : θ reste celui d’une baisse à chaque année de la rampe, fini sur 30 ans', () => {
+    const th = leversToInstruments({ is: -10 }, P, 30, undefined, { phasingYears: 5 })[0].theta
+    expect(th[0]).toBe(0)
+    for (let t = 1; t <= 30; t++) {
+      const r = Math.min(1, t / 5)
+      expect(th[t]).toBeCloseTo(0.5 * 0.8 * (0.25 - 0.10 * r), 12)
+      expect(Number.isFinite(th[t])).toBe(true)
+    }
+  })
+  it('hausse de 10 pts : aucune asymétrie, même étalée', () => {
+    const th = leversToInstruments({ is: 10 }, P, 30, undefined, { phasingYears: 5 })[0].theta
+    expect(th[30]).toBeCloseTo(0.8 * 0.35, 12)
+  })
+})
