@@ -196,7 +196,8 @@ export function leverTheta(lever, x, P) {
  * IR et CSG : le θ microsimulé remplace entièrement le θ du catalogue (même mécanisme, mesuré par ménage).
  */
 export function microResidualTheta(lever, x, P) {
-  if (lever.type === 'depense' || lever.categorie === 'tva') return leverTheta(lever, x, P)
+  // Même critère que le mode Day 1 : un θ non réel (écart de conformité TVA) n'est jamais remplacé ni diminué.
+  if (lever.type === 'depense' || lever.theta?.nonReel) return leverTheta(lever, x, P)
   return 0
 }
 
