@@ -127,7 +127,7 @@ const ndcStart = START_YEAR + NDC_START_T
 /** Préréglage « Comptes notionnels (NDC, dès 2028) » (décision D8, forme réduite non validée). */
 export const NDC_PRESET = {
   id: 'comptes_notionnels_ndc',
-  titre: `Comptes notionnels (NDC, dès ${ndcStart})`,
+  titre: `Comptes notionnels (NDC, répartition pure, dès ${ndcStart})`,
   ageDelta: NDC_AGE_DELTA,
   indexDelta: 0,
   ndcActive: true,

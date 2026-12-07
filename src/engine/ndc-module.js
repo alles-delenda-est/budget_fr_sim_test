@@ -1,6 +1,11 @@
 // Module « Comptes notionnels (NDC) » — forme réduite, non validé (note de modèle §6, décision D8).
 // Contrat de module (src/engine/modules.js) : n'écrit jamais dans la dette ni dans les intérêts.
 //
+// Répartition pure, SANS pilier par capitalisation : ce n'est donc pas le « modèle suédois » complet, qui ajoute aux
+// 16 points de cotisation NDC (inkomstpension) 2,5 points versés à un pilier financé obligatoire (premiepension). Le
+// simulateur frère CapiModel modélise, lui, cette variante hybride sous le libellé « Modèle suédois (NDC + capitalisation
+// obligatoire) » (audit inter-dépôts du 4 déc. 2026, §3.1 e ; revue Gemini 4 Neon).
+//
 // Mécanisme (zéro chiffre inventé) :
 //   - Entrée en vigueur : janvier 2028 (t = 2, aligné sur la reprise après le gel LFSS 2026, D8).
 //   - Montée en charge linéaire sur L = 15 cohortes (1/15 en 2028, ..., 15/15 = 1 à partir de 2042).
@@ -23,7 +28,7 @@ export const NDC_RAMP_YEARS = 15
 
 export const NDC_MODULE = {
   id: 'comptes_notionnels_ndc',
-  titre: 'Comptes notionnels (forme réduite, non validé)',
+  titre: 'Comptes notionnels (NDC) — répartition pure, sans capitalisation (forme réduite, non validé)',
   statut: 'non validé',
   sources: [
     'COR, rapport annuel de juin 2026 [S23] : dépenses de retraites à droit en vigueur (14,1 % du PIB en 2025 et 2030, 14,2 % en 2045, 15,3 % en 2070 ; variantes productivité 1,0 % = 14,5 % et 0,4 % = 16,1 %)',
