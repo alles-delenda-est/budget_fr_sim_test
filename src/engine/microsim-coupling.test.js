@@ -120,6 +120,17 @@ describe('Mode microsimulé : θ résiduel non couvert par policyengine-fr (audi
     }
   })
 
+  it('Day 1 (off) : l\'écart de conformité TVA n\'est jamais diminué de la part réelle ; l\'IR, lui, l\'est toujours', () => {
+    for (const id of ['tva_normal', 'tva_tous_taux']) {
+      expect(LEVER_BY_ID[id].theta.nonReel).toBe(true)
+      const gap = leverTheta(LEVER_BY_ID[id], 1, P)
+      for (let t = 1; t <= 6; t++) expect(thetaAt(id, 1, 'off', t)).toBeCloseTo(gap, 12)
+    }
+    // Contrôle : le θ de l'IR (élasticité, contient la part réelle) reste diminué de θ_réel à pleine montée en charge.
+    expect(LEVER_BY_ID.ir.theta.nonReel).toBeUndefined()
+    expect(thetaAt('ir', 10, 'off', 6)).toBeLessThan(leverTheta(LEVER_BY_ID.ir, 10, P) - 0.05)
+  })
+
   it('composeTheta borne chaque θ à [0, 1] et neutralise les valeurs non finies', () => {
     expect(composeTheta(0.1, 0.2)).toBeCloseTo(0.28, 12)
     expect(composeTheta(-0.5, 0.2)).toBeCloseTo(0.2, 12)

@@ -60,10 +60,10 @@ const cofogBlocks = (slug) => (P) => ({
  */
 export const LEVERS = [
   { id: 'tva_normal', titre: 'TVA, taux normal', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.tva_normal'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite' },
+    rendement: (P) => P['rend.tva_normal'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: 'Un point de TVA au taux normal : environ 7,5 Md€ (DG Trésor).' },
   { id: 'tva_tous_taux', titre: 'TVA, tous les taux', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.tva_tous_taux'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite' },
+    rendement: (P) => P['rend.tva_tous_taux'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: 'Un point sur tous les taux : environ 11,4 Md€ nets. Ne pas cumuler avec le levier « taux normal ».' },
   { id: 'csg', titre: 'CSG, toutes assiettes', unite: 'points de taux', min: -3, max: 3, type: 'recette', signe: 1,
     rendement: (P) => P['rend.csg'], categorie: 'ir_csg', theta: { id: 'comp.theta.csg', tau0: 'comp.tau0.csg', mode: 'point', form: 'elasticite' },
@@ -196,7 +196,8 @@ export function leverTheta(lever, x, P) {
  * IR et CSG : le θ microsimulé remplace entièrement le θ du catalogue (même mécanisme, mesuré par ménage).
  */
 export function microResidualTheta(lever, x, P) {
-  if (lever.type === 'depense' || lever.categorie === 'tva') return leverTheta(lever, x, P)
+  // Même critère que le mode Day 1 : un θ non réel (écart de conformité TVA) n'est jamais remplacé ni diminué.
+  if (lever.type === 'depense' || lever.theta?.nonReel) return leverTheta(lever, x, P)
   return 0
 }
 
@@ -228,6 +229,9 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
     const microMode = supply.microCalibration ?? 'off'
     const useMicro = microMode !== 'off'
     const microAtFull = useMicro ? microBehavioralForLever(lever.id, x, { mode: microMode, ysCase: supply.ysCase }) : null
+    // θ « non réel » par nature (écart de conformité TVA : fraude, achats transfrontaliers) : la part réelle n'en est jamais
+    // retirée — elle est comptée par E5 + E7 et ne fait pas partie de cette fuite (porte Gemini 4 Neon du 7 déc. 2026).
+    const stripReal = thReel > 0 && !lever.theta?.nonReel
     const thetaByYear = Array.from({ length: nYears + 1 }, (_, t) => {
       const r = ramp(t, leverRamp)
       if (microAtFull) {
@@ -243,7 +247,7 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
         return composeTheta(micro, residual)
       }
       const theta = r === 1 ? thetaFull : (r === 0 ? 0 : leverTheta(lever, x * r, P))
-      return thReel > 0 ? thetaNonReel(theta, thReel * supplyPhase(t - start, sup.L, sup.t0)) : theta
+      return stripReal ? thetaNonReel(theta, thReel * supplyPhase(t - start, sup.L, sup.t0)) : theta
     })
     const aBlocks = { centrales: [], securiteSociale: [], locales: [] }
     for (let t = 0; t <= nYears; t++) for (const b of BLOCKS) aBlocks[b].push(total * shares[b] * ramp(t, leverRamp))
