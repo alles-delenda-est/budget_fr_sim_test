@@ -200,8 +200,9 @@ export function microResidualTheta(lever, x, P) {
   return 0
 }
 
-/** Composition de deux fuites indépendantes appliquées successivement : 1 − (1 − a)(1 − b). */
-export const composeTheta = (a, b) => 1 - (1 - a) * (1 - b)
+/** Composition de deux fuites indépendantes appliquées successivement : 1 − (1 − a)(1 − b), chaque θ borné à [0, 1]. */
+const clampUnit = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0)
+export const composeTheta = (a, b) => 1 - (1 - clampUnit(a)) * (1 - clampUnit(b))
 
 /** Étalon statique en Md€ (ex ante) pour x unités : signe × rendement(P, x) × x. */
 export const staticYield = (lever, x, P) => lever.signe * lever.rendement(P, x) * x
@@ -235,9 +236,11 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
         const tot = microMode === 'micro_emigration' ? mb.thetaTotal : mb.thetaEti
         const phase = sup ? supplyPhase(t - start, sup.L, sup.t0) : 0
         const micro = sup ? thetaNonReel(tot, mb.thetaReal * phase) : tot
-        // Le résidu (écart de conformité TVA, décalage prestations) reçoit le même retrait de sa part réelle qu'en mode classique.
+        // Le résidu (écart de conformité TVA, décalage prestations) est une fuite NON réelle : la part réelle a déjà été retirée
+        // une fois, de `tot` (mb.thetaReal × phase). Lui retirer aussi thReel la comptait deux fois et effaçait l'écart de
+        // conformité TVA à pleine montée en charge (porte Gemini 4 Neon du 7 déc. 2026).
         const residual = microResidualTheta(lever, x * r, P)
-        return composeTheta(micro, thReel > 0 ? thetaNonReel(residual, thReel * phase) : residual)
+        return composeTheta(micro, residual)
       }
       const theta = r === 1 ? thetaFull : (r === 0 ? 0 : leverTheta(lever, x * r, P))
       return thReel > 0 ? thetaNonReel(theta, thReel * supplyPhase(t - start, sup.L, sup.t0)) : theta
