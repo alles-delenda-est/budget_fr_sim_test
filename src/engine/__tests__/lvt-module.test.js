@@ -20,10 +20,10 @@ const NET = [2, 3, 4, 5] // scénarios avec capitalisation (S2, S2 avec IFI, S3,
 /** Plein effet dès 2027 (D12, décision du 24 nov. 2026) : 0 en 2026, 1 ensuite. */
 const on = (t) => (t >= LVT_START_T ? 1 : 0)
 
-describe('rendements LVTShift (yields.json importé, commit 322190e, 12 nov. 2026) : gardes de non-régression', () => {
+describe('rendements LVTShift (yields.json importé, commit de85827, 25 nov. 2026) : gardes de non-régression', () => {
   it('métadonnées datées', () => {
-    expect(LVT_SNAPSHOT_META.commit).toBe('322190e')
-    expect(LVT_SNAPSHOT_META.date).toBe('2026-11-12')
+    expect(LVT_SNAPSHOT_META.commit).toBe('de85827')
+    expect(LVT_SNAPSHOT_META.date).toBe('2026-11-25')
     expect(LVT_SNAPSHOT_META.anneeReference).toBe(2025)
   })
   const EXPECTED = {
@@ -77,7 +77,7 @@ describe('rendements LVTShift (yields.json importé, commit 322190e, 12 nov. 202
     expect(byId.ifi.montant).toBe(2332 / 1000)
     expect([byId.pv_ir_ps.drapeau, byId.loyers_ir_ps.drapeau, byId.ifi.drapeau]).toEqual(['plusValues', 'revenusLocatifs', 'ifi'])
     for (const l of LVT_IMPOTS_NATIONAUX_SUPPRIMES) {
-      expect(l.source).toMatch(/322190e/)
+      expect(l.source).toMatch(/de85827/)
       expect(l.source).toMatch(/https:\/\//)
       expect(['relu', 'LVTShift']).toContain(l.statut)
     }
