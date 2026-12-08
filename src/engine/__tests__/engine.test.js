@@ -22,12 +22,12 @@ const YARDSTICKS = {
   ir: { x: 1, md: 1.0 },
   is: { x: 1, md: P['rend.is'] },
   cotis_patronales: { x: 1, md: P['rend.cotis'] },
-  dep_enseignement: { x: -1, md: 1.49 },
-  dep_defense: { x: -1, md: 0.54 },
-  dep_ordre_securite: { x: -1, md: 0.52 },
-  dep_affaires_eco: { x: -1, md: 1.66 },
-  ondam: { x: -1, md: 2.61 },
-  indexation_pensions: { x: -1, md: 4.217 },
+  dep_enseignement: { x: -1, md: 1.496 }, // COFOG 2025 (base.cofog.*, Insee tableau 3.301)
+  dep_defense: { x: -1, md: 0.567 },
+  dep_ordre_securite: { x: -1, md: 0.531 },
+  dep_affaires_eco: { x: -1, md: 1.688 },
+  ondam: { x: -1, md: 2.676 },
+  indexation_pensions: { x: -1, md: 4.223 }, // 1 % de 14,12 % × 2 991 Md€ (COR annuel 2025)
   travail_assurance_chomage: { x: -1, md: 0.372 },
   age_legal: { x: 1, md: 4.95, t: 8 },
 }
@@ -79,9 +79,9 @@ describe('référence', () => {
 describe('dérive de référence mesurée depuis 2025', () => {
   it('dA et dB partent de 2025 : les trajectoires santé et « autres dépenses » comptent t + 1 années', () => {
     const r = projectScenario({ overrides: { 'ref.derive.a_sante': 0.1, 'ref.derive.b_autres': 0.05 } })
-    expect(r.total[0].driftA).toBeCloseTo(0.001, 10) // (14,1 − 14,1) + 0,1 pt × 1 an depuis 2025
+    expect(r.total[0].driftA).toBeCloseTo(0.0011, 10) // (14,13 − 14,12) + 0,1 pt × 1 an depuis 2025 (COR annuel)
     expect(r.total[0].driftB).toBeCloseTo(0.0005, 10)
-    expect(r.total[4].driftA).toBeCloseTo(0.005, 10)
+    expect(r.total[4].driftA).toBeCloseTo(0.0045, 10) // (14,07 − 14,12) + 0,1 pt × 5 ans
     expect(r.total[4].driftB).toBeCloseTo(0.0025, 10)
   })
   it('le solde de 2026 reste ancré (pas de double compte), et se dégrade ensuite de d(t) − d(0)', () => {
@@ -96,12 +96,16 @@ describe('dérive de référence mesurée depuis 2025', () => {
 describe('solde primaire de référence : comparateurs seulement', () => {
   it('la référence n\'est pas forcée sur la trajectoire du Gouvernement (−2,1 % en 2027)', () => {
     const r = projectScenario({}).total
-    expect(r[1].primaryBalanceRatio * 100).toBeCloseTo(-2.86, 1)
+    // −3,18 % : −2,86 % avant la revue de déc. 2026, puis CEBGE retirée (−0,23 pt), COR 2027 à 14,22 % (−0,09 pt), santé + dépendance (−0,02 pt),
+    // médianes OCDE EO 120 et compte APU d'août (+0,02 pt environ)
+    expect(r[1].primaryBalanceRatio * 100).toBeCloseTo(-3.18, 1)
     const gouv = P['cmp.gouv.solde.2027'] + P['cmp.gouv.interets.2027'] // −2,1
     expect(gouv).toBeCloseTo(-2.1, 10)
     expect(r[1].primaryBalanceRatio * 100 - gouv).toBeLessThan(-0.5) // écart rapporté, non comblé
     const ce = P['cmp.ce.solde.2027'] + P['cmp.ce.interets.2027'] // −2,6 (Commission, automne 2026)
-    expect(Math.abs(r[1].primaryBalanceRatio * 100 - ce)).toBeLessThan(0.3)
+    // Borne relevée de 0,3 à 0,65 pt (revue de déc. 2026) : l'écart à la Commission passe de 0,26 à 0,58 pt, dont 0,23 pt
+    // de CEBGE retirée en droit en vigueur (ref.mesures_temp.cebge) et 0,09 pt de COR annuel (14,22 % en 2027 contre 14,12 % en 2025).
+    expect(Math.abs(r[1].primaryBalanceRatio * 100 - ce)).toBeLessThan(0.65)
   })
 })
 
@@ -478,7 +482,7 @@ describe('paramètres d\'offre décidés le 17 novembre (offre.sigma.*, offre.la
   it('valeurs bas / central / haut, délais L et t0', () => {
     const edHaut = (0.8 * LEVER_BY_ID.dep_enseignement.rendement(P)) / (P['base.pib.2025'] / 100) // 0,8 % du PIB par point de PIB -> par % de la ligne
     expect(triple('offre.sigma.enseignement')).toEqual([0, 0, edHaut])
-    expect(edHaut).toBeCloseTo(0.03985, 4)
+    expect(edHaut).toBeCloseTo(0.04001, 4) // 0,8 × 1,496 / 29,91 (COFOG 2025)
     expect([P['offre.lag.enseignement'], P['offre.t0.enseignement']]).toEqual([35, 8])
     expect(P['offre.lag.tva']).toBe(5)
     expect(triple('offre.sigma.age_legal')).toEqual([0.30, 0.50, 0.70]) // décision du 23 nov. 2026 (DG Trésor mars 2026, COR juin 2026 Tableau 2.10)
@@ -589,7 +593,7 @@ describe('remarques de la revue de la PR n° 6', () => {
   })
   it('ref.derive.a_sante : le haut (longue durée comprise) est documenté et seule cette composante porte la longue durée', () => {
     const q = PARAM_BY_ID['ref.derive.a_sante']
-    expect(q.high).toBeCloseTo(1.37 / 45, 10)
+    expect(q.high).toBeCloseTo((1.37 + 2.89) / 45, 10) // scénario de risque de la Commission (santé + longue durée)
     expect(q.explanation).toMatch(/double comptage/)
     // b_autres est estimé hors GF07 (santé) et GF1002 (vieillesse) : aucun double comptage avec la longue durée
     expect(PARAM_BY_ID['ref.derive.b_autres'].explanation).toMatch(/GF07.*GF1002/)
@@ -801,7 +805,7 @@ describe('vérification primaire Day 0 : ventilation COFOG Eurostat 2024 et para
     expect(PARAMS.filter((q) => q.status === 'de mémoire')).toEqual([])
     expect(PARAMS.filter((q) => q.status === 'à collecter')).toEqual([])
     expect(PARAMS.filter((q) => q.status === 'à valider')).toEqual([])
-    expect(PARAMS.filter((q) => q.status === 'sourcé (secondaire)').map((q) => q.id)).toEqual(['dem.m.is'])
+    expect(PARAMS.filter((q) => q.status === 'sourcé (secondaire)').map((q) => q.id)).toEqual(['dem.m.is', 'rend.tva_normal', 'rend.tva_tous_taux'])
     expect(PARAM_BY_ID['dem.m.ir_csg'].source).toMatch(/Mésange.*0,41/)
     expect(PARAM_BY_ID['comp.theta.cotis'].source).toMatch(/Bozio, Breda et Grenet/)
     expect([PARAM_BY_ID['comp.offset.prestations'].value, PARAM_BY_ID['comp.offset.prestations'].status]).toEqual([0.20, 'sourcé (fourchette), centre choisi'])
@@ -811,10 +815,11 @@ describe('vérification primaire Day 0 : ventilation COFOG Eurostat 2024 et para
     // Repères AFT sur le même périmètre (OAT nominales à taux fixe de moyen et long terme) : 2026 = moyenne pondérée adju_MT + adju_LT, indexées exclues
     expect(PARAM_BY_ID['cmp.aft.taux_emission.2025'].value).toBe(3.14)
     expect((145.31 * 3.219 + 146.29 * 3.989) / (145.31 + 146.29)).toBeCloseTo(3.605, 3)
-    expect(PARAM_BY_ID['ref.derive.a_sante'].value).toBeCloseTo(0.66 / 45, 8)
-    expect(PARAM_BY_ID['ref.derive.a_sante'].high).toBeCloseTo(1.37 / 45, 8)
+    expect(PARAM_BY_ID['ref.derive.a_sante'].value).toBeCloseTo(1.37 / 45, 8) // santé + longue durée (décision du 8 déc. 2026)
+    expect(PARAM_BY_ID['ref.derive.a_sante'].low).toBeCloseTo(0.66 / 45, 8)
+    expect(PARAM_BY_ID['ref.derive.a_sante'].high).toBeCloseTo((1.37 + 2.89) / 45, 8)
     expect(PARAM_BY_ID['ref.derive.a_sante'].status).toBe('sourcé (fourchette), centre choisi')
-    expect(PARAM_BY_ID['rend.is'].status).toBe('calculé (estimation)')
+    expect(PARAM_BY_ID['rend.is'].status).toBe('sourcé (calcul)')
     expect(PARAM_BY_ID['macro.pi.long'].status).toBe('sourcé (fourchette), centre choisi')
   })
 })
@@ -825,7 +830,7 @@ describe('suivi de l\'audit Day 0 (PR #30/#32) : corrections de sources et fourc
     expect(range('comp.theta.csg')).toEqual([0.01, 0.03, 0.05, 'sourcé (fourchette), centre choisi'])
     expect(range('comp.theta.ir')).toEqual([0.14, 0.35, 0.62, 'sourcé (fourchette), centre choisi'])
     expect(range('rend.cotis')).toEqual([7.0, 7.4, 10, 'sourcé (fourchette), centre choisi'])
-    expect(range('rend.is')).toEqual([2.0, 2.3, 3.0, 'calculé (estimation)'])
+    expect(range('rend.is')).toEqual([2.3, 2.6, 2.9, 'sourcé (calcul)'])
     expect(range('comp.theta.cotis')).toEqual([0.05, 0.15, 0.30, 'sourcé (fourchette), centre choisi'])
     expect(range('dem.m.prestations')).toEqual([0.2, 0.45, 0.8, 'calculé (estimation)'])
     expect(range('dem.m.cotisations')).toEqual([0.2, 0.4, 0.7, 'sourcé (fourchette), centre choisi'])
@@ -863,12 +868,12 @@ describe('suivi de l\'audit Day 0 (PR #30/#32) : corrections de sources et fourc
 })
 
 describe('indexation des pensions : unité et signe cohérents', () => {
-  it('unité « points par rapport à l\'inflation » et signe conservé (−1 améliore le solde de +4,217 Md€)', () => {
+  it('unité « points par rapport à l\'inflation » et signe conservé (−1 améliore le solde de +4,223 Md€)', () => {
     const l = LEVER_BY_ID.indexation_pensions
     expect(l.unite).toBe('points par rapport à l\'inflation')
     expect(l.signe).toBe(-1)
-    expect(staticYield(l, -1, P)).toBeCloseTo(4.217, 2)
-    expect(staticYield(l, 1, P)).toBeCloseTo(-4.217, 2)
+    expect(staticYield(l, -1, P)).toBeCloseTo(4.223, 2)
+    expect(staticYield(l, 1, P)).toBeCloseTo(-4.223, 2)
   })
 })
 
@@ -949,7 +954,8 @@ describe('âge légal de départ en retraite (recalibré sur sources primaires l
     expect(rFull.total[1].yD).toBe(0)
     for (let t = 2; t <= 8; t++) expect(rFull.total[t].yD).toBeLessThan(0)
     // Recettes d'affichage : excluent age_legal.exPost (levier de dépense), ne varient qu'avec le PIB
-    const revShare = P['base.recettes.apu'] / Y0
+    // Part de recettes d'affichage hors CEBGE à partir de 2027 (t ≥ 1)
+    const revShare = P['base.recettes.apu'] / Y0 - P['ref.mesures_temp.cebge'] / 100
     for (const t of [2, 5, 8]) {
       expect(rFull.total[t].revenue - refFull.total[t].revenue).toBeCloseTo(revShare * (rFull.total[t].gdp - refFull.total[t].gdp), 8)
     }
@@ -1415,7 +1421,7 @@ describe('montée en charge pluriannuelle (phasingYears : 1, 3, 5 ans)', () => {
     expect(() => projectScenario({ horizon: 'constructor' })).toThrow(/horizon inconnu/)
     const pMut = resolveParams()
     pMut['ref.derive.a_retraites'][2025] = 99
-    expect(PARAM_BY_ID['ref.derive.a_retraites'].value[2025]).toBe(14.1)
+    expect(PARAM_BY_ID['ref.derive.a_retraites'].value[2025]).toBe(14.12)
     expect(() => interpolateSeries(PARAM_BY_ID['ref.derive.a_retraites'].value, Number.NaN)).toThrow(/invalide/)
   })
 })

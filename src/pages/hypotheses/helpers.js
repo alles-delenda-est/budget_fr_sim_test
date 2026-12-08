@@ -50,7 +50,7 @@ const COFOG_LABELS = {
   environnement: 'Protection de l\'environnement',
 }
 
-/** Dépenses par fonction COFOG 2024 (Insee), triées par montant décroissant. */
+/** Dépenses par fonction COFOG 2025 (Insee), triées par montant décroissant. */
 export function buildCofogRows(P) {
   return PARAMS
     .filter((q) => q.id.startsWith('base.cofog.'))
@@ -164,8 +164,12 @@ export function lvtSupplyInfo(P) {
 export function formatParamValue(q) {
   if (typeof q.value === 'number') return paramRange(q) || '—'
   if (q.value && typeof q.value === 'object') {
-    const entries = Object.entries(q.value)
-      .sort(([a], [b]) => Number(a) - Number(b))
+    // Série annuelle longue (COR) : résumée aux années clés (première, décennies, dernière).
+    const sorted = Object.entries(q.value).sort(([a], [b]) => Number(a) - Number(b))
+    const keep = sorted.length > 8
+      ? sorted.filter(([y], i) => i === 0 || i === sorted.length - 1 || Number(y) % 10 === 0)
+      : sorted
+    const entries = keep
       .map(([y, v]) => `${y} : ${fmt(v, 1)} %`)
       .join(' · ')
     const lastYear = Object.keys(q.value).map(Number).sort((a, b) => a - b).at(-1)
@@ -193,7 +197,7 @@ export const PARAM_GROUP_DEFS = [
   { id: 'dette', titre: 'Dette et taux d\'intérêt (E9–E10)', match: (id) => id.startsWith('dette.') },
   { id: 'rend', titre: 'Rendements statiques et étalons (§3.1)', match: (id) => id.startsWith('rend.') },
   { id: 'base', titre: 'Comptes de base 2025, agrégats et clés de bloc (§1)', match: (id) => (id.startsWith('base.') && !id.startsWith('base.cofog.') && id !== 'base.chomage' && id !== 'base.chomage_ref') || id.startsWith('bloc.') },
-  { id: 'cofog', titre: 'Dépenses par fonction COFOG 2024 (§1.1)', match: (id) => id.startsWith('base.cofog.') },
+  { id: 'cofog', titre: 'Dépenses par fonction COFOG 2025 (§1.1)', match: (id) => id.startsWith('base.cofog.') },
   { id: 'cmp', titre: 'Comparateurs officiels (jamais des cibles, §1.2 et §5)', match: (id) => id.startsWith('cmp.') },
 ]
 

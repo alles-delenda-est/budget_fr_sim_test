@@ -1,6 +1,6 @@
 # Guide des hypothèses en langage clair — où concentrer votre attention
 
-Ce guide résume, sans jargon ni symbole grec, les **230 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
+Ce guide résume, sans jargon ni symbole grec, les **231 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
 
 ---
 
@@ -41,7 +41,12 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
 
 ## Priorité 3 — Ce qui est déjà solidement établi (rien à refaire)
 
-- **214 paramètres sur 230** proviennent directement de sources institutionnelles primaires (Insee comptes 2025, DGFiP Statistiques n° 53, CCSS oct. 2026, AFT adjudications 2026, COR juin 2026, Commission européenne *Ageing Report* & *AMECO*, Banque de France, FMI, OCDE, Unédic).
+- **D'où viennent les 231 paramètres (8 déc. 2026, décompte par statut, vérifiable dans l'onglet Hypothèses) :**
+  - **146** reposent sur un chiffre officiel ou un texte de loi lu à la source, ou sur un calcul direct à partir de ce chiffre (statuts « sourcé » et « sourcé (calcul) » : comptes de l'Insee, lois de finances, DGFiP, CCSS, AFT, COR, Commission européenne, Banque de France, FMI, OCDE, Unédic, codes et traités). Exceptions signalées dans les sources : deux rendements repris de FIPECO (IR, CSG), un taux d'amortissement fiscal de la Tax Foundation et un plafond tiré d'une revue de littérature ;
+  - **69** sont des coefficients de comportement ou des hypothèses dont la fourchette vient de la littérature économique, y compris des documents de travail de la Banque de France, de l'Insee ou de la Commission, et dont le centre est un choix documenté (« sourcé (fourchette), centre choisi ») ;
+  - **9** sont des estimations internes calculées (« calculé (estimation) ») ;
+  - **3** reposent sur une source secondaire (« sourcé (secondaire) » : les deux rendements de la TVA, relayés par Vie-publique faute de document primaire publié, et un paramètre de demande) ;
+  - **4** ne sont pas validés (« non validé »).
 - **0 paramètre** en statut *« de mémoire »*, *« à collecter »* ou *« à valider »*.
 - **Exactitude comptable vérifiée :** la décomposition du solde par cause et la ventilation par bloc APU / groupe payeur (`G1`–`G5`) bouclent à moins de `10⁻⁶ Md€` sur l'ensemble des horizons et des combinaisons testées.
 

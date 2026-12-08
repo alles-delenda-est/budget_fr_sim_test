@@ -83,9 +83,10 @@ describe('NDC_MODULE : rampe 15 ans dès 2028 et ancrage exact sur COR 2026', ()
         const expected = phase * (driftPct / 100)
         expect(inst.aBlocks.securiteSociale[t]).toBeCloseTo(expected, 12)
       }
-      // Plein effet atteint dès 2042 (t = 16) : phase = 1
+      // Plein effet atteint dès 2042 (t = 16) : phase = 1. Le plancher à 0 compte : en productivité haute,
+      // le COR 2056 (14,07 %) reste sous son niveau de 2025 (14,12 %).
       const y2056 = interpolateSeries(cor.series, 2056)
-      expect(inst.aBlocks.securiteSociale[30]).toBeCloseTo((y2056 - cor2025) / 100, 12)
+      expect(inst.aBlocks.securiteSociale[30]).toBeCloseTo(Math.max(0, y2056 - cor2025) / 100, 12)
     }
   })
 
@@ -96,7 +97,8 @@ describe('NDC_MODULE : rampe 15 ans dès 2028 et ancrage exact sur COR 2026', ()
     }
     expect(a56('basse')).toBeGreaterThan(a56('central'))
     expect(a56('central')).toBeGreaterThan(a56('haute'))
-    expect(a56('haute')).toBeGreaterThan(0)
+    // Productivité haute : le COR annuel reste sous 14,12 % (2025) jusqu'après 2056, donc l'économie 2056 est nulle.
+    expect(a56('haute')).toBeGreaterThanOrEqual(0)
   })
 
   it('respecte comp.offset.prestations (0,20 par défaut, surchargeable dans theta)', () => {
@@ -116,6 +118,11 @@ describe('NDC_MODULE : rampe 15 ans dès 2028 et ancrage exact sur COR 2026', ()
 
 describe('Préréglage Comptes notionnels complet (age_legal: 1 + NDC_MODULE)', () => {
   it('tourne proprement sur tous horizons × ysCase × variantes COR (zéro NaN, décomposition exacte, titre module)', () => {
+    // Le module NDC économise max(0, COR(y) − COR(2025)). La série annuelle du COR (juin 2026) reste sous son niveau
+    // de 2025 (14,12 %) jusqu'à 2044 environ en référence, après 2056 en productivité haute, et le dépasse dès 2037
+    // en productivité basse : l'effet statique final n'est positif qu'à 30 ans (référence, productivité basse) et,
+    // en productivité basse, dès l'horizon 2040 (14,20 % en 2040).
+    const NDC_POSITIVE = new Set(['trenteAns:central', 'trenteAns:basse', 'jusqua2040:basse'])
     for (const cor of COR_VARIANTS) {
       const overrides = buildPensionOverrides({ corVariant: cor.id })
       for (const h of Object.keys(HORIZONS)) {
@@ -150,7 +157,13 @@ describe('Préréglage Comptes notionnels complet (age_legal: 1 + NDC_MODULE)', 
           const ndcLine = dLast.lines.find((l) => l.key === `static:${NDC_MODULE.id}`)
           expect(ndcLine).toBeDefined()
           expect(ndcLine.label).toBe(`${NDC_MODULE.titre} : effet statique`)
-          expect(ndcLine.montant).toBeGreaterThan(0)
+          expect(ndcLine.montant).toBeGreaterThanOrEqual(0)
+          if (NDC_POSITIVE.has(`${h}:${cor.id}`)) expect(ndcLine.montant).toBeGreaterThan(0)
+          else expect(ndcLine.montant).toBeCloseTo(0, 12)
+          for (let t = 0; t <= lastT; t++) {
+            const line = decomposeAtYear(res, ref, t, EPS, EPS_OFFRE).lines.find((l) => l.key === `static:${NDC_MODULE.id}`)
+            if (line) expect(line.montant).toBeGreaterThanOrEqual(0)
+          }
         }
       }
     }
