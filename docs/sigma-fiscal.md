@@ -84,7 +84,7 @@ Dans le cas simple d'un coin uniforme `T` sur le travail, la recette est maximal
 2. **Pas de plafond Gemini** pour les impôts larges sur le travail (cotisations, CSG, TVA, IR). Le plafond de l'IS ne mord pas (0,04 contre 0,15).
 3. **θ réduit à sa partie non réelle** quand σ ≠ 0 : θ_non réel = max(0, θ − θ_réel), où θ_réel est la perte de recette propre due à la baisse du PIB, rapportée au rendement statique.
 4. **TVA alignée sur la méthode** : central −0,19 % du PIB par point de hausse (bas −0,27, haut −0,10 ; consommation des ménages Insee 2025, 1 545,9 Md€) ; tous taux à l'échelle du rendement.
-5. **IR** : taux marginal moyen pondéré par les revenus **21 %** du revenu imposable (calculé, fourchette 18–23 %, voir section 7), soit environ 16 % du salaire brut ; σ activé avec la même méthode ; résultat marqué « non validé — avis demandé » et inscrit parmi les questions aux relecteurs.
+5. **IR** : taux marginal moyen pondéré par les revenus **21 %** du revenu imposable (calculé, fourchette 18–23 %, voir section 7), soit environ 16 % du salaire brut ; σ activé avec la même méthode ; résultat marqué « estimé — avis demandé » et inscrit parmi les questions aux relecteurs.
 6. Levier « allègements généraux » (bas salaires, élasticité de la demande) et cotisations au niveau du Smic : reportés après le Day 0.
 
 ## 7. Taux marginal moyen de l'IR (calcul du 18 novembre)

@@ -330,8 +330,8 @@ export default function HypothesesPage() {
                         <div className="hyp-sub">
                           σ {l.supply.mode} · L = {fmt(l.supply.L, 0)} ans{l.supply.t0 > 0 ? `, t0 = ${fmt(l.supply.t0, 0)} ${l.supply.t0 > 1 ? 'ans' : 'an'}` : ''}
                         </div>
-                        {l.supply.statut === 'non validé' && (
-                          <div className="hyp-flag-note"><StatusBadge status="non validé" /> avis demandé</div>
+                        {l.supply.statut === 'estimé' && (
+                          <div className="hyp-flag-note"><StatusBadge status="estimé" /> avis demandé</div>
                         )}
                       </>
                     ) : (

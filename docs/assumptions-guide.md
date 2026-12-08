@@ -13,7 +13,7 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
    - *Pourquoi ça joue autant :* une inflation plus élevée fait monter le PIB en euros courants plus vite que le stock d'ancienne dette émis à taux fixe ; une inflation trop basse pèse mécaniquement sur le ratio dette/PIB.
 2. **La tendance spontanée des dépenses hors retraites et santé (`ref.derive.b_autres` — retenu : +0,03 pt de PIB/an, fourchette 0 à +0,09)**
    - *Effet 2036 :* **~5,6 points de PIB d'écart** (158,5 % à 164,1 %) ; **~151 points à 30 ans**.
-   - *Pourquoi ça joue autant :* estime de combien les « autres dépenses » (État, collectivités, aides, investissement) augmentent sans mesure nouvelle. Le chiffre est calculé directement sur les séries Eurostat 1995–2024 (médiane à 0,03 pt/an, marquée *calculé (estimation)*).
+   - *Pourquoi ça joue autant :* estime de combien les « autres dépenses » (État, collectivités, aides, investissement) augmentent sans mesure nouvelle. Le chiffre est calculé directement sur les séries Eurostat 1995–2024 (médiane à 0,03 pt/an, marquée *estimé*).
 3. **Le taux d'emprunt de l'État à long terme (`dette.y_long` — retenu : 4,89 %, fourchette 4,4 % à 5,3 %)**
    - *Effet 2036 :* **~4,6 points de PIB** (157,9 % à 162,5 %) ; **~95 points à 30 ans**.
    - *Origine :* série Eurostat officielle d'octobre 2026 recoupée aux adjudications AFT.
@@ -28,11 +28,11 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
 
 ## Priorité 2 — Les 3 choix de jugement à valider avant publication v1.0
 
-1. **L'effet économique d'une hausse d'impôt sur le revenu (`ir`)** — *statut : non validé — avis demandé*
+1. **L'effet économique d'une hausse d'impôt sur le revenu (`ir`)** — *statut : estimé — avis demandé*
    - *Question simple :* quand on augmente l'impôt sur le revenu, est-ce que la baisse de travail ou d'heures travaillées réduit assez le PIB pour faire perdre une partie importante de la recette (voire coûter net à long terme) ?
-   - *État actuel :* le curseur fonctionne et affiche explicitement le bandeau *« non validé — avis demandé »* partout où il apparaît (panneau des leviers, décomposition, note de synthèse).
+   - *État actuel :* le curseur fonctionne et affiche explicitement le bandeau *« estimé — avis demandé »* partout où il apparaît (panneau des leviers, décomposition, note de synthèse).
    - *Part récupérée (7 déc. 2026) :* une partie des revenus qui échappent à la hausse n'est pas perdue : elle reste dans les sociétés et paie l'impôt sur les sociétés, puis la flat tax. Le simulateur en compte 20 % (fourchette 10 à 35 %) de la perte qui ne vient ni d'une vraie baisse du travail ni de départs à l'étranger (`comp.recup.ir`).
-2. **Les modules optionnels (taxe sur la valeur du sol LVT & comptes notionnels NDC)** — *statut : non validé*
+2. **Les modules optionnels (taxe sur la valeur du sol LVT & comptes notionnels NDC)** — *statut : estimé*
    - Désactivés par défaut ; ne changent rien aux scénarios standards tant que l'utilisateur ne les coche pas explicitement.
 3. **Ce que fait le modèle au-delà de 180 % et 260 % de dette à 30 ans**
    - Au-delà des niveaux historiquement observés en zone euro (~180 % PIB), prolonger la réaction linéaire des taux est une convention arithmétique signalée automatiquement par des bandeaux gradués et le grisé au-delà du palier 2.

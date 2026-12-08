@@ -154,7 +154,7 @@ describe('Hypothèses : catalogue des leviers et σ', () => {
     const byId = Object.fromEntries(catalog.map((c) => [c.id, c]))
     expect(byId.tva_normal.supply.mode).toBe('calculé')
     expect(byId.ir.supply.mode).toBe('calculé')
-    expect(byId.ir.supply.statut).toBe('non validé')
+    expect(byId.ir.supply.statut).toBe('estimé')
     expect(byId.is.supply.mode).toBe('calculé')
     expect(byId.age_legal.supply.mode).toBe('décidé')
     expect(byId.age_legal.supply.central).toBeCloseTo(0.50, 6)

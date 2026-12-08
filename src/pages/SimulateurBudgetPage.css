@@ -220,7 +220,7 @@
 .sb-module-details { margin-top: 0.75rem; font-size: 0.875rem; }
 .sb-module-details summary { min-height: 44px; padding: 0.7rem 0; box-sizing: border-box; cursor: pointer; }
 .sb-module-details ul { padding-left: 1.1rem; line-height: 1.45; }
-/* Les pastilles longues (p. ex. « Effet d'offre de l'IR : non validé — avis demandé ») passent à la ligne : pas de débordement à 320 px. */
+/* Les pastilles longues (p. ex. « Effet d'offre de l'IR : estimé — avis demandé ») passent à la ligne : pas de débordement à 320 px. */
 .sb-lever-head .sb-badge { white-space: normal; max-width: 100%; }
 
 /* Stress-tests macroéconomiques (bloc dédié + bandeau ambré distinct du comparateur bleu) */

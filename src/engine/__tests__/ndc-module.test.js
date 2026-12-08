@@ -22,10 +22,10 @@ function makeContext(P, nYears = 30) {
 }
 
 describe('NDC_MODULE : contrat de module (src/engine/modules.js)', () => {
-  it('respecte intégralement validateModuleDefinition et le statut non validé', () => {
+  it('respecte intégralement validateModuleDefinition et le statut estimé', () => {
     expect(validateModuleDefinition(NDC_MODULE)).toEqual([])
     expect(NDC_MODULE.id).toBe('comptes_notionnels_ndc')
-    expect(NDC_MODULE.statut).toBe('non validé')
+    expect(NDC_MODULE.statut).toBe('estimé')
     expect(NDC_START_T).toBe(2)
     expect(NDC_RAMP_YEARS).toBe(15)
     expect(NDC_MODULE.sources.length).toBeGreaterThanOrEqual(4)
@@ -45,7 +45,7 @@ describe('NDC_MODULE : contrat de module (src/engine/modules.js)', () => {
     const inst = runModule(NDC_MODULE, { actif: 1 }, makeContext(P, 30))
     expect(inst.id).toBe(NDC_MODULE.id)
     expect(inst.titre).toBe(NDC_MODULE.titre)
-    expect(inst.statut).toBe('non validé')
+    expect(inst.statut).toBe('estimé')
     expect(inst.flux).toEqual([])
     // Bloc ASSO uniquement
     expect(inst.aBlocks.centrales.every((v) => v === 0)).toBe(true)
