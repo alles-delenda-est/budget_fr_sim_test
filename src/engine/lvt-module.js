@@ -68,7 +68,7 @@ export function lvtComponents(scenarioCode, P, {
   const s = LVT_SCENARIO_BY_CODE[code(scenarioCode)]
   if (!s) return null
   const pib = P['base.pib.2025']
-  // Produit de la nouvelle taxe = somme des trois niveaux arrondis au dixième (écart ≤ 0,1 Md€ au total arrondi, voir LVT_SNAPSHOT_META).
+  // Produit de la nouvelle taxe = somme des trois niveaux, au M€ près (égale au total de LVTShift depuis le 8 déc. 2026, voir LVT_ARRONDIS).
   const totalNouvelle = s.local + s.departemental + s.national
   const psTotal = (s.plusValues ? PS.plusValues.montant : 0) + (s.revenusLocatifs ? PS.revenusLocatifs.montant : 0)
   const secuPerte = psTotal * (1 - P['lvt.ps.cle_etat'])

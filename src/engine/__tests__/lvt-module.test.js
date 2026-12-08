@@ -27,11 +27,11 @@ describe('rendements LVTShift (yields.json importé, commit de85827, 25 nov. 202
     expect(LVT_SNAPSHOT_META.anneeReference).toBe(2025)
   })
   const EXPECTED = {
-    S1: [67.2, 50.5, 14.9, 1.8, 1.10],
-    S2: [71.1, 50.5, 14.9, 5.8, 1.16],
-    S2_IFI: [73.5, 50.5, 14.9, 8.1, 1.20],
-    S3: [79.4, 50.5, 14.9, 14.1, 1.30],
-    S3_IFI: [81.8, 50.5, 14.9, 16.4, 1.34],
+    S1: [67.152, 50.507, 14.866, 1.779, 1.10],
+    S2: [71.139, 50.507, 14.866, 5.766, 1.16],
+    S2_IFI: [73.471, 50.507, 14.866, 8.098, 1.20],
+    S3: [79.443, 50.507, 14.866, 14.07, 1.30],
+    S3_IFI: [81.775, 50.507, 14.866, 16.402, 1.34],
   }
   for (const s of LVT_SCENARIOS) {
     it(`${s.id} : total, local, départemental, national, taux indicatif`, () => {
@@ -41,8 +41,8 @@ describe('rendements LVTShift (yields.json importé, commit de85827, 25 nov. 202
       expect(s.departemental).toBe(dep)
       expect(s.national).toBe(nat)
       expect(s.tauxIndicatif).toBe(taux)
-      // yields.json arrondit au dixième : la somme des niveaux reste à 0,1 Md€ du total publié.
-      expect(Math.abs(s.local + s.departemental + s.national - s.total)).toBeLessThanOrEqual(0.1 + 1e-9)
+      // Niveaux au M€ près (8 déc. 2026) : leur somme égale le total publié par LVTShift.
+      expect(Math.abs(s.local + s.departemental + s.national - s.total)).toBeLessThanOrEqual(1e-9)
     })
   }
   it('codes 1 à 5 dans l\'ordre du levier', () => {
@@ -266,11 +266,11 @@ describe('D12 : capitalisation nette (décision du 24 nov. 2026)', () => {
   }
   it('valeurs centrales (part 0,80, taux 3,5 %, part du sol 0,45) : brut, inverse, net en % du PIB', () => {
     const pct = (c, k) => lvtComponents(c, P)[k] / PIB * 100
-    expect([2, 3, 4, 5].map((c) => pct(c, 'capiBrute'))).toEqual([2, 3, 4, 5].map((c) => expect.closeTo([-0.036, -0.058, -0.122, -0.149][c - 2], 3)))
+    expect([2, 3, 4, 5].map((c) => pct(c, 'capiBrute'))).toEqual([2, 3, 4, 5].map((c) => expect.closeTo([-0.035, -0.058, -0.122, -0.149][c - 2], 3)))
     expect(pct(2, 'capitalisation')).toBeCloseTo(-0.019, 3)
     expect(pct(3, 'capitalisation')).toBeCloseTo(-0.032, 3)
     expect(pct(4, 'capitalisation')).toBeCloseTo(-0.067, 3)
-    expect(pct(5, 'capitalisation')).toBeCloseTo(-0.081, 3)
+    expect(pct(5, 'capitalisation')).toBeCloseTo(-0.082, 3)
     // Les impôts supprimés égalent la taxe nationale additionnelle à l'arrondi près : net / brut ≈ 1 − part du sol.
     for (const c of NET) {
       const k = lvtComponents(c, P)
@@ -286,17 +286,20 @@ describe('D12 : capitalisation nette (décision du 24 nov. 2026)', () => {
         expect(k.capitalisation).toBeGreaterThan(k.capiBrute)
       }
     }
-    expect(lvtComponents(5, P, { capiPart: 1, tauxPct: 3 }).capiBrute).toBeCloseTo(-14.6 / 0.03 / 6122 * 81.8, 9)
+    expect(lvtComponents(5, P, { capiPart: 1, tauxPct: 3 }).capiBrute).toBeCloseTo(-(16.402 - 1.779) / 0.03 / 6122 * 81.775, 9)
   })
-  it('plancher : si la capitalisation inverse l\'emporte, perte nette nulle, aucun gain inscrit', () => {
-    // Part du sol de 1 : S2 avec IFI, impôts supprimés (6,319) > taxe additionnelle (6,3) -> plancher.
-    const k = lvtComponents(3, P, { partSol: 1 })
-    expect(k.capiInverse).toBeGreaterThan(-k.capiBrute)
-    expect(k.plancher).toBe(true)
-    expect(k.capitalisation).toBe(0)
-    expect(k.capiLocales).toBe(0)
-    expect(k.capiCentrales).toBe(0)
-    expect(k.partAssiettePerdue).toBe(0)
+  it('part du sol de 1 : impôts supprimés = taxe nationale additionnelle au M€ près, perte nette ≈ 0, jamais de gain', () => {
+    // Depuis le 8 déc. 2026 (niveaux au M€ près), la part nationale de chaque variante est la somme de ses impôts supprimés,
+    // à l'arrondi au M€ près : à part du sol 1, inverse et brut s'annulent (S2, S2 avec IFI : 3,987 et 6,319 Md€ des deux côtés)
+    // ou presque (S3 : 12,291 contre 12,290). Le plancher ne se déclenche plus, mais aucun gain n'est inscrit.
+    for (const c of NET) {
+      const k = lvtComponents(c, P, { partSol: 1 })
+      expect(Math.abs(k.nationalAdditionnel - k.impotsSupprimes)).toBeLessThanOrEqual(0.001 + 1e-9)
+      expect(k.capitalisation).toBeLessThanOrEqual(0)
+      expect(Math.abs(k.capitalisation)).toBeLessThan(0.001)
+      expect(k.capiLocales).toBeLessThanOrEqual(0)
+      expect(k.capiCentrales).toBeLessThanOrEqual(0)
+    }
     const Pfloor = resolveParams({ 'lvt.capi.part_sol': 1 })
     const inst = run(3, 0, Pfloor)
     expect(inst.aBlocks.locales.every((v) => v === 0)).toBe(true)
