@@ -1,7 +1,7 @@
 // Génère src/engine/__tests__/fixtures/lvt-day0-outputs.json : sorties du module LVT (a par bloc, yS haut, composantes, flux).
-// Référence de non-régression de src/engine/__tests__/lvt-yields.test.js, figée avant l'import de yields.json (Day 0).
-// Note : la fixture actuelle a été produite sur le moteur d'avant l'import (commit 4e13b40) par une version de ce script
-// sans LVT_PROVENANCE ; ce script, qui importe LVT_PROVENANCE, ne tourne qu'à partir de l'import.
+// Référence de non-régression de src/engine/__tests__/lvt-yields.test.js. Figée d'abord avant l'import de yields.json (Day 0,
+// moteur 4e13b40) ; régénérée par ce script le 8 déc. 2026 avec les niveaux au M€ près (écart documenté dans
+// docs/review-lvt-module.md §8). Elle protège désormais contre toute dérive future, pas contre ce changement-là.
 // À ne régénérer que dans une PR qui change volontairement les sorties (nouvel import de yields.json, par exemple) et en documente
 // l'écart : node scripts/lvt-day0-fixture.mjs > src/engine/__tests__/fixtures/lvt-day0-outputs.json
 import { LVT_MODULE, lvtComponents } from '../src/engine/lvt-module.js'
@@ -20,10 +20,10 @@ for (const [id, k] of [['lvt.capi.part', 'part'], ['lvt.capi.taux_actualisation'
   cases[`${k}_haut`] = { [id]: q(id).high }
 }
 cases.capi_nulle = { 'lvt.capi.part': 0 }
-cases.plancher = { 'lvt.capi.part_sol': 1 }
+cases.sol_un = { 'lvt.capi.part_sol': 1 } // ex-« plancher » : ne déclenche plus le plancher depuis le 8 déc. 2026
 const pick = (arr) => YEARS.map((t) => arr[t])
 const out = {
-  note: `Sorties du module LVT (scripts/lvt-day0-fixture.mjs ; yields.json LVTShift ${LVT_PROVENANCE.commit}), identiques à celles du Day 0 (review/day0 4b17162, instantané recopié à la main). Années t = ${YEARS.join(', ')} (2026 + t). Référence de non-régression : ne régénérer que dans une PR qui documente l'écart.`,
+  note: `Sorties du module LVT (scripts/lvt-day0-fixture.mjs ; yields.json LVTShift ${LVT_PROVENANCE.commit}), Day 0 (review/day0 4b17162) sauf les niveaux des variantes, au M€ près depuis le 8 déc. 2026. Années t = ${YEARS.join(', ')} (2026 + t). Référence de non-régression : ne régénérer que dans une PR qui documente l'écart.`,
   years: YEARS, cases, runs: {},
 }
 for (const [cid, overrides] of Object.entries(cases)) {
