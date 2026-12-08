@@ -10,7 +10,7 @@ Trouvé : totaux « impôts et cotisations sociales » par sous-secteur. Non tro
 
 | Agrégat | Valeur 2025 (Md€) | Définition | Source | Lecture |
 |---|---|---|---|---|
-| Total des recettes APU | 1 561,7 (APUC 550,8 ; APUL 319,9 ; ASSO 796,6) | Comptabilité nationale, base 2020, consolidé | Insee Première n° 2106, « Le compte des administrations publiques en 2025 », mai 2026, tableau 4 (https://www.insee.fr/fr/statistiques/fichier/version-html/8997691/ip2106.pdf) | Primaire (via résumé WebFetch) |
+| Total des recettes APU | 1 561,7 (APUC 550,8 ; APUL 319,9 ; ASSO 796,6) ; **révisé le 28 août 2026 : 1 562,5 (ASSO 797,4 ; solde ASSO −5,8 ; solde APU −151,6 ; Insee, tableaux 3.201 et 3.212, repris dans `params.js`)** | Comptabilité nationale, base 2020, consolidé | Insee Première n° 2106, « Le compte des administrations publiques en 2025 », mai 2026, tableau 4 (https://www.insee.fr/fr/statistiques/fichier/version-html/8997691/ip2106.pdf) | Primaire (via résumé WebFetch) |
 | Impôts et cotisations sociales (y c. imputées) | APU 1 374,1 ; APUC 458,0 ; APUL 181,6 ; ASSO 740,6 | idem | idem, tableau 4 | Primaire |
 | Prélèvements obligatoires | 43,6 % du PIB (+0,9 pt) | Nets des crédits d'impôt, y c. UE (0,1 pt) | Insee Résultats, « Finances publiques en 2025 », 29/05/2026 (https://www.insee.fr/fr/statistiques/8988841) | Primaire |
 | Recettes totales | 52,2 % du PIB | idem | idem | Primaire |
@@ -267,6 +267,8 @@ Suite de tests dédiée : `src/engine/__tests__/benchmarks.test.js`. Principe ap
 | **Commission européenne — Debt Sustainability Monitor 2025** (IP 332, févr. 2026) | Horizon 2025 → **2036** ; SPB constant dès 2026, **hors vieillissement** (`a_sante = 0`, retraites plates à `14,1 %`) ; recalage dette 2025 : **116,3 %** (CE automne 2025) vs 115,7 % Insee (**+0,6 pt**) | `β = 0` ; courbe annuelle des taux de marché (automne 2025) de la fiche pays France : **non trouvé** dans les 100 000 premiers caractères lus → fourchette automne 2025 `i* ∈ [3,3 % ; 3,8 %]` | Dette 2025 et 2036 : primaire (PDF partiel via résumé WebFetch, item 6b). Série annuelle de taux : **non trouvé** (fourchette) |
 
 ### Tableau de réconciliation : moteur par défaut vs hypothèses homogènes vs repères publiés
+
+> **Mise à jour du 8 déc. 2026.** Les chiffres du tableau et de la cascade ci-dessous datent d'un millésime antérieur du moteur (dette 2036 par défaut `158,5 %`). Les valeurs à jour sont tenues par `src/engine/__tests__/benchmarks.test.js` : après l'OCDE EO 120, le compte APU d'août 2026, les séries annuelles du COR, la dépendance au centre de `ref.derive.a_sante` et la fin de la CEBGE en 2027 (`ref.mesures_temp.cebge`), la dette 2036 par défaut est de `162,6 %` (écart `+18,6 pt` au DSM), la dette 2029 de `127,4 %` (`3,1 pt` au-dessus du scénario « dérive » de la Cour) et les intérêts 2029 de `130,8 Md€`. Les scénarios à hypothèses homogènes neutralisent la fin de la CEBGE (et, pour le RESF et la Commission en 2027, la pente du COR), car ils injectent le solde primaire du comparateur, qui intègre déjà sa propre hypothèse ; la cascade DSM gagne une étape « 2bis » (CEBGE, `−2,47 pt`). La réécriture complète de ce tableau est à faire séparément.
 
 | Comparateur & horizon | Grandeur | Moteur par défaut (`i* = 4,38 %`, `β = 3`) | Moteur à hypothèses homogènes (fourchette) | Repère publié | Écart résiduel et explication nommée |
 |---|---|---|---|---|---|

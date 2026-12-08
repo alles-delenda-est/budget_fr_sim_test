@@ -16,7 +16,7 @@ const P0 = resolveParams()
 const COTIS = PARAM_BY_ID['rend.cotis']
 const IS = PARAM_BY_ID['rend.is']
 const THETA_IR = PARAM_BY_ID['comp.theta.ir']
-const AIDE_IS = `Rendement par point estimé à ${fr(IS.value)} Md€ (IS net 58,2 Md€ / 25 % ; fourchette ${fr(IS.low)}–${fr(IS.high)} Md€ ; borne statique brute ≈ 2,6 Md€ : 1 % des 257 Md€ imposés à 25 %, DGFiP 2025 ; sans étalon officiel DG Trésor).`
+const AIDE_IS = `Rendement par point estimé à ${fr(IS.value)} Md€ (1 % des 257 Md€ de bénéfice imposable à 25 %, DGFiP 2025 ; les crédits d'impôt, forfaitaires, ne varient pas avec le taux ; fourchette ${fr(IS.low)}–${fr(IS.high)} Md€, le bas correspondant au ratio IS net 58,2 Md€ / 25 % ; sans étalon officiel DG Trésor).`
 const AIDE_COTIS = `Un point de cotisations employeurs : environ ${fr(COTIS.value)} Md€ (fourchette ${fr(COTIS.low)}–${fr(COTIS.high)} Md€ ; valeur 2025 du point de cotisation, secteur privé).`
 const AIDE_IR = `Variation proportionnelle du barème : 1 % du produit vaut environ 1 Md€ (FIPECO). Réaction comportementale correspondant à ce levier : θ = ${fr(thetaIrTranches(P0, 'proportionnel'), 2)} (${fr(thetaIrTranches(P0, 'proportionnel', 'low'), 2)}–${fr(thetaIrTranches(P0, 'proportionnel', 'high'), 2)}) ; ${fr(thetaIrTranches(P0, 'point'), 2)} pour +1 point sur chaque taux. Centre retenu ${fr(THETA_IR.value, 2)} (valeur calculée pour ce levier proportionnel, décision de Patrick du 25 nov. 2026).`
 
@@ -61,10 +61,10 @@ const cofogBlocks = (slug) => (P) => ({
 export const LEVERS = [
   { id: 'tva_normal', titre: 'TVA, taux normal', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
     rendement: (P) => P['rend.tva_normal'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
-    blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: 'Un point de TVA au taux normal : environ 7,5 Md€ (DG Trésor).' },
+    blocs: () => ALL_CENTRAL, statut: 'sourcé (secondaire)', aide: 'Un point de TVA au taux normal : environ 7,5 Md€ (DG Trésor, chiffre relayé par Vie-publique).' },
   { id: 'tva_tous_taux', titre: 'TVA, tous les taux', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
     rendement: (P) => P['rend.tva_tous_taux'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
-    blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: 'Un point sur tous les taux : environ 11,4 Md€ nets. Ne pas cumuler avec le levier « taux normal ».' },
+    blocs: () => ALL_CENTRAL, statut: 'sourcé (secondaire)', aide: 'Un point sur tous les taux : environ 11,4 Md€ nets (DG Trésor, chiffre relayé). Ne pas cumuler avec le levier « taux normal ».' },
   { id: 'csg', titre: 'CSG, toutes assiettes', unite: 'points de taux', min: -3, max: 3, type: 'recette', signe: 1,
     rendement: (P) => P['rend.csg'], categorie: 'ir_csg', theta: { id: 'comp.theta.csg', tau0: 'comp.tau0.csg', mode: 'point', form: 'elasticite' },
     blocs: () => ALL_SECU, statut: 'sourcé', aide: 'Un point de CSG : environ 17 Md€ (FIPECO, 2024).' },
@@ -73,25 +73,25 @@ export const LEVERS = [
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: AIDE_IR },
   { id: 'is', titre: 'Impôt sur les sociétés', unite: 'points de taux', min: -10, max: 10, type: 'recette', signe: 1,
     rendement: (P) => P['rend.is'], categorie: 'is', theta: { id: 'comp.theta.is', tau0: 'comp.tau0.is', mode: 'point', form: 'is', nonReel: true, asymBaisse: 'comp.is.asym_baisse' },
-    blocs: () => ALL_CENTRAL, statut: 'calculé (estimation)', aide: AIDE_IS },
+    blocs: () => ALL_CENTRAL, statut: 'sourcé (calcul)', aide: AIDE_IS },
   { id: 'cotis_patronales', titre: 'Cotisations patronales', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
     rendement: (P) => P['rend.cotis'], categorie: 'cotisations', theta: { id: 'comp.theta.cotis', tau0: 'comp.tau0.cotis', mode: 'point', form: 'elasticite' },
     blocs: () => ALL_SECU, statut: 'sourcé (fourchette), centre choisi', aide: AIDE_COTIS },
   { id: 'dep_enseignement', titre: 'Dépenses d\'enseignement', unite: '% de la ligne', min: -30, max: 30, type: 'depense', signe: -1,
     rendement: (P) => P['base.cofog.enseignement'] / 100, categorie: 'remunerations', blocs: cofogBlocks('enseignement'),
-    statut: 'sourcé', aide: '1 % de la fonction « enseignement » (COFOG 2024) : environ 1,5 Md€ (69,8 % État / 30,2 % collectivités, Eurostat 2024).' },
+    statut: 'sourcé', aide: '1 % de la fonction « enseignement » (COFOG 2025) : environ 1,5 Md€ (69,8 % État / 30,2 % collectivités, Eurostat 2024).' },
   { id: 'dep_defense', titre: 'Dépenses de défense', unite: '% de la ligne', min: -30, max: 30, type: 'depense', signe: -1,
     rendement: (P) => P['base.cofog.defense'] / 100, categorie: 'achats_invest', blocs: () => ALL_CENTRAL,
-    statut: 'sourcé', aide: '1 % de la fonction « défense » (COFOG 2024).' },
+    statut: 'sourcé', aide: '1 % de la fonction « défense » (COFOG 2025).' },
   { id: 'dep_ordre_securite', titre: 'Ordre et sécurité publics', unite: '% de la ligne', min: -30, max: 30, type: 'depense', signe: -1,
     rendement: (P) => P['base.cofog.ordre_securite'] / 100, categorie: 'remunerations', blocs: cofogBlocks('ordre_securite'),
-    statut: 'sourcé', aide: '1 % de la fonction « ordre et sécurité publics » (COFOG 2024 : 80,3 % État / 19,7 % collectivités, Eurostat 2024).' },
+    statut: 'sourcé', aide: '1 % de la fonction « ordre et sécurité publics » (COFOG 2025 : 80,3 % État / 19,7 % collectivités, Eurostat 2024).' },
   { id: 'dep_affaires_eco', titre: 'Affaires économiques', unite: '% de la ligne', min: -30, max: 30, type: 'depense', signe: -1,
     rendement: (P) => P['base.cofog.affaires_economiques'] / 100, categorie: 'achats_invest', blocs: cofogBlocks('affaires_economiques'),
-    statut: 'sourcé', aide: '1 % de la fonction « affaires économiques » (COFOG 2024 : 68,7 % État / 31,3 % collectivités, Eurostat 2024).' },
+    statut: 'sourcé', aide: '1 % de la fonction « affaires économiques » (COFOG 2025 : 68,7 % État / 31,3 % collectivités, Eurostat 2024).' },
   { id: 'ondam', titre: 'ONDAM (dépenses de santé)', unite: '% de la ligne', min: -10, max: 10, type: 'depense', signe: -1,
     rendement: (P) => P['base.cofog.sante'] / 100, categorie: 'prestations', blocs: () => ALL_SECU,
-    statut: 'sourcé', aide: '1 % de la fonction « santé » (COFOG 2024, proxy de l\'ONDAM).' },
+    statut: 'sourcé', aide: '1 % de la fonction « santé » (COFOG 2025, proxy de l\'ONDAM).' },
   { id: 'travail_assurance_chomage', titre: 'Assurance chômage (allocations)', unite: '% de la ligne', min: -30, max: 30, type: 'depense', signe: -1,
     rendement: (P) => P['base.unedic.allocations'] / 100, categorie: 'prestations', blocs: () => ALL_SECU,
     offsetGroup: 'prestations', statut: 'sourcé',

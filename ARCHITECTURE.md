@@ -21,7 +21,7 @@ src/
 │   ├── Navigation.jsx/.css     # Barre d'onglets
 │   └── ReviewBanner.jsx/.css   # Bandeau « Version de relecture »
 ├── engine/                     # Moteur de projection v2 (pur JavaScript, sans dépendance React)
-│   ├── params.js               # Catalogue unique des 230 paramètres (PARAMS, PARAM_BY_ID, resolveParams, interpolateSeries)
+│   ├── params.js               # Catalogue unique des 231 paramètres (PARAMS, PARAM_BY_ID, resolveParams, interpolateSeries)
 │   ├── levers.js               # 14 leviers actifs (LEVERS) + 3 leviers structurels désactivés (STRUCTURAL_LEVERS)
 │   ├── supply.js               # Effets d'offre E5 (σ calculé fiscal + σ décidé) et θ_non_réel
 │   ├── ir-tranches.js          # Barème IR par tranche (revenus DGFiP 2024, coin marginal complet, σ IR et thetaIrTranches)
@@ -73,8 +73,8 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 |---|---:|---:|---:|---:|
 | Administrations centrales (État et ODAC) | 550,8 | 681,1 | 53,3 | −130,3 |
 | Collectivités locales (APUL) | 319,9 | 335,5 | 6,0 | −15,6 |
-| Sécurité sociale (ASSO) | 796,5 | 803,2 | 5,6 | −6,7 |
-| **Total APU consolidé** | **1 561,7** | **1 714,2** | **64,7** | **−152,5** |
+| Sécurité sociale (ASSO) | 797,4 | 803,2 | 5,6 | −5,8 |
+| **Total APU consolidé** | **1 562,5** | **1 714,1** | **64,7** | **−151,6** |
 
 - **Consolidation** : les transferts entre blocs (`105,6 Md€`) sont éliminés dans le total consolidé.
 - **PIB 2025** : `2 991 Md€` (RESF 2027) ; **dette brute 2025** : `3 460,5 Md€` (`115,7 %` du PIB).
@@ -85,7 +85,7 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 ## 3. Flux de calcul du moteur (`projectScenario`)
 
 ### 3.1 Résolution des paramètres et instruments
-1. `resolveParams(overrides)` résout les 230 paramètres de `PARAMS` en validant les identifiants et la finitude des valeurs.
+1. `resolveParams(overrides)` résout les 231 paramètres de `PARAMS` en validant les identifiants et la finitude des valeurs.
 2. `leversToInstruments(levers, P, N, ramp, { sigma, ysCase })` convertit les 14 leviers actifs (`LEVERS`) en séries annuelles par bloc `aBlocks[bloc][t]` (fraction du PIB de référence) et `theta[t]`.
 3. Chaque module passé dans `options.modules` est exécuté par `runModule(mod, values, context)` avec un `context` profondément gelé (`deepFreeze`). Le contrat impose qu'un module ne renvoie que `{ annees, flux, explications }`, ne touche jamais à la dette ni aux intérêts, et fournisse `a` par bloc, `theta ∈ [0, 1]`, `categorie` ou `m`, et un `yS` optionnel `{ bas, central, haut }`.
 4. `coreSupplyLines` calcule les séries d'effets d'offre E5 des leviers natifs pour les trois cas (`bas`, `central`, `haut`), auxquelles s'ajoutent celles des modules et d'un éventuel chemin `options.yS` externe.
