@@ -98,7 +98,7 @@ export const NEUTRAL_SCENARIOS = [
     id: 'recettes',
     titre: 'Ajustement par les recettes',
     resume: '≈ +47 Md€ ex ante · 100 % recettes fiscales',
-    description: 'Consolidation uniquement par la fiscalité (TVA normale +2 pts, CSG +1 pt, IR +10 %, IS +2 pts). Illustre l\'érosion comportementale (θ non réel) et le frein d\'offre de long terme (σ ; l\'effet d\'offre de l\'IR est signalé « non validé — avis demandé »).',
+    description: 'Consolidation uniquement par la fiscalité (TVA normale +2 pts, CSG +1 pt, IR +10 %, IS +2 pts). Illustre l\'érosion comportementale (θ non réel) et le frein d\'offre de long terme (σ ; l\'effet d\'offre de l\'IR est signalé « estimé — avis demandé »).',
     levers: {
       tva_normal: 2,
       csg: 1,

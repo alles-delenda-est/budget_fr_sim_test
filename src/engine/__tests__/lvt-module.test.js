@@ -106,7 +106,7 @@ describe('paramètres du module : gardes de non-régression', () => {
     expect(q('lvt.ps.cle_etat').status).toBe('sourcé')
     expect(q('lvt.base_fonciere.2025').status).toBe('sourcé (calcul)')
     expect([q('lvt.ys.ocde_par_point').value, q('lvt.ys.ocde_par_point').low, q('lvt.ys.ocde_par_point').high]).toEqual([1.0, 0.25, 1.0])
-    expect(q('lvt.ys.ocde_par_point').status).toBe('non validé')
+    expect(q('lvt.ys.ocde_par_point').status).toBe('estimé')
     expect(LVT_START_T).toBe(1)
     expect(LVT_START_YEAR).toBe(2027)
   })
@@ -130,9 +130,9 @@ describe('paramètres du module : gardes de non-régression', () => {
 })
 
 describe('LVT_MODULE : contrat de module', () => {
-  it('valide validateModuleDefinition, statut non validé, inactif par défaut', () => {
+  it('valide validateModuleDefinition, statut estimé, inactif par défaut', () => {
     expect(validateModuleDefinition(LVT_MODULE)).toEqual([])
-    expect(LVT_MODULE.statut).toBe('non validé')
+    expect(LVT_MODULE.statut).toBe('estimé')
     expect(LVT_MODULE.leviers.map((l) => [l.id, l.defaut])).toEqual([['scenario', 0], ['offre_ocde', 0]])
     const text = LVT_MODULE.explications.join(' ')
     expect(text).toMatch(/répartition/)

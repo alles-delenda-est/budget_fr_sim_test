@@ -1,4 +1,4 @@
-// Module « Taxe sur la valeur du sol » (LVT) — forme minimale du Day 0, statut « non validé ».
+// Module « Taxe sur la valeur du sol » (LVT) — forme minimale du Day 0, statut « estimé ».
 // Spécification : docs/review-lvt-module.md §5.2 ; décisions D2, D9, D11, D12 (docs/model-note.md §7 et §8).
 // Contrat de module (src/engine/modules.js) : n'écrit jamais dans la dette ni dans les intérêts.
 //
@@ -26,7 +26,7 @@
 //     la nouvelle taxe. Calendrier : plein effet dès LVT_START_YEAR, sans montée en charge (les prix anticipent la réforme
 //     dès qu'elle est crédible ; suppose que la taxe est assise sur des valeurs à jour).
 //   - yS : bas 0, central 0 (D2). Haut = borne de l'OCDE (revue §4.3) pour S2 et S3, 0 pour S1, seulement si le levier
-//     `offre_ocde` vaut 1 (désactivé par défaut, « non validé ») ; montée en charge offre.lag.lvt / offre.t0.lvt.
+//     `offre_ocde` vaut 1 (désactivé par défaut, « estimé ») ; montée en charge offre.lag.lvt / offre.t0.lvt.
 //   - theta = 0 ; aucun multiplicateur de demande (m = 0), y compris pour la capitalisation : l'effet de richesse de la baisse
 //     du prix du sol (canal patrimonial) n'est pas modélisé, et aucune catégorie existante ne représente ce canal.
 
@@ -118,8 +118,8 @@ const fmtPct = (v) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2,
 
 export const LVT_MODULE = {
   id: 'taxe_valeur_sol',
-  titre: 'Taxe sur la valeur du sol (non validé)',
-  statut: 'non validé',
+  titre: 'Taxe sur la valeur du sol (estimé)',
+  statut: 'estimé',
   sources: [
     `LVTShift (${LVT_PROVENANCE.depot}), yields.json, commit ${LVT_PROVENANCE.commit} du ${LVT_PROVENANCE.commitDate} (as_of ${LVT_PROVENANCE.asOf}), importé le ${LVT_PROVENANCE.importeLe} : rendements à remplacer par scénario et par niveau (import épinglé, src/engine/data/lvt-yields.json) : ${LVT_PROVENANCE.url}`,
     'Revue du module taxe sur la valeur du sol, 17 novembre 2026 (docs/review-lvt-module.md) [S26] : blocs, clé des prélèvements sociaux (§2.3), borne OCDE (§4.3), capitalisation (§4.4)',
@@ -139,7 +139,7 @@ export const LVT_MODULE = {
       unite: 'booléen (0 ou 1)',
       bornes: [0, 1],
       defaut: 0,
-      aide: 'Inclut (1) la borne haute de l\'OCDE dans le cas « haut » des effets d\'offre (S2 et S3 seulement). Non validé ; désactivé par défaut (D2). Bas et central restent nuls.',
+      aide: 'Inclut (1) la borne haute de l\'OCDE dans le cas « haut » des effets d\'offre (S2 et S3 seulement). Estimé ; désactivé par défaut (D2). Bas et central restent nuls.',
     },
   ],
   calculer({ scenario, offre_ocde }, contexte) {
@@ -194,7 +194,7 @@ export const LVT_MODULE = {
         ? `D12, capitalisation nette : ${fmtMd(c.nationalAdditionnel)} Md€ de taxe nationale additionnelle font perdre ${fmtMd(-c.capiBrute)} Md€ de produit (${fmtPct(-c.capiBrute / pib * 100)} % du PIB) ; la suppression de ${fmtMd(c.impotsSupprimes)} Md€ d'impôts nationaux (${impotsNationauxSupprimes(s).map((l) => l.court).join(', ')}) relève le prix des biens et rend ${fmtMd(c.capiInverse)} Md€ (part du sol seulement). Perte nette : ${fmtMd(-capitalisation)} Md€ (${fmtPct(-capitalisation / pib * 100)} % du PIB) dès ${contexte.startYear + LVT_START_T}${c.plancher ? ', ramenée à zéro (plancher : aucun gain inscrit)' : ''}, dont ${fmtMd(-capiLocales)} Md€ pour les collectivités et ${fmtMd(-capiCentrales)} Md€ pour l'État (au prorata de leur part du produit). L'effet de richesse n'est pas modélisé (aucun effet de demande).`
         : 'D12 : pas d\'effet de capitalisation en S1 (échange entre impôts fonciers, déjà inscrits dans les prix).',
       ocde && c.ysHaut > 0
-        ? `Cas « haut » des effets d'offre : borne de l'OCDE incluse (+${fmtPct(c.ysHaut * 100)} % du PIB à long terme), non validée.`
+        ? `Cas « haut » des effets d'offre : borne de l'OCDE incluse (+${fmtPct(c.ysHaut * 100)} % du PIB à long terme), estimée.`
         : 'Effet d\'offre : nul (bas, central et haut).',
     ]
     return { annees, flux, explications }

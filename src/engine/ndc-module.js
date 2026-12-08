@@ -1,4 +1,4 @@
-// Module « Comptes notionnels (NDC) » — forme réduite, non validé (note de modèle §6, décision D8).
+// Module « Comptes notionnels (NDC) » — forme réduite, estimé (note de modèle §6, décision D8).
 // Contrat de module (src/engine/modules.js) : n'écrit jamais dans la dette ni dans les intérêts.
 //
 // Répartition pure, SANS pilier par capitalisation : ce n'est donc pas le « modèle suédois » complet, qui ajoute aux
@@ -28,8 +28,8 @@ export const NDC_RAMP_YEARS = 15
 
 export const NDC_MODULE = {
   id: 'comptes_notionnels_ndc',
-  titre: 'Comptes notionnels (NDC) — répartition pure, sans capitalisation (forme réduite, non validé)',
-  statut: 'non validé',
+  titre: 'Comptes notionnels (NDC) — répartition pure, sans capitalisation (forme réduite, estimé)',
+  statut: 'estimé',
   sources: [
     'COR, rapport annuel de juin 2026 [S23] : dépenses de retraites à droit en vigueur (14,1 % du PIB en 2025 et 2030, 14,2 % en 2045, 15,3 % en 2070 ; variantes productivité 1,0 % = 14,5 % et 0,4 % = 16,1 %)',
     'Pensionsmyndigheten, Orange Report 2020 (chap. 4) : diviseur d\'espérance de vie par cohorte et mécanisme d\'équilibrage automatique (ABM) des comptes notionnels suédois',
@@ -76,7 +76,7 @@ export const NDC_MODULE = {
     }
   },
   explications: [
-    'Forme réduite, statut « non validé » (confiance basse, décision D8) : modélise la stabilisation progressive sur 15 cohortes (2028–2042) de la dérive démographique des dépenses de retraites du COR au-delà de leur niveau 2025 (14,1 % du PIB), d\'après le diviseur d\'espérance de vie et le mécanisme d\'équilibrage automatique (ABM) du système suédois.',
+    'Forme réduite, statut « estimé » (confiance basse, décision D8) : modélise la stabilisation progressive sur 15 cohortes (2028–2042) de la dérive démographique des dépenses de retraites du COR au-delà de leur niveau 2025 (14,1 % du PIB), d\'après le diviseur d\'espérance de vie et le mécanisme d\'équilibrage automatique (ABM) du système suédois.',
     'Aucun effet d\'offre propre (yS = 0, décision D2) : l\'effet d\'offre sur le PIB via l\'emploi des seniors provient exclusivement du levier « Âge légal de départ en retraite », retenu pour la version 0.9 (65 ans dans le préréglage).',
     'Comparaison externe [S24] : le modèle publié par le Parti libéral français (éditeur déclaré : Parti libéral français ; jamais présenté comme « le » modèle des comptes notionnels) n\'est repris ni pour son chiffre de −53 % de dépense en 2070 (marge du système à coefficient d\'équilibre > 1, non une économie budgétaire selon la revue [S25]) ni pour ses éléments de programme (taux unique de 18 %, capitalisation, garantie vieillesse, taxe sur le terrain).',
   ],

@@ -1,6 +1,6 @@
 # Intégrer LVTShift au simulateur budgétaire : module « taxe sur la valeur du sol »
 
-**En bref.** Retenu pour le Day 0 (décision de Patrick du 25 nov. 2026 ; le portillon prévu au 30 novembre est levé : le moteur calcule par bloc et accepte `yS`), en forme minimale : module non validé, `a` = 0 dans chaque bloc, `yS` central = 0, flux bruts affichés. Le bloc local n'a pas besoin de leviers mais doit recevoir des sorties de module (D9 à reformuler). Aucune estimation d'effet sur le PIB français n'a été trouvée ; seul repère chiffré, l'OCDE, donne 0 à +1,1 % de PIB en borne haute (S3 avec IFI) et ne résiste pas aux tests de robustesse. Effort : ≈ 9 jours-personne, dont ≈ 4,5 propres au module.
+**En bref.** Retenu pour le Day 0 (décision de Patrick du 25 nov. 2026 ; le portillon prévu au 30 novembre est levé : le moteur calcule par bloc et accepte `yS`), en forme minimale : module estimé, `a` = 0 dans chaque bloc, `yS` central = 0, flux bruts affichés. Le bloc local n'a pas besoin de leviers mais doit recevoir des sorties de module (D9 à reformuler). Aucune estimation d'effet sur le PIB français n'a été trouvée ; seul repère chiffré, l'OCDE, donne 0 à +1,1 % de PIB en borne haute (S3 avec IFI) et ne résiste pas aux tests de robustesse. Effort : ≈ 9 jours-personne, dont ≈ 4,5 propres au module.
 
 
 Note d'évaluation, 17 novembre 2026. Rédigée pour Patrick. Aucun code n'est écrit ; la note recommande une voie et chiffre l'effort.
@@ -153,7 +153,7 @@ Limite à documenter pour le Day 0 : la part du produit de la taxe foncière pay
 
 - **Année et prix** : le cœur ancre sur 2025 en euros courants ; LVTShift exprime tout en euros 2025 et prend la moyenne de cinq ans pour DMTO et plus-values. Le module doit exposer ses flux en % du PIB 2025, constants (comme E2 le fait pour les leviers), et non en euros.
 - **Périmètre comptable** : LVTShift lit des montants de gestion (REI, comptes de gestion OFGL, avis d'imposition DGFiP) ; le cœur raisonne en comptabilité nationale (droits constatés, Insee). Les écarts seront petits pour l'impôt local, plus incertains pour les plus-values et l'IFI (budget contre avis, 2,3 contre 2,8 Md€ pour l'IFI en 2025).
-- **Statut « non validé »** : le contrat impose au module à effet dynamique la même validation que le cœur (§7). Les rendements LVTShift ont fait l'objet d'une revue interne (« Gemini », 27 octobre) et d'une vérification par le propriétaire, pas d'une validation par le cœur ; la plupart des chiffres de revenus locatifs sont de 2022.
+- **Statut « estimé »** : le contrat impose au module à effet dynamique la même validation que le cœur (§7). Les rendements LVTShift ont fait l'objet d'une revue interne (« Gemini », 27 octobre) et d'une vérification par le propriétaire, pas d'une validation par le cœur ; la plupart des chiffres de revenus locatifs sont de 2022.
 
 ## 4. L'effet dynamique : ce que la littérature permet de chiffrer
 
@@ -174,7 +174,7 @@ Limite à documenter pour le Day 0 : la part du produit de la taxe foncière pay
 | Capitalisation dans les prix | transfert entre propriétaires | 60 à 100 % de la valeur actuelle de la variation de taxe récurrente (Palmon et Smith 1998 : 62 % ; Høj et al. 2018 : capitalisation complète au Danemark). France : réforme de la taxe d'habitation, +50 €/m² par point de TH sur revenu (IPP 2023), capitalisation partielle | forte (taxe récurrente) ; modérée (France) |
 | PIB de long terme | hausse petite | Seul repère chiffré : OCDE (Arnold et al. 2011, Economic Journal 121), cité par O'Connor et al. 2016 : transférer 1 % des recettes fiscales des impôts sur le revenu vers la consommation et le patrimoine immobilier augmente le PIB par habitant de 0,25 à 1 % à long terme. **Ne s'applique pas à S1** (échange entre impôts fonciers) et **ne résiste pas aux tests de robustesse** (Xing 2012 ; Baiardi et al. 2019) | faible |
 
-### 4.3 Application illustrative du seul repère chiffré (calcul de cette note, non validé)
+### 4.3 Application illustrative du seul repère chiffré (calcul de cette note, estimé)
 
 Appliquer 0,25 à 1 % de PIB par habitant par point de recettes déplacé aux seules parties « revenu et patrimoine » des scénarios S2 et S3 (hors frais de gestion de l'État), avec des prélèvements obligatoires de ≈ 43 % du PIB, soit ≈ 1 290 Md€ (ordre de grandeur de LVTShift) :
 
@@ -184,7 +184,7 @@ Appliquer 0,25 à 1 % de PIB par habitant par point de recettes déplacé aux se
 | S2 sans IFI | ≈ 4,0 Md€ | 0,31 % | +0,08 % à +0,31 % |
 | S3 avec IFI | ≈ 14,6 Md€ | 1,13 % | +0,28 % à +1,1 % |
 
-C'est une **borne haute à manier avec prudence** : la fourchette OCDE concerne les impôts sur le revenu en général, surtout sur le travail, regroupe consommation et patrimoine, et ne résiste pas aux contrôles. LVTShift lui-même conclut : « direction positive mais petite, non chiffrée ». Avec la valeur par défaut D2 de la note de modèle (σ = 0 en central), le module livrerait `yS = 0` en central, et une fourchette haute au plus égale à la ligne ci-dessus, étiquetée « non validé ».
+C'est une **borne haute à manier avec prudence** : la fourchette OCDE concerne les impôts sur le revenu en général, surtout sur le travail, regroupe consommation et patrimoine, et ne résiste pas aux contrôles. LVTShift lui-même conclut : « direction positive mais petite, non chiffrée ». Avec la valeur par défaut D2 de la note de modèle (σ = 0 en central), le module livrerait `yS = 0` en central, et une fourchette haute au plus égale à la ligne ci-dessus, étiquetée « estimé ».
 
 ### 4.4 Un canal d'assiette que la littérature n'aborde pas, et qui joue contre le rendement égal
 
@@ -218,8 +218,8 @@ Raisons de prévoir un portillon (portillon levé le 25 nov. 2026) : la note de 
 
 1. **Données** : un instantané daté de `yields.json` (commit 322190e, 12 novembre 2026) converti en % du PIB 2025, par bloc, pour S1, S2, S2 avec IFI, S3, S3 avec IFI. Aucun couplage à l'exécution avec LVTShift. Chaque ligne garde son statut et son URL (section 2).
 2. **Leviers** : scénario (S1, S2, S3) et option IFI ; rien d'autre.
-3. **Sorties** : `a` = 0 dans chacun des trois blocs (règle d'affectation par défaut : fraction de la taxe nationale versée à la sécurité sociale égale à sa perte de CSG/PS, voir 2.3) ; `theta` = 0 ; pas de catégorie de multiplicateur (aucun effet de demande puisque `a` = 0) ; `yS` : bas = 0, central = 0, haut = borne du tableau 4.3 pour S2 et S3, 0 pour S1, étiqueté « non validé » et désactivé par défaut conformément à D2 ; `flux[]` : impôts supprimés et taxe créée par bloc.
-4. **Explications** : cinq textes (transactions, construction, loyers, capitalisation, PIB), la mise en garde sur l'assiette (4.4), le statut « non validé », et un lien vers le site LVTShift pour la répartition par commune, qui n'est pas reproduite.
+3. **Sorties** : `a` = 0 dans chacun des trois blocs (règle d'affectation par défaut : fraction de la taxe nationale versée à la sécurité sociale égale à sa perte de CSG/PS, voir 2.3) ; `theta` = 0 ; pas de catégorie de multiplicateur (aucun effet de demande puisque `a` = 0) ; `yS` : bas = 0, central = 0, haut = borne du tableau 4.3 pour S2 et S3, 0 pour S1, étiqueté « estimé » et désactivé par défaut conformément à D2 ; `flux[]` : impôts supprimés et taxe créée par bloc.
+4. **Explications** : cinq textes (transactions, construction, loyers, capitalisation, PIB), la mise en garde sur l'assiette (4.4), le statut « estimé », et un lien vers le site LVTShift pour la répartition par commune, qui n'est pas reproduite.
 5. **Tests** : somme des `a` nulle par bloc ; somme des flux égale au total du scénario ; `yS` bas ≤ central ≤ haut ; garde de non-régression sur chaque rendement de l'instantané (`toBe`), comme le projet le fait pour les constantes.
 
 Ce que le module ne fait pas au Day 0 : pas de détail par commune, pas de niveau départemental distinct, pas de capitalisation de l'assiette, pas de transferts État-locaux.
@@ -243,12 +243,12 @@ D9 actuelle : « Bloc affiché, sans levier ». **Proposition :** « Bloc affich
 - **D11. Affectation de la taxe nationale (S2, S3)** : fraction à la sécurité sociale (défaut) ou recette de remplacement de l'État avec un `a` de −0,10 % du PIB en sécurité sociale.
 - **D12. Capitalisation de l'assiette** : ignorée au Day 0 et dite telle, ou prise en compte par un `a` négatif en S2 et S3 (jusqu'à −0,2 % du PIB), ou compensée par un ajustement du taux.
 - **D13. Extension du contrat** : champ optionnel `flux[]`, hors solde.
-D2 n'est pas modifiée : `yS` central = 0, bloc optionnel non validé.
+D2 n'est pas modifiée : `yS` central = 0, bloc optionnel estimé.
 
 ### 5.5 Risques
 
 1. **Module nul au centre, donc invisible ou mal compris.** Sous D2, il ne change aucun chiffre : sa valeur est pédagogique. Sans flux bruts il semble inerte. Contre-mesure : flux bruts et textes dès le Day 0.
-2. **Perception politique.** LVTShift est un site à thèse (« Pour une terre productive ») ; le simulateur doit rester pédagogique. Afficher la borne haute de `yS` sans la contrepartie de la capitalisation (4.4) serait asymétrique. Contre-mesure : bas, central et haut présentés ensemble, statut « non validé ».
+2. **Perception politique.** LVTShift est un site à thèse (« Pour une terre productive ») ; le simulateur doit rester pédagogique. Afficher la borne haute de `yS` sans la contrepartie de la capitalisation (4.4) serait asymétrique. Contre-mesure : bas, central et haut présentés ensemble, statut « estimé ».
 3. **Millésimes et sources.** Revenus locatifs de 2022 ; DMTO très cycliques (de 11,3 à 16,8 Md€ selon l'année chez LVTShift) ; clé de partage PS à confirmer ; une différence de 0,3 Md€ entre deux sources sur la TFPB ; lignes « dérivées » non lues dans la source primaire. Contre-mesure : statuts conservés à l'affichage, vérification des cinq lignes avant le portillon.
 4. **Cible mouvante.** La spec 0005 de LVTShift est en brouillon, seules 13 communes sont dans le dépôt, les PR 2 à 6 manquent, l'exécution demande un réseau absent du cloud. Contre-mesure : instantané daté et figé, aucun appel à l'exécution.
 5. **Rendement égal non garanti ex post** (4.4) : jusqu'à ≈ 0,2 % du PIB en S3, si la capitalisation est complète.
@@ -261,7 +261,7 @@ Le code de LVTShift n'a pas été exécuté ; `METHODOLOGIE.md` (1 585 lignes), 
 
 ## 6. Mise en œuvre minimale (24 nov. 2026)
 
-Branche `module/lvt-minimal`, sur `review/day0`. Module `LVT_MODULE` (`src/engine/lvt-module.js`), statut « non validé », **inactif par défaut** sur la page Budget. Ce qui diffère de la recommandation 5.2 tient aux décisions D11 et D12 prises depuis : `a` n'est plus nul dans chaque bloc. Révisé après relecture indépendante (PR #26) : capitalisation répartie par niveau, sans multiplicateur.
+Branche `module/lvt-minimal`, sur `review/day0`. Module `LVT_MODULE` (`src/engine/lvt-module.js`), statut « estimé », **inactif par défaut** sur la page Budget. Ce qui diffère de la recommandation 5.2 tient aux décisions D11 et D12 prises depuis : `a` n'est plus nul dans chaque bloc. Révisé après relecture indépendante (PR #26) : capitalisation répartie par niveau, sans multiplicateur.
 
 - **Données** : à l'origine instantané recopié dans `src/engine/lvt-snapshot.js` ; depuis le 24 nov. 2026, `src/engine/data/lvt-yields.json` importé tel quel de LVTShift (commit 322190e, 12 nov. 2026, voir §8) : les cinq variantes de 1.3 (total, local, départemental, national, taux indicatif), les lignes de 2.2 avec URL et statut, les prélèvements sociaux de 2.3 (1,92 Md€ en 2024 sur plus-values ; 3,5 Md€ en 2022 sur loyers). Conversion par `base.pib.2025` (2 991 Md€). Aucun appel à LVTShift. Le produit de la nouvelle taxe est la somme des trois niveaux ; il diffère du total publié de 0,1 Md€ en S2 et S3 sans IFI (arrondis de `yields.json`).
 - **Leviers** : `scenario` (0 inactif ; 1 S1 ; 2 S2 ; 3 S2 avec IFI ; 4 S3 ; 5 S3 avec IFI) et `offre_ocde` (0 par défaut). Effet dès 2027.
@@ -286,7 +286,7 @@ Fait depuis : part capitalisée centrale fixée (0,80, capitalisation nette, 24 
 
 ## 7. Addendum du 24 nov. 2026 : capitalisation nette et calendrier (décision de Patrick)
 
-Branche `module/lvt-net-capitalisation`, sur `review/day0`. Le module reste « non validé » et inactif par défaut. Cet addendum remplace, pour D12, la montée en charge sur trois ans et la capitalisation brute de la section 6.
+Branche `module/lvt-net-capitalisation`, sur `review/day0`. Le module reste « estimé » et inactif par défaut. Cet addendum remplace, pour D12, la montée en charge sur trois ans et la capitalisation brute de la section 6.
 
 **1. Capitalisation nette.** La capitalisation de la nouvelle taxe nationale est inchangée (part 0,60 / 0,80 / 1,00, centre retenu le 24 nov. 2026). On en retranche la capitalisation inverse des impôts nationaux supprimés : en S2 et S3, IR et prélèvements sociaux sur les plus-values immobilières et sur les loyers ; dans les variantes « avec IFI », l'IFI. Supprimer un impôt récurrent sur le rendement des biens relève leur prix de (impôt supprimé / r) × part capitalisée. Seule la part du sol de cette hausse entre dans l'assiette de la nouvelle taxe.
 

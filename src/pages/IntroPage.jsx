@@ -223,7 +223,7 @@ export default function IntroPage({ navigateTo }) {
               {LEGAL_AGE_BASE + AGE_LEVER.max} ans dès janvier {START_YEAR + AGE_LEVER.defaultRamp.start} avec effet d'offre emploi seniors ; statut
               « {statusOf('rend.age_legal.hausse', 'rend.age_legal.baisse', 'offre.sigma.age_legal')} ») et <strong>indexation des pensions</strong> (statut
               « {statusOf('ref.derive.a_retraites')} »), ainsi que le préréglage <strong>Comptes notionnels</strong> (forme
-              réduite, non validé) et le plafonnement (désactivé, non validé).
+              réduite, estimé) et le plafonnement (désactivé, estimé).
             </p>
           </div>
         </div>
@@ -247,7 +247,7 @@ export default function IntroPage({ navigateTo }) {
             <em>Dynamiques avancées</em> sur l'onglet Budget.
           </li>
           <li>
-            <strong>Hypothèses de référence estimées ou non validées :</strong> la référence intègre une dérive des autres
+            <strong>Hypothèses de référence estimées :</strong> la référence intègre une dérive des autres
             dépenses <code>ref.derive.b_autres</code> de {fmt(P['ref.derive.b_autres'], 2)} point de PIB par an (fourchette{' '}
             {fmt(PARAM_BY_ID['ref.derive.b_autres'].low, 2)} à {fmt(PARAM_BY_ID['ref.derive.b_autres'].high, 2)}, statut «{' '}
             {statusOf('ref.derive.b_autres')} », estimation interne Eurostat 1995–2024 documentée dans la vue avancée de

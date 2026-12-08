@@ -287,7 +287,7 @@ export function buildBriefData({
 
     const fam = FAMILY_LABELS[leverGroup(l)] ?? l.type
     let status = l.statut
-    if (l.id === 'ir') status = `${l.statut} ; Effet d'offre de l'IR : non validé — avis demandé`
+    if (l.id === 'ir') status = `${l.statut} ; Effet d'offre de l'IR : estimé — avis demandé`
     else if (l.id === 'age_legal') {
       const jn = jobsNote('age_legal', x, P, ysCase)
       if (jn && jn.jobsForX !== null) {
@@ -351,7 +351,7 @@ export function buildBriefData({
     if (milestoneTexts.dpnText) execPoints.push(milestoneTexts.dpnText)
   }
   if (hasIr) {
-    execPoints.push('Effet d\'offre de l\'IR : non validé — avis demandé (impact σ spécifique inclus selon le cas retenu).')
+    execPoints.push('Effet d\'offre de l\'IR : estimé — avis demandé (impact σ spécifique inclus selon le cas retenu).')
   }
 
   // Section 2 : Trajectoire

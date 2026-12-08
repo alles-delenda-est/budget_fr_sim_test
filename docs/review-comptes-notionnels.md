@@ -464,7 +464,7 @@ Ce que le site peut fournir, par rubrique du contrat :
 
 | Rubrique du contrat | Fourni par le site ? |
 |---|---|
-| Identité, sources, statut | oui pour l'identité et les sources ; statut : « non validé » (aucune validation externe indépendante, éditeur partisan, chiffres instables) |
+| Identité, sources, statut | oui pour l'identité et les sources ; statut : « estimé » (aucune validation externe indépendante, éditeur partisan, chiffres instables) |
 | Leviers (id, unité, bornes, défaut, aide) | proposables à partir de `Parametres` : année de bascule, âge de référence, règle d'indexation (masse salariale / prix / PIB lissé / triple lock inversé), conversion des droits acquis (référence / liquidation), maintien ou non des avantages non contributifs, part patronale au compte |
 | Effets ex ante par année, en % du PIB, par bloc | partiellement : la différence de coût entre un scénario et le système actuel, en % du PIB, année par année jusqu'en 2070, au niveau du système de retraite entier. Pas de ventilation en État / Sécurité sociale / collectivités dans les sorties publiées. Les éléments d'une ventilation existent dans les données (contribution d'équilibre de l'État pour les fonctionnaires, 82,28 % du traitement en 2026 ; contribution CNRACL ; régimes de base et complémentaires), mais le dépôt ne les agrège pas ainsi ; il faudrait refaire tourner ou porter le moteur |
 | Coefficient de réponse comportementale | non : modèle statique ; aucune élasticité de l'offre de travail ou de l'âge de départ (seule une « part des reportés en emploi » de 50 % existe, pour le scénario 6) |
