@@ -162,7 +162,7 @@ describe('moteur : recettes et paliers de bout en bout', () => {
     const tva = projectScenario({ levers: { tva_normal: 2 } }).total[3]
     expect(tva.revenue - ref).toBeGreaterThan(10) // 2 pts ≈ 15 Md€ moins la baisse du PIB
     const dep = projectScenario({ levers: { dep_defense: 10 } }).total[3]
-    const gdpEffect = (dep.gdp - projectScenario({}).total[3].gdp) * (1562.5 / 2991)
+    const gdpEffect = (dep.gdp - projectScenario({}).total[3].gdp) * (1562.5 / 2991 - 0.0023) // part hors CEBGE (fin 2026)
     expect(dep.revenue - ref).toBeCloseTo(gdpEffect, 6)
   })
   it('référence 10 ans : aucun avertissement ; scénario extrême 30 ans : palier 1 puis palier 2 ; la dette en 2056 reste dans le résultat', () => {

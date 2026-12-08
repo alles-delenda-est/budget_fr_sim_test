@@ -451,7 +451,7 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(refEv.euNetExpenditure.status).toBe('calculé (estimation)')
     expect(refEv.euNetExpenditure.avgCeilingPct).toBeCloseTo(1.17, 2)
     expect(refEv.euNetExpenditure.cumCeilingPct).toBeCloseTo(3.54, 2)
-    expect(refEv.euNetExpenditure.avgGrowthPct).toBeCloseTo(3.07, 2) // macro OCDE EO 120 (inflation 2026–2027 plus haute), santé + dépendance, COR annuel
+    expect(refEv.euNetExpenditure.avgGrowthPct).toBeCloseTo(3.22, 2) // macro OCDE EO 120, santé + dépendance, COR annuel, et fin de la CEBGE en 2027 comptée comme baisse de recette (+0,15 pt)
     expect(refEv.euNetExpenditure.withinCeiling).toBe(false)
 
     // Symétrie Règlement UE 2024/1263 art. 2(2) : +15 Md€ de TVA ex ante (+2 pts) et +15 Md€ de baisse COFOG réduisent identiquement la DPN

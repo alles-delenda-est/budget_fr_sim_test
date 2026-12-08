@@ -796,10 +796,12 @@ export default function SimulateurRetraitesPage() {
                 <p>
                   Commission européenne (<em>2024 Ageing Report</em>, tableau 5) : dépense publique de santé de 8,4 % du PIB
                   en {AGEING_REPORT_YEARS.from}, en hausse de{' '}
-                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.value), 1, { signed: true })} pt</strong> d'ici{' '}
+                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.low), 1, { signed: true })} pt</strong> d'ici{' '}
                   {AGEING_REPORT_YEARS.to} hors dépendance, et de{' '}
-                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.high), 1, { signed: true })} pt</strong> en incluant les soins
-                  de longue durée ({fmt(healthRiseOverSpan(SANTE_PARAM.high - SANTE_PARAM.value), 1, { signed: true })} pt).
+                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.value), 1, { signed: true })} pt</strong> en incluant les soins
+                  de longue durée ({fmt(healthRiseOverSpan(SANTE_PARAM.value - SANTE_PARAM.low), 1, { signed: true })} pt), trajectoire
+                  retenue au centre. Le scénario de risque de la Commission (borne haute) atteint{' '}
+                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.high), 1, { signed: true })} pt</strong>.
                 </p>
               </div>
             </div>

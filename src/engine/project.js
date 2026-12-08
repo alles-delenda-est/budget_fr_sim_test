@@ -312,7 +312,7 @@ export function projectScenario(options = {}) {
     // unitaire) alors que le solde passe l'écart de PIB par ε (0,6, demande) et ε_offre (0,436, offre). L'écart sur X (intérêts / recettes) est ≤ 2 %
     // en valeur relative ; il est assumé, la série n'entre ni dans le solde ni dans la dette.
     // Elle sert au seul indicateur « intérêts / recettes » des avertissements ; elle n'entre jamais dans le solde ni dans la dette.
-    const revenue = (P['base.recettes.apu'] / P['base.pib.2025']) * Y
+    const revenue = (P['base.recettes.apu'] / P['base.pib.2025'] - tempOut(t)) * Y
       + Object.entries(perInstrument).reduce((sum, [id, v]) => sum + (LEVER_BY_ID[id]?.type === 'recette' ? v.exPost : 0), 0)
     const balance = primary - INT
     // E11 : dette
@@ -339,7 +339,7 @@ export function projectScenario(options = {}) {
       balance, balanceRatio: balance / Y, primaryBalance: primary, primaryBalanceRatio: primary / Y,
       refPrimaryExog: refExogTot,
       revenue, interest: INT, interestRatio: INT / Y, avgRate: iAvg, newRate: iNew, riskPremium: premium, spreadCapped,
-      debt: D, debtRatio: ratio, unemployment: u, byInstrument: perInstrument, driftA: dA, driftB: dB, issuanceRate: iStar,
+      debt: D, debtRatio: ratio, unemployment: u, byInstrument: perInstrument, driftA: dA, driftB: dB, tempMeasuresOut: tempOut(t), issuanceRate: iStar,
       slackProb, deltaPiCpi, deltaPiDefl, inflFiscal, oatiAdj,
     })
 

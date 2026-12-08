@@ -57,7 +57,7 @@ src/
 │   ├── retraites/
 │   │   └── helpers.js / .test.js   # Variantes COR 2026 & santé CE 2024, préréglage NDC (D8), séries & fiches
 │   └── hypotheses/
-│       └── helpers.js / .test.js   # Comptes APU 2025, COFOG 2024, équations E1–E12, catalogue leviers/PARAMS
+│       └── helpers.js / .test.js   # Comptes APU 2025, COFOG 2025, équations E1–E12, catalogue leviers/PARAMS
 └── __tests__/
     ├── eps-offre.test.js       # Vérification D13 (ε_offre vs ε)
     └── randomized.test.js      # Tests de propriété déterministes (balayage aléatoire, URL, CSV)
@@ -76,8 +76,8 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 | Sécurité sociale (ASSO) | 797,4 | 803,2 | 5,6 | −5,8 |
 | **Total APU consolidé** | **1 562,5** | **1 714,1** | **64,7** | **−151,6** |
 
-- **Consolidation** : les transferts entre blocs (`105,6 Md€`) sont éliminés dans le total consolidé.
-- **PIB 2025** : `2 991 Md€` (RESF 2027) ; **dette brute 2025** : `3 460,5 Md€` (`115,7 %` du PIB).
+- **Consolidation** : les transferts entre blocs (`105,7 Md€`) sont éliminés dans le total consolidé.
+- **PIB 2025** : `2 991 Md€` (RESF 2027) ; **dette brute 2025** : `3 460,1 Md€` (`115,7 %` du PIB).
 - **Horizons (`HORIZONS`)** : `dixAns` (2026–2036), `jusqua2040` (2026–2040), `trenteAns` (2026–2056). `t = 0` représente 2026 (année en cours, estimation) ; les leviers agissent dès `t = 1` (2027), sauf l'âge légal et `NDC_MODULE` qui démarrent en janvier 2028 (`t = 2`, alignés sur la fin du gel LFSS 2026).
 
 ---

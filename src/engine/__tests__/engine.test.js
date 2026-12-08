@@ -96,7 +96,8 @@ describe('dérive de référence mesurée depuis 2025', () => {
 describe('solde primaire de référence : comparateurs seulement', () => {
   it('la référence n\'est pas forcée sur la trajectoire du Gouvernement (−2,1 % en 2027)', () => {
     const r = projectScenario({}).total
-    // −3,18 % : −2,86 % avant la revue de déc. 2026, puis CEBGE retirée (−0,23 pt), COR 2027 à 14,22 % (−0,09 pt), santé + dépendance (−0,02 pt)
+    // −3,18 % : −2,86 % avant la revue de déc. 2026, puis CEBGE retirée (−0,23 pt), COR 2027 à 14,22 % (−0,09 pt), santé + dépendance (−0,02 pt),
+    // médianes OCDE EO 120 et compte APU d'août (+0,02 pt environ)
     expect(r[1].primaryBalanceRatio * 100).toBeCloseTo(-3.18, 1)
     const gouv = P['cmp.gouv.solde.2027'] + P['cmp.gouv.interets.2027'] // −2,1
     expect(gouv).toBeCloseTo(-2.1, 10)
@@ -953,7 +954,8 @@ describe('âge légal de départ en retraite (recalibré sur sources primaires l
     expect(rFull.total[1].yD).toBe(0)
     for (let t = 2; t <= 8; t++) expect(rFull.total[t].yD).toBeLessThan(0)
     // Recettes d'affichage : excluent age_legal.exPost (levier de dépense), ne varient qu'avec le PIB
-    const revShare = P['base.recettes.apu'] / Y0
+    // Part de recettes d'affichage hors CEBGE à partir de 2027 (t ≥ 1)
+    const revShare = P['base.recettes.apu'] / Y0 - P['ref.mesures_temp.cebge'] / 100
     for (const t of [2, 5, 8]) {
       expect(rFull.total[t].revenue - refFull.total[t].revenue).toBeCloseTo(revShare * (rFull.total[t].gdp - refFull.total[t].gdp), 8)
     }

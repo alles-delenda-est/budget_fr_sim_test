@@ -333,6 +333,7 @@ Eurostat `gov_10a_exp` (France S13, 2024, lu directement) : `GF1002` Vieillesse 
 
 ### Macroéconomie automne 2026 (médiane primaire `n = 4`) & taux AFT/Eurostat
 
+- **Mise à jour du 8 déc. 2026 :** l'OCDE EO 120 (4 déc. 2026) remplace l'EO 119 ; les médianes deviennent croissance `0,40 %` (2026, `[0,17 ; 0,41]`) et `0,66 %` (2027, `[0,46 ; 0,90]`), inflation `2,46 %` (2026, `[2,30 ; 2,60]`) et `2,48 %` (2027, `[1,90 ; 2,90]`) ; potentielle inchangée à `1,05 %`. Les lignes ci-dessous sont l'état antérieur.
 - **Médianes automne 2026 (`n = 4` primaires : CE `ip348_en.pdf` 17 nov., FMI WEO oct. API SDMX, OCDE EO 119 API SDMX, BdF sept. 2026) :**
   - Croissance réelle : **`0,41 %`** (2026, `[0,40 ; 0,65]`), **`0,77 %`** (2027, `[0,60 ; 0,90]`), potentielle **`1,05 %`** (`[0,85 ; 1,15]`).
   - Inflation : **`2,36 %`** (2026, `[2,06 ; 2,60]`), **`2,07 %`** (2027, `[1,84 ; 2,90]`).

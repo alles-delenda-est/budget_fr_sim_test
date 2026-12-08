@@ -11,7 +11,7 @@ Instructions de travail pour les agents et contributeurs sur **Simulateur Budget
 
 ## 2. Architecture du moteur v2 (`src/engine/`)
 
-Le moteur projette les **administrations publiques consolidées (APU)** en comptabilité nationale (Maastricht), réparties en **3 blocs** : `centrales` (État et ODAC), `securiteSociale` (ASSO), `locales` (APUL). Les transferts entre blocs (105,6 Md€ en 2025) sont consolidés.
+Le moteur projette les **administrations publiques consolidées (APU)** en comptabilité nationale (Maastricht), réparties en **3 blocs** : `centrales` (État et ODAC), `securiteSociale` (ASSO), `locales` (APUL). Les transferts entre blocs (105,7 Md€ en 2025) sont consolidés.
 
 | Fichier | Rôle |
 |---|---|
@@ -49,7 +49,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 1. **`IntroPage.jsx`** : présentation pédagogique du moteur v2, chiffres 2025 lus depuis `PARAMS`, trajectoire de référence à 10 ans et sensibilité à `β` à 30 ans, limites assumées.
 2. **`SimulateurBudgetPage.jsx`** (`src/pages/budget/`) : 14 leviers actifs en 3 groupes (recettes, dépenses, prestations), 3 leviers structurels désactivés, **6 scénarios types neutres** (`presets.js`, dont le comparateur macroéconomique RESF 2027), 3 horizons, 3 cas d'offre, décomposition exacte par cause (`decomposeAtYear`, somme = écart au centième de milliard), 3 blocs APU, avertissements palier 1 (`260 %`, record Japon 2020) / palier 2 (`500 %` dette ou `50 %` intérêts/recettes), **URL partageables** (`share.js`), **export CSV** (`exportCsv.js`).
 3. **`SimulateurRetraitesPage.jsx`** (`src/pages/retraites/`) : variantes de productivité COR juin 2026 (`1,0 %` / `0,7 %` / `0,4 %`), variantes santé/dépendance Commission européenne 2024, leviers validés (`age_legal` 62–67 ans dès janv. 2028 avec effet d'offre emploi seniors, `indexation_pensions`), **préréglage Comptes notionnels (D8)** (`age_legal = 65 ans` + `NDC_MODULE`, `non validé`, confiance basse), mesure désactivée (`plafonnement_pensions`), 4 graphiques, décomposition exacte et 3 blocs.
-4. **`HypothesesPage.jsx`** (`src/pages/hypotheses/`) : lit 100 % de ses tableaux dans `PARAMS`, `LEVERS`, `STRUCTURAL_LEVERS`, `SUPPLY_EFFECTS`, `internal-derivations.js` et `WARNING_THRESHOLDS` (comptes APU 2025, COFOG 2024, équations E1–E12, catalogue leviers/σ, table filtrable des 198 paramètres, vue avancée repliable de méthodologie des dérivations internes, 4 questions ouvertes aux relecteurs).
+4. **`HypothesesPage.jsx`** (`src/pages/hypotheses/`) : lit 100 % de ses tableaux dans `PARAMS`, `LEVERS`, `STRUCTURAL_LEVERS`, `SUPPLY_EFFECTS`, `internal-derivations.js` et `WARNING_THRESHOLDS` (comptes APU 2025, COFOG 2025, équations E1–E12, catalogue leviers/σ, table filtrable des 198 paramètres, vue avancée repliable de méthodologie des dérivations internes, 4 questions ouvertes aux relecteurs).
 
 ## 4. Suite de tests (`npm test`)
 
