@@ -55,6 +55,18 @@ const code = (v) => {
 export const impotsNationauxSupprimes = (s) => (s ? SUPPRIMES.filter((l) => s[l.drapeau]) : [])
 
 /**
+ * Part d'assiette perdue, nette de la capitalisation inverse, bornée à [0, 1]. Plancher à 0 : aucun gain n'est inscrit si la
+ * capitalisation inverse l'emporte (plancher = true). Aucun jeu de données actuel ne le déclenche : à part du sol 1, impôts
+ * supprimés et taxe additionnelle s'égalent au M€ près depuis le 8 déc. 2026 (test de bout en bout : lvt-plancher.test.js).
+ */
+export function partAssietteNette(partBrute, partInverse) {
+  return { plancher: partInverse > partBrute, partAssiettePerdue: Math.min(1, Math.max(0, partBrute - partInverse)) }
+}
+
+/** Arrondi au M€ (montants en Md€) : les rendements sont des M€ entiers ; retire le bruit des sommes en virgule flottante. */
+const auMeur = (x) => Math.round(x * 1000) / 1000
+
+/**
  * Composantes du module en régime permanent, pour un code de scénario et des paramètres.
  * @returns {null | { scenario, pib, totalNouvelle, local, departemental, national, secuPerte, nationalAdditionnel,
  *   impotsSupprimes, valeurCapitalisee, valeurInverse, partBrute, partInverse, partAssiettePerdue, capiBrute, capiInverse,
@@ -62,15 +74,6 @@ export const impotsNationauxSupprimes = (s) => (s ? SUPPRIMES.filter((l) => s[l.
  *   capitalisation (nette) = min(0, capiBrute + capiInverse) = capiLocales + capiCentrales, réparties au prorata des niveaux du
  *   produit de la nouvelle taxe ; plancher = true si la capitalisation inverse l'emporte (perte nette ramenée à 0).
  */
-/**
- * Part d'assiette perdue, nette de la capitalisation inverse, bornée à [0, 1]. Plancher à 0 : aucun gain n'est inscrit si la
- * capitalisation inverse l'emporte (plancher = true). Exportée pour tester le plancher, qu'aucun jeu de données actuel ne
- * déclenche (à part du sol 1, impôts supprimés et taxe additionnelle s'égalent au M€ près depuis le 8 déc. 2026).
- */
-export function partAssietteNette(partBrute, partInverse) {
-  return { plancher: partInverse > partBrute, partAssiettePerdue: Math.min(1, Math.max(0, partBrute - partInverse)) }
-}
-
 export function lvtComponents(scenarioCode, P, {
   capiPart = P['lvt.capi.part'], tauxPct = P['lvt.capi.taux_actualisation'], partSol = P['lvt.capi.part_sol'],
 } = {}) {
@@ -78,11 +81,13 @@ export function lvtComponents(scenarioCode, P, {
   if (!s) return null
   const pib = P['base.pib.2025']
   // Produit de la nouvelle taxe = somme des trois niveaux, au M€ près (égale au total de LVTShift depuis le 8 déc. 2026, voir LVT_ARRONDIS).
-  const totalNouvelle = s.local + s.departemental + s.national
+  // Sommes et différences ramenées au M€ (auMeur) : à part du sol 1, l'égalité impôts supprimés = taxe additionnelle (S2, S2 avec
+  // IFI) est alors exacte, et le plancher ne dépend pas d'arrondis en virgule flottante.
+  const totalNouvelle = auMeur(s.local + s.departemental + s.national)
   const psTotal = (s.plusValues ? PS.plusValues.montant : 0) + (s.revenusLocatifs ? PS.revenusLocatifs.montant : 0)
   const secuPerte = psTotal * (1 - P['lvt.ps.cle_etat'])
-  const nationalAdditionnel = Math.max(0, s.national - S1.national)
-  const impotsSupprimes = impotsNationauxSupprimes(s).reduce((a, l) => a + l.montant, 0)
+  const nationalAdditionnel = Math.max(0, auMeur(s.national - S1.national))
+  const impotsSupprimes = auMeur(impotsNationauxSupprimes(s).reduce((a, l) => a + l.montant, 0))
   const r = tauxPct / 100
   const base = P['lvt.base_fonciere.2025']
   const sol = Math.min(1, Math.max(0, partSol))

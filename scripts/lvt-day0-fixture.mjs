@@ -1,7 +1,7 @@
 // Génère src/engine/__tests__/fixtures/lvt-day0-outputs.json : sorties du module LVT (a par bloc, yS haut, composantes, flux).
-// Référence de non-régression de src/engine/__tests__/lvt-yields.test.js, figée avant l'import de yields.json (Day 0).
-// Note : la fixture actuelle a été produite sur le moteur d'avant l'import (commit 4e13b40) par une version de ce script
-// sans LVT_PROVENANCE ; ce script, qui importe LVT_PROVENANCE, ne tourne qu'à partir de l'import.
+// Référence de non-régression de src/engine/__tests__/lvt-yields.test.js. Figée d'abord avant l'import de yields.json (Day 0,
+// moteur 4e13b40) ; régénérée par ce script le 8 déc. 2026 avec les niveaux au M€ près (écart documenté dans
+// docs/review-lvt-module.md §8). Elle protège désormais contre toute dérive future, pas contre ce changement-là.
 // À ne régénérer que dans une PR qui change volontairement les sorties (nouvel import de yields.json, par exemple) et en documente
 // l'écart : node scripts/lvt-day0-fixture.mjs > src/engine/__tests__/fixtures/lvt-day0-outputs.json
 import { LVT_MODULE, lvtComponents } from '../src/engine/lvt-module.js'

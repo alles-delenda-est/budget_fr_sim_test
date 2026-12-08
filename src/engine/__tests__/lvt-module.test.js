@@ -266,7 +266,7 @@ describe('D12 : capitalisation nette (décision du 24 nov. 2026)', () => {
   }
   it('valeurs centrales (part 0,80, taux 3,5 %, part du sol 0,45) : brut, inverse, net en % du PIB', () => {
     const pct = (c, k) => lvtComponents(c, P)[k] / PIB * 100
-    expect([2, 3, 4, 5].map((c) => pct(c, 'capiBrute'))).toEqual([2, 3, 4, 5].map((c) => expect.closeTo([-0.035, -0.058, -0.122, -0.149][c - 2], 3)))
+    expect([2, 3, 4, 5].map((c) => pct(c, 'capiBrute'))).toEqual([2, 3, 4, 5].map((c) => expect.closeTo([-0.03541, -0.05795, -0.12189, -0.14927][c - 2], 4)))
     expect(pct(2, 'capitalisation')).toBeCloseTo(-0.019, 3)
     expect(pct(3, 'capitalisation')).toBeCloseTo(-0.032, 3)
     expect(pct(4, 'capitalisation')).toBeCloseTo(-0.067, 3)
@@ -303,10 +303,15 @@ describe('D12 : capitalisation nette (décision du 24 nov. 2026)', () => {
     for (const c of NET) {
       const k = lvtComponents(c, P, { partSol: 1 })
       expect(Math.abs(k.nationalAdditionnel - k.impotsSupprimes)).toBeLessThanOrEqual(0.001 + 1e-9)
-      expect(k.capitalisation).toBeLessThanOrEqual(0)
-      expect(Math.abs(k.capitalisation)).toBeLessThan(0.001)
+      expect(k.plancher).toBe(false)
       expect(k.capiLocales).toBeLessThanOrEqual(0)
       expect(k.capiCentrales).toBeLessThanOrEqual(0)
+    }
+    // S2, S2 avec IFI : égalité exacte au M€, perte nette nulle. S3, S3 avec IFI : 1 M€ d'écart (12 291 contre 12 290), d'où
+    // part perdue = 0,001 / 3,5 % / 6 122 × 0,80 et perte = part × produit de la nouvelle taxe.
+    for (const c of [2, 3]) expect(lvtComponents(c, P, { partSol: 1 }).capitalisation).toBe(0)
+    for (const [c, total] of [[4, 79.443], [5, 81.775]]) {
+      expect(lvtComponents(c, P, { partSol: 1 }).capitalisation).toBeCloseTo(-(0.001 / 0.035 / 6122) * 0.8 * total, 12)
     }
     const Pfloor = resolveParams({ 'lvt.capi.part_sol': 1 })
     const inst = run(3, 0, Pfloor)

@@ -145,7 +145,7 @@ describe('rendements lus dans yields.json : gardes toBe (un import qui change le
   })
 })
 
-describe('non-régression : sorties identiques au moteur du Day 0 (fixtures/lvt-day0-outputs.json, à 1e-9)', () => {
+describe('non-régression : sorties identiques à la fixture (Day 0, niveaux au M€ près depuis le 8 déc. 2026 ; fixtures/lvt-day0-outputs.json, à 1e-9)', () => {
   const nYears = 30
   const ctx = (P) => ({ startYear: START_YEAR, endYear: START_YEAR + nYears, nYears, years: Array.from({ length: nYears + 1 }, (_, t) => START_YEAR + t), gdpBase2025: P['base.pib.2025'], params: P })
   const close = (a, b) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1e-9)
