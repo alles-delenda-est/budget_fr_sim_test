@@ -20,7 +20,7 @@ for (const [id, k] of [['lvt.capi.part', 'part'], ['lvt.capi.taux_actualisation'
   cases[`${k}_haut`] = { [id]: q(id).high }
 }
 cases.capi_nulle = { 'lvt.capi.part': 0 }
-cases.plancher = { 'lvt.capi.part_sol': 1 }
+cases.sol_un = { 'lvt.capi.part_sol': 1 } // ex-« plancher » : ne déclenche plus le plancher depuis le 8 déc. 2026
 const pick = (arr) => YEARS.map((t) => arr[t])
 const out = {
   note: `Sorties du module LVT (scripts/lvt-day0-fixture.mjs ; yields.json LVTShift ${LVT_PROVENANCE.commit}), Day 0 (review/day0 4b17162) sauf les niveaux des variantes, au M€ près depuis le 8 déc. 2026. Années t = ${YEARS.join(', ')} (2026 + t). Référence de non-régression : ne régénérer que dans une PR qui documente l'écart.`,

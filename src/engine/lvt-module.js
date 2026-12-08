@@ -62,6 +62,15 @@ export const impotsNationauxSupprimes = (s) => (s ? SUPPRIMES.filter((l) => s[l.
  *   capitalisation (nette) = min(0, capiBrute + capiInverse) = capiLocales + capiCentrales, réparties au prorata des niveaux du
  *   produit de la nouvelle taxe ; plancher = true si la capitalisation inverse l'emporte (perte nette ramenée à 0).
  */
+/**
+ * Part d'assiette perdue, nette de la capitalisation inverse, bornée à [0, 1]. Plancher à 0 : aucun gain n'est inscrit si la
+ * capitalisation inverse l'emporte (plancher = true). Exportée pour tester le plancher, qu'aucun jeu de données actuel ne
+ * déclenche (à part du sol 1, impôts supprimés et taxe additionnelle s'égalent au M€ près depuis le 8 déc. 2026).
+ */
+export function partAssietteNette(partBrute, partInverse) {
+  return { plancher: partInverse > partBrute, partAssiettePerdue: Math.min(1, Math.max(0, partBrute - partInverse)) }
+}
+
 export function lvtComponents(scenarioCode, P, {
   capiPart = P['lvt.capi.part'], tauxPct = P['lvt.capi.taux_actualisation'], partSol = P['lvt.capi.part_sol'],
 } = {}) {
@@ -82,9 +91,7 @@ export function lvtComponents(scenarioCode, P, {
   const valeurInverse = r > 0 ? (sol * impotsSupprimes) / r : 0
   const partBrute = base > 0 ? Math.max(0, (valeurCapitalisee / base) * capiPart) : 0
   const partInverse = base > 0 ? Math.max(0, (valeurInverse / base) * capiPart) : 0
-  // Plancher à 0 : aucun gain n'est inscrit si la capitalisation inverse l'emporte.
-  const plancher = partInverse > partBrute
-  const partAssiettePerdue = Math.min(1, Math.max(0, partBrute - partInverse))
+  const { plancher, partAssiettePerdue } = partAssietteNette(partBrute, partInverse)
   const capiBrute = partBrute > 0 ? -partBrute * totalNouvelle : 0
   const capiInverse = partInverse > 0 ? partInverse * totalNouvelle : 0
   const capitalisation = partAssiettePerdue > 0 ? -partAssiettePerdue * totalNouvelle : 0

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { LVT_MODULE, LVT_SCENARIO_CODES, LVT_START_T, LVT_START_YEAR, LVT_PARAM_IDS, lvtComponents, impotsNationauxSupprimes } from '../lvt-module.js'
+import { LVT_MODULE, LVT_SCENARIO_CODES, LVT_START_T, LVT_START_YEAR, LVT_PARAM_IDS, lvtComponents, impotsNationauxSupprimes, partAssietteNette } from '../lvt-module.js'
 import { LVT_SCENARIOS, LVT_SCENARIO_BY_CODE, LVT_PRELEVEMENTS_SOCIAUX, LVT_LIGNES, LVT_SNAPSHOT_META, LVT_IMPOTS_NATIONAUX_SUPPRIMES } from '../lvt-snapshot.js'
 import { validateModuleDefinition, runModule } from '../modules.js'
 import { resolveParams, PARAM_BY_ID } from '../params.js'
@@ -288,6 +288,14 @@ describe('D12 : capitalisation nette (décision du 24 nov. 2026)', () => {
     }
     expect(lvtComponents(5, P, { capiPart: 1, tauxPct: 3 }).capiBrute).toBeCloseTo(-(16.402 - 1.779) / 0.03 / 6122 * 81.775, 9)
   })
+  it('plancher (partAssietteNette) : capitalisation inverse supérieure à la brute -> part perdue nulle, aucun gain', () => {
+    expect(partAssietteNette(0.01, 0.02)).toEqual({ plancher: true, partAssiettePerdue: 0 })
+    expect(partAssietteNette(0.02, 0.02)).toEqual({ plancher: false, partAssiettePerdue: 0 })
+    const k = partAssietteNette(0.03, 0.01)
+    expect(k.plancher).toBe(false)
+    expect(k.partAssiettePerdue).toBeCloseTo(0.02, 15)
+    expect(partAssietteNette(2, 0).partAssiettePerdue).toBe(1)
+  })
   it('part du sol de 1 : impôts supprimés = taxe nationale additionnelle au M€ près, perte nette ≈ 0, jamais de gain', () => {
     // Depuis le 8 déc. 2026 (niveaux au M€ près), la part nationale de chaque variante est la somme de ses impôts supprimés,
     // à l'arrondi au M€ près : à part du sol 1, inverse et brut s'annulent (S2, S2 avec IFI : 3,987 et 6,319 Md€ des deux côtés)
@@ -302,10 +310,11 @@ describe('D12 : capitalisation nette (décision du 24 nov. 2026)', () => {
     }
     const Pfloor = resolveParams({ 'lvt.capi.part_sol': 1 })
     const inst = run(3, 0, Pfloor)
-    expect(inst.aBlocks.locales.every((v) => v === 0)).toBe(true)
-    inst.aBlocks.centrales.forEach((_, t) => expect(consolidated(inst, t)).toBeCloseTo(0, 15))
+    expect(inst.aBlocks.locales.every((v) => Math.abs(v) < 1e-12)).toBe(true)
+    inst.aBlocks.centrales.forEach((_, t) => expect(consolidated(inst, t)).toBeCloseTo(0, 12))
     // Part du sol hors bornes : ramenée dans [0, 1].
-    expect(lvtComponents(3, P, { partSol: 5 }).capitalisation).toBe(0)
+    expect(lvtComponents(3, P, { partSol: 5 }).capitalisation).toBeCloseTo(lvtComponents(3, P, { partSol: 1 }).capitalisation, 12)
+    expect(lvtComponents(3, P, { partSol: 5 }).capitalisation).toBeCloseTo(0, 9)
     expect(lvtComponents(3, P, { partSol: -1 }).capitalisation).toBeCloseTo(lvtComponents(3, P, { partSol: 0 }).capiBrute, 12)
     // Part du sol nulle : perte nette = perte brute.
     for (const c of NET) expect(lvtComponents(c, P, { partSol: 0 }).capitalisation).toBe(lvtComponents(c, P).capiBrute)

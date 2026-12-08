@@ -3,7 +3,7 @@
 // importée à un commit épinglé par scripts/sync-lvt-yields.mjs (npm run sync:lvt), provenance dans data/lvt-yields.source.json.
 // Import au build, pas de lecture réseau à l'exécution : les relecteurs voient des chiffres stables et testés.
 // Aucun rendement n'est recopié ici : seuls restent des libellés, les choix de millésime de la revue, les statuts de relecture
-// et les arrondis du Day 0 qui subsistent (LVT_ARRONDIS : prélèvements sociaux, assiette ; plus les niveaux, depuis le 8 déc. 2026).
+// et les arrondis du Day 0 qui subsistent (LVT_ARRONDIS : prélèvements sociaux, assiette) ; les niveaux ne sont plus arrondis depuis le 8 déc. 2026.
 // Montants : M€ dans yields.json, ramenés ici en Md€ (euros de price_basis.year, 2025 ; moyennes sur cinq ans pour les DMTO et les
 // plus-values, convention de LVTShift). Le module les convertit en % du PIB 2025 avec `base.pib.2025` (params.js).
 //
