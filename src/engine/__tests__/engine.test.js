@@ -619,7 +619,7 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(P['offre.is.tau_effectif']).toBe(25.8)
     expect(P['comp.tau0.is']).toBe(25) // le taux normal reste dans comp.tau0.is
     expect(t('comp.tau0.ir')).toEqual([18, 21, 23])
-    expect(PARAM_BY_ID['comp.tau0.ir'].status).toBe('calculé (estimation)')
+    expect(PARAM_BY_ID['comp.tau0.ir'].status).toBe('estimé')
     expect(PARAM_BY_ID['comp.tau0.ir'].unit).toBe('%')
     expect(P['offre.ir.conv_brut']).toBeUndefined() // remplacé par le barème par tranche (ir-tranches.js)
     expect(P['base.conso_menages']).toBe(1545.9)
@@ -794,7 +794,7 @@ describe('vérification primaire Day 0 : ventilation COFOG Eurostat 2024 et para
     expect(PARAM_BY_ID['comp.tau0.tva'].status).toBe('sourcé')
     expect(PARAM_BY_ID['comp.tau0.csg'].status).toBe('sourcé')
     expect(PARAM_BY_ID['offre.csg.tmi_salarie'].status).toBe('sourcé')
-    expect(PARAM_BY_ID['ref.derive.b_autres'].status).toBe('calculé (estimation)')
+    expect(PARAM_BY_ID['ref.derive.b_autres'].status).toBe('estimé')
     expect([PARAM_BY_ID['ref.derive.b_autres'].low, PARAM_BY_ID['ref.derive.b_autres'].value, PARAM_BY_ID['ref.derive.b_autres'].high]).toEqual([0, 0.03, 0.09])
   })
   it('plus aucun paramètre « de mémoire », « à valider » ni « à collecter » (Phase 1)', () => {
@@ -814,7 +814,7 @@ describe('vérification primaire Day 0 : ventilation COFOG Eurostat 2024 et para
     expect(PARAM_BY_ID['ref.derive.a_sante'].value).toBeCloseTo(0.66 / 45, 8)
     expect(PARAM_BY_ID['ref.derive.a_sante'].high).toBeCloseTo(1.37 / 45, 8)
     expect(PARAM_BY_ID['ref.derive.a_sante'].status).toBe('sourcé (fourchette), centre choisi')
-    expect(PARAM_BY_ID['rend.is'].status).toBe('calculé (estimation)')
+    expect(PARAM_BY_ID['rend.is'].status).toBe('estimé')
     expect(PARAM_BY_ID['macro.pi.long'].status).toBe('sourcé (fourchette), centre choisi')
   })
 })
@@ -825,9 +825,9 @@ describe('suivi de l\'audit Day 0 (PR #30/#32) : corrections de sources et fourc
     expect(range('comp.theta.csg')).toEqual([0.01, 0.03, 0.05, 'sourcé (fourchette), centre choisi'])
     expect(range('comp.theta.ir')).toEqual([0.14, 0.35, 0.62, 'sourcé (fourchette), centre choisi'])
     expect(range('rend.cotis')).toEqual([7.0, 7.4, 10, 'sourcé (fourchette), centre choisi'])
-    expect(range('rend.is')).toEqual([2.0, 2.3, 3.0, 'calculé (estimation)'])
+    expect(range('rend.is')).toEqual([2.0, 2.3, 3.0, 'estimé'])
     expect(range('comp.theta.cotis')).toEqual([0.05, 0.15, 0.30, 'sourcé (fourchette), centre choisi'])
-    expect(range('dem.m.prestations')).toEqual([0.2, 0.45, 0.8, 'calculé (estimation)'])
+    expect(range('dem.m.prestations')).toEqual([0.2, 0.45, 0.8, 'estimé'])
     expect(range('dem.m.cotisations')).toEqual([0.2, 0.4, 0.7, 'sourcé (fourchette), centre choisi'])
   })
   it('sources corrigées : IS (DGFiP n° 51 : 257 Md€ à 25 %, 83,7/70,7 = IS + IR), cotisations (REPSS 7,3 / 6,9 ; 71,5 = total exonérations), prestations (FR-BDF 0,09–0,43)', () => {
@@ -1056,9 +1056,9 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
     expect([1, 2, 3, 4].map((n) => P[`offre.ir.bareme.seuil${n}`])).toEqual([11497, 29315, 83823, 180294])
     for (const t of [11, 30, 41, 45]) {
       expect(PARAM_BY_ID[`offre.ir.tranche.${t}.foyers`].status).toBe('sourcé')
-      expect(PARAM_BY_ID[`offre.ir.tranche.${t}.parts`].status).toBe('calculé (estimation)')
+      expect(PARAM_BY_ID[`offre.ir.tranche.${t}.parts`].status).toBe('estimé')
     }
-    expect(PARAM_BY_ID['offre.ir.tranche.0.revenu'].status).toBe('calculé (estimation)')
+    expect(PARAM_BY_ID['offre.ir.tranche.0.revenu'].status).toBe('estimé')
     expect(d.tranches.map((r) => Math.round(r.revenu * 10) / 10)).toEqual([476.0, 475.8, 74.0, 22.5])
     expect(d.total).toBeCloseTo(1144.3, 1)
     expect(d.assiettePoint).toBeCloseTo(519.2, 1)

@@ -31,7 +31,7 @@ export function LvtModuleControl({ lvt, onChange }) {
       <div className="sb-module-check">
         <input id={checkId} type="checkbox" checked={ocdeAvailable && lvt.ocde === 1} disabled={!ocdeAvailable}
           onChange={(e) => onChange({ ...lvt, ocde: e.target.checked ? 1 : 0 })} />
-        <label htmlFor={checkId}>Inclure la borne haute de l'OCDE dans le cas « haut » des effets d'offre (S2 et S3, non validé)</label>
+        <label htmlFor={checkId}>Inclure la borne haute de l'OCDE dans le cas « haut » des effets d'offre (S2 et S3, estimé)</label>
       </div>
     </fieldset>
   )

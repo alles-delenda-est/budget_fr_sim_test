@@ -63,7 +63,7 @@ export const SUPPLY_EFFECTS = [
     emploisParUnite: 'par année d\'âge légal', emploisUnite: ['an', 'ans'],
     emploisComparateur: { bas: 'cmp.cor.emplois.age_legal_10ans.bas', haut: 'cmp.cor.emplois.age_legal_10ans.haut', libelle: 'fourchette des modèles du COR à 10 ans' } },
   { lever: 'ir', libelle: 'Impôt sur le revenu : effet d\'offre',
-    nomCourt: 'Effet d\'offre de l\'IR', statut: 'non validé',
+    nomCourt: 'Effet d\'offre de l\'IR', statut: 'estimé',
     sigmaParams: ['offre.e_L', ...IR_SIGMA_PARAMS], L: 'offre.lag.ir', t0: 'offre.t0.ir',
     sigmaFn: 'ir', partReelle: (sigma, P) => thetaReelIr(P, sigma) },
   { lever: 'is', libelle: 'Impôt sur les sociétés : effet d\'offre (coût d\'usage du capital)',

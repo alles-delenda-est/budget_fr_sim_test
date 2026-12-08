@@ -27,8 +27,8 @@ src/
 │   ├── ir-tranches.js          # Barème IR par tranche (revenus DGFiP 2024, coin marginal complet, σ IR et thetaIrTranches)
 │   ├── internal-derivations.js # Dérivations internes documentées (Eurostat b_autres = 0,05 ; FR-BDF/Mésange dem.m.prestations = 0,45)
 │   ├── modules.js              # Contrat de module autonome (validateModuleDefinition, runModule, TEST_MODULE)
-│   ├── ndc-module.js           # Module Comptes notionnels (NDC_MODULE, forme réduite, non validé, D8)
-│   ├── lvt-module.js           # Module Taxe sur la valeur du sol (LVT_MODULE, non validé, D11, D12)
+│   ├── ndc-module.js           # Module Comptes notionnels (NDC_MODULE, forme réduite, estimé, D8)
+│   ├── lvt-module.js           # Module Taxe sur la valeur du sol (LVT_MODULE, estimé, D11, D12)
 │   ├── lvt-snapshot.js         # Rendements dérivés de data/lvt-yields.json (LVTShift, commit épinglé 322190e) et provenance
 │   ├── lvt-yields-schema.js    # Contrôle de structure de yields.json (import et chargement)
 │   ├── data/
@@ -98,7 +98,7 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
   - Dépenses : `θ = 0`, sauf effets de report sociaux `comp.offset.age_legal` (`0,20`, DREES/DARES) pour `age_legal` et décalage prestations `comp.offset.prestations` (`0,20`, Note IPP n° 129) pour `indexation_pensions` et `NDC_MODULE`.
 - **E4 — Effet de demande** : `S_j(t) = λ S_j(t-1) + m_j Δa_j(t)` ; `yD(t) = −Σ S_j(t)` (`λ = 0,7`). Effet en niveau qui s'estompe vers 0.
 - **E5 — Effets d'offre** : `yS_j(t) = σ_j × taille_j(t) × clamp((τ − t0_j) / (L_j − t0_j), 0, 1)`.
-  - `σ` **calculé** dans `supply.js` pour les impôts sur le travail (`cotis_patronales`, `csg`, `tva_normal`, `tva_tous_taux` via `offre.e_L = 0,25` (fourchette 0,15–0,40, décision du 3 déc. 2026) et le coin fiscal `comp.coin.part_nette = 0,57` ; `ir` calculé tranche par tranche dans `ir-tranches.js` sur les revenus DGFiP 2024 et le coin marginal complet, pondéré par `offre.ir.part_actifs`, `σ = −0,053 %` PIB par % du produit) et pour l'`is` (coût d'usage du capital, plafonné à `0,15 %` PIB/pt). L'effet d'offre de l'`ir` porte le statut `non validé`.
+  - `σ` **calculé** dans `supply.js` pour les impôts sur le travail (`cotis_patronales`, `csg`, `tva_normal`, `tva_tous_taux` via `offre.e_L = 0,25` (fourchette 0,15–0,40, décision du 3 déc. 2026) et le coin fiscal `comp.coin.part_nette = 0,57` ; `ir` calculé tranche par tranche dans `ir-tranches.js` sur les revenus DGFiP 2024 et le coin marginal complet, pondéré par `offre.ir.part_actifs`, `σ = −0,053 %` PIB par % du produit) et pour l'`is` (coût d'usage du capital, plafonné à `0,15 %` PIB/pt). L'effet d'offre de l'`ir` porte le statut `estimé`.
   - `σ` **décidé** (revue de preuves) pour `age_legal` (`+0,50 %` PIB/an, `+0,30 / +0,70`, `L = 6`, décision du 23 nov. 2026), `travail_assurance_chomage` (`−0,012 %` PIB par % de générosité, `L = 3`), `dep_enseignement` (`0 / 0 / +0,040 %` PIB par % de ligne, `L = 35`, `t0 = 8`), ainsi que `offre.sigma.lvt` (`+0,20 %`, `L = 12`, `t0 = 1`, non lu par `LVT_MODULE` minimal qui applique `yS = 0` au centre et la borne OCDE en cas haut si l'option est activée).
 - **E6 — PIB réalisé** : `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.
 - **E7 — Stabilisateurs et retour fiscal (D13)** : `stab = (ε * yD + ε_offre * yS) * Yb`, avec `ε = 0,6` (cyclique) et `ε_offre = 0,436` (taux de prélèvements obligatoires 2025, sans dépense cyclique).
@@ -113,12 +113,12 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
   - *Recettes (6)* : `tva_normal`, `tva_tous_taux`, `csg`, `ir`, `is`, `cotis_patronales`.
   - *Dépenses par fonction COFOG (4)* : `dep_enseignement`, `dep_defense`, `dep_ordre_securite`, `dep_affaires_eco`.
   - *Prestations sociales / ASSO (4)* : `ondam`, `travail_assurance_chomage`, `indexation_pensions`, `age_legal`.
-- **3 leviers structurels désactivés (`STRUCTURAL_LEVERS`)** : `logement_offre`, `logement_loyers`, `travail_licenciement` (`actif: false`, `statut: 'non validé'`, `σ = 0`).
+- **3 leviers structurels désactivés (`STRUCTURAL_LEVERS`)** : `logement_offre`, `logement_loyers`, `travail_licenciement` (`actif: false`, `statut: 'estimé'`, `σ = 0`).
 - **Module actif sur la page Retraites (`NDC_MODULE`, `src/engine/ndc-module.js`)** :
-  - `id: 'comptes_notionnels_ndc'`, `statut: 'non validé'` (confiance basse, D8).
+  - `id: 'comptes_notionnels_ndc'`, `statut: 'estimé'` (confiance basse, D8).
   - Démarre en janvier 2028 (`t = 2`), montée en charge linéaire sur 15 cohortes (`2028–2042`), stabilise sur le bloc `securiteSociale` la dérive `max(0, COR(y) − COR(2025))` de la série `ref.derive.a_retraites` active, avec `yS = 0` (effet d'offre emploi seniors porté uniquement par `age_legal`).
 - **Module sur la page Budget, inactif par défaut (`LVT_MODULE`, `src/engine/lvt-module.js`)** :
-  - `id: 'taxe_valeur_sol'`, `statut: 'non validé'` ; leviers `scenario` (0 = inactif, 1 = S1, 2 = S2, 3 = S2 avec IFI, 4 = S3, 5 = S3 avec IFI) et `offre_ocde` (0 par défaut).
+  - `id: 'taxe_valeur_sol'`, `statut: 'estimé'` ; leviers `scenario` (0 = inactif, 1 = S1, 2 = S2, 3 = S2 avec IFI, 4 = S3, 5 = S3 avec IFI) et `offre_ocde` (0 par défaut).
   - Données : `yields.json` de LVTShift importé à un commit épinglé (`src/engine/data/lvt-yields.json`, provenance `lvt-yields.source.json`, mise à jour `npm run sync:lvt -- <commit>` puis PR ; contrôle quotidien `.github/workflows/lvt-yields-watch.yml`), dérivé par `src/engine/lvt-snapshot.js` et converti en part du PIB 2025 ; paramètres `lvt.*` hors `yields.json` dans `params.js`.
   - Flux bruts affichés par bloc (D9) ; D11 : `a(securiteSociale) < 0`, `a(centrales) > 0` du même montant ; D12 : capitalisation nette (nouvelle taxe nationale moins capitalisation inverse des impôts nationaux supprimés, part du sol seulement, plancher à 0) pour S2 et S3, plein effet dès 2027, répartie au prorata du produit (local + départemental en `a(locales)`, national en `a(centrales)`) ; `θ = 0`, `m = 0` ; `yS` bas = central = 0, haut = borne OCDE si `offre_ocde = 1`.
 
@@ -142,7 +142,7 @@ Pour toute année `t`, `decomposeAtYear(result, reference, t, eps, epsOffre)` d�
 - **Scénarios types neutres (`src/pages/budget/presets.js`)** : 6 points de départ non partisans (`reference`, `previsions_gouv` comparateur RESF 2027, `equilibre`, `depenses`, `recettes`, `tva_sociale`).
 - **URL partageables (`src/pages/budget/share.js`)** : sérialisation dans le hash `#/budget?h=…&cas=…&m=…&levier=…`, décodage strict borné aux plages valides.
 - **Export CSV (`src/pages/budget/exportCsv.js`)** : séparateur `;`, virgule décimale, horodatage de version, protection contre l'injection de formules tableur.
-- **Statuts de validation** : `StatusBadge` et `InfoPopover` mettent en évidence tout paramètre dont le statut appartient à `FLAGGED_STATUSES` (`de mémoire`, `à collecter`, `non validé`, `calculé (estimation)`, `à valider`).
+- **Statuts de validation** : `StatusBadge` et `InfoPopover` mettent en évidence tout paramètre dont le statut appartient à `FLAGGED_STATUSES` (`de mémoire`, `à collecter`, `estimé`, `à valider`).
 
 ---
 
@@ -161,4 +161,4 @@ Commandes de vérification (toutes requises sans erreur ni avertissement) :
 2. **Inflation exogène** : pas de boucle prix-salaires ni de réponse endogène de l'inflation.
 3. **Multiplicateurs d'expansion** : pas de basculement automatique en régime de récession.
 4. **Boucle dette–taux linéaire** : prolongement de `β` jusqu'au plafond de 25 %, d'où l'encadrement visuel par les paliers 1 et 2 et la question ouverte aux relecteurs sur le calibrage de `β` en zone euro.
-5. **Modules en attente** : le module LVT (taxe sur la valeur du sol, `docs/review-lvt-module.md`, décisions D11–D12) est disponible en forme minimale `non validé`, inactif par défaut (capitalisation centrale 0,80 retenue ; module retenu pour le Day 0) ; le plafonnement des pensions reste hors activation jusqu'à validation ; le module `NDC_MODULE` reste en forme réduite `non validé` (confiance basse).
+5. **Modules en attente** : le module LVT (taxe sur la valeur du sol, `docs/review-lvt-module.md`, décisions D11–D12) est disponible en forme minimale `estimé`, inactif par défaut (capitalisation centrale 0,80 retenue ; module retenu pour le Day 0) ; le plafonnement des pensions reste hors activation jusqu'à validation ; le module `NDC_MODULE` reste en forme réduite `estimé` (confiance basse).

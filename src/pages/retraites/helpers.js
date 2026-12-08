@@ -124,18 +124,18 @@ const NDC_AGE_DELTA = 1
 const ageStart = START_YEAR + AGE_LEVER.defaultRamp.start
 const ndcStart = START_YEAR + NDC_START_T
 
-/** Préréglage « Comptes notionnels (NDC, dès 2028) » (décision D8, forme réduite non validée). */
+/** Préréglage « Comptes notionnels (NDC, dès 2028) » (décision D8, forme réduite estimée). */
 export const NDC_PRESET = {
   id: 'comptes_notionnels_ndc',
   titre: `Comptes notionnels (NDC, répartition pure, dès ${ndcStart})`,
   ageDelta: NDC_AGE_DELTA,
   indexDelta: 0,
   ndcActive: true,
-  statut: 'non validé',
+  statut: 'estimé',
   resume: `Âge légal ${LEGAL_AGE_BASE + NDC_AGE_DELTA} ans (dès ${ageStart}) + stabilisation démographique COR sur ${NDC_RAMP_YEARS} ans · indexation inchangée · sans plafonnement`,
   /** Hypothèse et risque de double compte, en bref (repris sous le préréglage). */
   hypothese: `Économie fixée par hypothèse, non modélisée : la dépense de retraites est ramenée à sa part de PIB de 2025 (${pct1(COR_SHARE_2025)}, COR [S23]). L'associer à l'âge légal +${NDC_AGE_DELTA} peut compter deux fois le même effet : en comptes notionnels, le diviseur de rente réagit déjà à l'âge de départ.`,
-  description: `Décision D8 : associe le levier « âge légal à ${LEGAL_AGE_BASE + NDC_AGE_DELTA} ans », retenu pour la version 0.9 (dès janv. ${ageStart}, montée en charge ${AGE_LEVER.defaultRamp.years} ans, effet d'offre emploi seniors), au module « Comptes notionnels » (forme réduite non validée, confiance basse). Ce module stabilise progressivement sur ${NDC_RAMP_YEARS} cohortes (${ndcStart}–${ndcStart + NDC_RAMP_YEARS - 1}) la dérive démographique post-2025 des dépenses de retraites du COR (juin 2026) [S23], d'après le diviseur d'espérance de vie et le mécanisme d'équilibrage automatique (ABM) suédois (Pensionsmyndigheten, Orange Report 2020 ; Ministère suédois des Finances, 2025 ; Holzmann, Palmer et Robalino, Banque mondiale, 2013), avec effet d'offre propre nul (yS = 0). L'économie est fixée par hypothèse et non modélisée : la dépense de retraites est tenue à sa part de PIB de 2025 (${pct1(COR_SHARE_2025)}). La combiner avec l'âge légal +${NDC_AGE_DELTA} peut compter deux fois le même effet, car dans un système de comptes notionnels le diviseur de rente réagit déjà à l'âge de départ. En comparaison externe, le modèle publié par le Parti libéral français [S24] (éditeur déclaré : Parti libéral français ; jamais présenté comme « le » modèle NDC) est explicitement écarté tant pour son −53 % en 2070 (marge du système à coefficient d'équilibre > 1, non une économie) que pour ses mesures de programme (taux unique de 18 %, capitalisation, garantie vieillesse, taxe sur le terrain).`,
+  description: `Décision D8 : associe le levier « âge légal à ${LEGAL_AGE_BASE + NDC_AGE_DELTA} ans », retenu pour la version 0.9 (dès janv. ${ageStart}, montée en charge ${AGE_LEVER.defaultRamp.years} ans, effet d'offre emploi seniors), au module « Comptes notionnels » (forme réduite estimée, confiance basse). Ce module stabilise progressivement sur ${NDC_RAMP_YEARS} cohortes (${ndcStart}–${ndcStart + NDC_RAMP_YEARS - 1}) la dérive démographique post-2025 des dépenses de retraites du COR (juin 2026) [S23], d'après le diviseur d'espérance de vie et le mécanisme d'équilibrage automatique (ABM) suédois (Pensionsmyndigheten, Orange Report 2020 ; Ministère suédois des Finances, 2025 ; Holzmann, Palmer et Robalino, Banque mondiale, 2013), avec effet d'offre propre nul (yS = 0). L'économie est fixée par hypothèse et non modélisée : la dépense de retraites est tenue à sa part de PIB de 2025 (${pct1(COR_SHARE_2025)}). La combiner avec l'âge légal +${NDC_AGE_DELTA} peut compter deux fois le même effet, car dans un système de comptes notionnels le diviseur de rente réagit déjà à l'âge de départ. En comparaison externe, le modèle publié par le Parti libéral français [S24] (éditeur déclaré : Parti libéral français ; jamais présenté comme « le » modèle NDC) est explicitement écarté tant pour son −53 % en 2070 (marge du système à coefficient d'équilibre > 1, non une économie) que pour ses mesures de programme (taux unique de 18 %, capitalisation, garantie vieillesse, taxe sur le terrain).`,
 }
 
 /** Vrai si les réglages courants correspondent exactement au préréglage Comptes notionnels (D8). */
@@ -143,13 +143,13 @@ export function matchesNdcPreset({ ageDelta = 0, indexDelta = 0, targetedIndexDe
   return ageDelta === NDC_PRESET.ageDelta && indexDelta === NDC_PRESET.indexDelta && targetedIndexDelta === 0 && Boolean(ndcActive) === NDC_PRESET.ndcActive
 }
 
-/** Mesures affichées en transparence mais désactivées (« non validé — avis demandé »). */
+/** Mesures affichées en transparence mais désactivées (« estimé — avis demandé »). */
 export const UNVALIDATED_PENSION_ITEMS = [
   {
     id: 'plafonnement_pensions',
     titre: 'Plafonnement rétroactif des hautes pensions',
-    statut: 'non validé',
-    badge: 'Non validé — avis demandé',
+    statut: 'estimé',
+    badge: 'Estimé — avis demandé',
     detail: 'Désactivé (décision D-P6) : un plafond dur à 3 000 €/mois représente ~15,2 Md€ bruts / ~8,4–9,9 Md€ nets (DREES 2024–2025, retour fiscal 35–45 %, loin des 40–50 Md€ parfois avancés) et se heurte à des obstacles constitutionnels, CEDH (art. 1 P1) et de périmètre Agirc-Arrco. Utiliser plutôt le levier actif « Sous-indexation ciblée (> 2 000 €/mois) » ci-dessus.',
   },
 ]

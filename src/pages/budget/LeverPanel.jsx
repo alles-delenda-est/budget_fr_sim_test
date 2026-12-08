@@ -33,8 +33,8 @@ const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCas
       <div className="sb-lever-head">
         <label htmlFor={id}>{lever.titre}</label>
         <StatusBadge status={lever.statut} />
-        {SUPPLY_BY_LEVER[lever.id]?.statut === 'non validé' && (
-          <span className="sb-badge sb-badge-flag">{SUPPLY_BY_LEVER[lever.id].nomCourt} : non validé — avis demandé</span>
+        {SUPPLY_BY_LEVER[lever.id]?.statut === 'estimé' && (
+          <span className="sb-badge sb-badge-flag">{SUPPLY_BY_LEVER[lever.id].nomCourt} : estimé — avis demandé</span>
         )}
         <InfoPopover label={lever.titre}>
           <span className="sb-info-line">{lever.aide}</span>
@@ -79,12 +79,12 @@ export default function LeverPanel({ values, onChange, onReset, onExtreme, P, ys
       ))}
       <fieldset className="sb-group sb-group-disabled">
         <legend>Réformes structurelles</legend>
-        <p className="sb-help">Non validé — avis demandé. Ces leviers n'ont encore aucun effet budgétaire (σ = 0 en attendant la revue de preuves).</p>
+        <p className="sb-help">Estimé — avis demandé. Ces leviers n'ont encore aucun effet budgétaire (σ = 0 en attendant la revue de preuves).</p>
         {STRUCTURAL_LEVERS.map((l) => (
           <div key={l.id} className="sb-lever sb-lever-disabled">
             <div className="sb-lever-head">
               <span>{l.titre}</span>
-              <span className="sb-badge sb-badge-flag">Non validé — avis demandé</span>
+              <span className="sb-badge sb-badge-flag">Estimé — avis demandé</span>
               <InfoPopover label={l.titre}><span className="sb-info-line">{l.aide}</span></InfoPopover>
             </div>
             <input type="range" className="sb-slider" min={l.min} max={l.max} step={0.1} value={l.defaut} disabled aria-label={l.titre} readOnly />

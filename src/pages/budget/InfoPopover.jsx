@@ -1,7 +1,7 @@
 import { useState, useId } from 'react'
 import { isFlagged, paramRange } from './helpers'
 
-/** Pastille de statut : « de mémoire », « à collecter » et « non validé » sont mises en évidence. */
+/** Pastille de statut : « de mémoire », « à collecter » et « estimé » sont mises en évidence. */
 export function StatusBadge({ status }) {
   if (!status) return null
   const cls = isFlagged(status) ? 'sb-badge sb-badge-flag' : 'sb-badge'

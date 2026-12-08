@@ -73,7 +73,7 @@ export const LEVERS = [
     blocs: () => ALL_CENTRAL, statut: 'sourcé', aide: AIDE_IR },
   { id: 'is', titre: 'Impôt sur les sociétés', unite: 'points de taux', min: -10, max: 10, type: 'recette', signe: 1,
     rendement: (P) => P['rend.is'], categorie: 'is', theta: { id: 'comp.theta.is', tau0: 'comp.tau0.is', mode: 'point', form: 'is', nonReel: true, asymBaisse: 'comp.is.asym_baisse' },
-    blocs: () => ALL_CENTRAL, statut: 'calculé (estimation)', aide: AIDE_IS },
+    blocs: () => ALL_CENTRAL, statut: 'estimé', aide: AIDE_IS },
   { id: 'cotis_patronales', titre: 'Cotisations patronales', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
     rendement: (P) => P['rend.cotis'], categorie: 'cotisations', theta: { id: 'comp.theta.cotis', tau0: 'comp.tau0.cotis', mode: 'point', form: 'elasticite' },
     blocs: () => ALL_SECU, statut: 'sourcé (fourchette), centre choisi', aide: AIDE_COTIS },
@@ -122,10 +122,10 @@ export const LEVERS = [
 // Leviers de réforme du logement et du marché du travail (D5 / D-P5) : visibles, désactivés, sans effet budgétaire (σ = 0).
 // L'encadrement des loyers a été reclassé en note qualitative (IPP Note n° 125, mai 2026 : effet macro-budgétaire négligeable).
 export const STRUCTURAL_LEVERS = [
-  { id: 'logement_offre', titre: 'Offre de logement (urbanisme / foncier)', unite: 'intensité (0 à 1)', min: 0, max: 1, defaut: 0, actif: false, statut: 'non validé',
-    aide: 'Non validé — avis demandé (D-P5). σ = 0 : Chapelle, Eyméoud et Wolf (2023) documentent la forte rigidité d\'offre (élasticité ~0,5 en moyenne, 0,45 à Paris) sans estimer un σ macroéconomique directement calibrable.' },
-  { id: 'travail_licenciement', titre: 'Règles de licenciement', unite: 'intensité (0 à 1)', min: 0, max: 1, defaut: 0, actif: false, statut: 'non validé',
-    aide: 'Non validé — avis demandé (D-P5). σ = 0 au centre : les évaluations françaises (France Stratégie 2021 ; Cahuc et al. févr. 2024) montrent un doublement des demandes de nullité (10–15 % → 20–25 %) et un effet net sur l\'emploi CDI non démontré.' },
+  { id: 'logement_offre', titre: 'Offre de logement (urbanisme / foncier)', unite: 'intensité (0 à 1)', min: 0, max: 1, defaut: 0, actif: false, statut: 'estimé',
+    aide: 'Estimé — avis demandé (D-P5). σ = 0 : Chapelle, Eyméoud et Wolf (2023) documentent la forte rigidité d\'offre (élasticité ~0,5 en moyenne, 0,45 à Paris) sans estimer un σ macroéconomique directement calibrable.' },
+  { id: 'travail_licenciement', titre: 'Règles de licenciement', unite: 'intensité (0 à 1)', min: 0, max: 1, defaut: 0, actif: false, statut: 'estimé',
+    aide: 'Estimé — avis demandé (D-P5). σ = 0 au centre : les évaluations françaises (France Stratégie 2021 ; Cahuc et al. févr. 2024) montrent un doublement des demandes de nullité (10–15 % → 20–25 %) et un effet net sur l\'emploi CDI non démontré.' },
 ]
 
 /** Notes qualitatives sur des réformes reclassées hors leviers budgétaires (D-P5). */
