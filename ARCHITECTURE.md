@@ -22,18 +22,22 @@ src/
 │   └── ReviewBanner.jsx/.css   # Bandeau « Version de relecture »
 ├── engine/                     # Moteur de projection v2 (pur JavaScript, sans dépendance React)
 │   ├── params.js               # Catalogue unique des 230 paramètres (PARAMS, PARAM_BY_ID, resolveParams, interpolateSeries)
-│   ├── levers.js               # 14 leviers actifs (LEVERS) + 3 leviers structurels désactivés (STRUCTURAL_LEVERS)
+│   ├── levers.js               # 15 leviers actifs (LEVERS) + 2 leviers structurels désactivés (STRUCTURAL_LEVERS)
 │   ├── supply.js               # Effets d'offre E5 (σ calculé fiscal + σ décidé) et θ_non_réel
 │   ├── ir-tranches.js          # Barème IR par tranche (revenus DGFiP 2024, coin marginal complet, σ IR et thetaIrTranches)
-│   ├── internal-derivations.js # Dérivations internes documentées (Eurostat b_autres = 0,05 ; FR-BDF/Mésange dem.m.prestations = 0,45)
+│   ├── internal-derivations.js # Dérivations internes documentées (Eurostat b_autres = 0,03 ; FR-BDF/Mésange dem.m.prestations = 0,45)
 │   ├── modules.js              # Contrat de module autonome (validateModuleDefinition, runModule, TEST_MODULE)
 │   ├── ndc-module.js           # Module Comptes notionnels (NDC_MODULE, forme réduite, non validé, D8)
 │   ├── lvt-module.js           # Module Taxe sur la valeur du sol (LVT_MODULE, non validé, D11, D12)
 │   ├── lvt-snapshot.js         # Rendements dérivés de data/lvt-yields.json (LVTShift, commit épinglé 322190e) et provenance
 │   ├── lvt-yields-schema.js    # Contrôle de structure de yields.json (import et chargement)
+│   ├── microsim-snapshot.js    # Instantané policyengine-fr (élasticités, MPC, incidence Stage B)
+│   ├── microsim-schema.js      # Contrôle de structure de microsim-snapshot.json (import et chargement)
 │   ├── data/
 │   │   ├── lvt-yields.json     # Copie verbatim de yields.json de LVTShift (npm run sync:lvt)
-│   │   └── lvt-yields.source.json # Provenance : dépôt, chemin, commit, date d'import, SHA-256
+│   │   ├── lvt-yields.source.json # Provenance : dépôt, chemin, commit, date d'import, SHA-256
+│   │   ├── microsim-snapshot.json # Copie verbatim de microsim-snapshot.json de policyengine-fr (npm run sync:microsim)
+│   │   └── microsim-snapshot.source.json # Provenance : dépôt, chemin, commit, date d'import, SHA-256
 │   ├── project.js              # Boucle de projection E1–E12 (projectScenario, HORIZONS, issuanceRate)
 │   └── __tests__/
 │       ├── engine.test.js      # Invariants et tests unitaires E1–E12, modules, offres
@@ -86,7 +90,7 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 
 ### 3.1 Résolution des paramètres et instruments
 1. `resolveParams(overrides)` résout les 230 paramètres de `PARAMS` en validant les identifiants et la finitude des valeurs.
-2. `leversToInstruments(levers, P, N, ramp, { sigma, ysCase })` convertit les 14 leviers actifs (`LEVERS`) en séries annuelles par bloc `aBlocks[bloc][t]` (fraction du PIB de référence) et `theta[t]`.
+2. `leversToInstruments(levers, P, N, ramp, { sigma, ysCase })` convertit les 15 leviers actifs (`LEVERS`) en séries annuelles par bloc `aBlocks[bloc][t]` (fraction du PIB de référence) et `theta[t]`.
 3. Chaque module passé dans `options.modules` est exécuté par `runModule(mod, values, context)` avec un `context` profondément gelé (`deepFreeze`). Le contrat impose qu'un module ne renvoie que `{ annees, flux, explications }`, ne touche jamais à la dette ni aux intérêts, et fournisse `a` par bloc, `theta ∈ [0, 1]`, `categorie` ou `m`, et un `yS` optionnel `{ bas, central, haut }`.
 4. `coreSupplyLines` calcule les séries d'effets d'offre E5 des leviers natifs pour les trois cas (`bas`, `central`, `haut`), auxquelles s'ajoutent celles des modules et d'un éventuel chemin `options.yS` externe.
 
@@ -102,18 +106,18 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
   - `σ` **décidé** (revue de preuves) pour `age_legal` (`+0,50 %` PIB/an, `+0,30 / +0,70`, `L = 6`, décision du 23 nov. 2026), `travail_assurance_chomage` (`−0,012 %` PIB par % de générosité, `L = 3`), `dep_enseignement` (`0 / 0 / +0,040 %` PIB par % de ligne, `L = 35`, `t0 = 8`), ainsi que `offre.sigma.lvt` (`+0,20 %`, `L = 12`, `t0 = 1`, non lu par `LVT_MODULE` minimal qui applique `yS = 0` au centre et la borne OCDE en cas haut si l'option est activée).
 - **E6 — PIB réalisé** : `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.
 - **E7 — Stabilisateurs et retour fiscal (D13)** : `stab = (ε * yD + ε_offre * yS) * Yb`, avec `ε = 0,6` (cyclique) et `ε_offre = 0,436` (taux de prélèvements obligatoires 2025, sans dépense cyclique).
-- **E8 — Solde primaire par bloc** : `sp(b, t) = ref(b, t) + exAnte(b, t) + behav(b, t) + stab(b, t)`. La dérive de référence combine le vieillissement `dA` (écart COR retraites à 2025 + dérive santé Commission européenne, affecté à `securiteSociale`) et `dB` (`ref.derive.b_autres = 0,05` pt/an, estimation interne Eurostat 1995–2024 hors santé et vieillesse, réparti au prorata des dépenses), retranchés en variation depuis `t = 0` pour éviter de compter deux fois la dérive déjà incluse dans `ref.spb_2026`.
+- **E8 — Solde primaire par bloc** : `sp(b, t) = ref(b, t) + exAnte(b, t) + behav(b, t) + stab(b, t)`. La dérive de référence combine le vieillissement `dA` (écart COR retraites à 2025 + dérive santé Commission européenne, affecté à `securiteSociale`) et `dB` (`ref.derive.b_autres = 0,03` pt/an, estimation interne Eurostat 1995–2024 hors santé et vieillesse, réparti au prorata des dépenses), retranchés en variation depuis `t = 0` pour éviter de compter deux fois la dérive déjà incluse dans `ref.spb_2026`.
 - **E9 — Taux à l'émission** : `i*` est la moyenne pondérée BTF / OAT 2–8 ans / OAT 10 ans+ (≈ `4,38 %`). Prime de risque linéaire `β * (ratio(t-1) − ratio(2026)) * 100` (`β = 3 pb/pt`, fourchette `1–5`), bornée à `[0, 25 %]`.
 - **E10 — Taux moyen du stock** : `i_moy(t) = (1 − φ) i_moy(t-1) + φ i_new(t)` avec `φ = min(1, 1/M + max(0, D(t-1) − D(t-2)) / D(t-1))`, `M = 8,45 ans`.
 - **E11 — Intérêts et dette** : `INT(t) = i_moy(t) * D(t-1)` (ventilé par bloc via `bloc.part_interets.*`) et `D(t) = D(t-1) + INT(t) − primary(t)`.
 - **E12 — Chômage (Okun)** : `u(t) = base.chomage_ref − κ * 100 * (yD + yS)` (`κ = 0,4`).
 
 ### 3.3 Catalogue des leviers et modules
-- **14 leviers actifs (`LEVERS`)** :
+- **15 leviers actifs (`LEVERS`)** :
   - *Recettes (6)* : `tva_normal`, `tva_tous_taux`, `csg`, `ir`, `is`, `cotis_patronales`.
   - *Dépenses par fonction COFOG (4)* : `dep_enseignement`, `dep_defense`, `dep_ordre_securite`, `dep_affaires_eco`.
-  - *Prestations sociales / ASSO (4)* : `ondam`, `travail_assurance_chomage`, `indexation_pensions`, `age_legal`.
-- **3 leviers structurels désactivés (`STRUCTURAL_LEVERS`)** : `logement_offre`, `logement_loyers`, `travail_licenciement` (`actif: false`, `statut: 'non validé'`, `σ = 0`).
+  - *Prestations sociales / ASSO (5)* : `ondam`, `travail_assurance_chomage`, `indexation_pensions`, `sous_indexation_ciblee`, `age_legal`.
+- **2 leviers structurels désactivés (`STRUCTURAL_LEVERS`)** : `logement_offre`, `travail_licenciement` (`actif: false`, `statut: 'non validé'`, `σ = 0`).
 - **Module actif sur la page Retraites (`NDC_MODULE`, `src/engine/ndc-module.js`)** :
   - `id: 'comptes_notionnels_ndc'`, `statut: 'non validé'` (confiance basse, D8).
   - Démarre en janvier 2028 (`t = 2`), montée en charge linéaire sur 15 cohortes (`2028–2042`), stabilise sur le bloc `securiteSociale` la dérive `max(0, COR(y) − COR(2025))` de la série `ref.derive.a_retraites` active, avec `yS = 0` (effet d'offre emploi seniors porté uniquement par `age_legal`).
@@ -150,7 +154,7 @@ Pour toute année `t`, `decomposeAtYear(result, reference, t, eps, epsOffre)` d�
 
 Commandes de vérification (toutes requises sans erreur ni avertissement) :
 - `npm run lint` : ESLint 9 (`eslint.config.js`).
-- `npm test` : Vitest (`vitest run`), couvrant le moteur v2 (`engine.test.js`, `benchmarks.test.js`, `ndc-module.test.js`, `lvt-module.test.js`, `lvt-yields.test.js`), D13 (`eps-offre.test.js`), les propriétés aléatoires à graine fixe (`randomized.test.js`), les helpers des 4 pages et l'empreinte de version (`version.test.js`).
+- `npm test` : Vitest (`vitest run`), couvrant le moteur v2 (`engine.test.js`, `benchmarks.test.js`, `ndc-module.test.js`, `lvt-module.test.js`, `lvt-yields.test.js`, `microsim-schema.test.js`, `microsim-coupling.test.js`), D13 (`eps-offre.test.js`), les propriétés aléatoires à graine fixe (`randomized.test.js`), les helpers/incidence des 4 pages (`incidence-stage-b.test.js`, etc.) et l'empreinte de version (`version.test.js`).
 - `npm run build` : build de production Vite (`dist/`) avec injection de `__APP_VERSION__`, `__GIT_COMMIT__` et `__BUILD_DATE__`.
 
 ---

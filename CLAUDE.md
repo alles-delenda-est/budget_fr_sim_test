@@ -16,9 +16,9 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 | Fichier | Rôle |
 |---|---|
 | `src/engine/params.js` | Catalogue `PARAMS` / `PARAM_BY_ID`, statuts `STATUSES`, `resolveParams(overrides)`, `interpolateSeries(series, year)`. |
-| `src/engine/levers.js` | 14 leviers actifs (`LEVERS`), 3 leviers structurels désactivés (`STRUCTURAL_LEVERS`, `σ = 0`), `staticYield`, `thetaAtRate`, `leversToInstruments`. |
+| `src/engine/levers.js` | 15 leviers actifs (`LEVERS`), 2 leviers structurels désactivés (`STRUCTURAL_LEVERS`, `σ = 0`), `staticYield`, `thetaAtRate`, `leversToInstruments`. |
 | `src/engine/ir-tranches.js` | Barème de l'IR par tranche (`IR_TRANCHES`, `irTranches`, `coinMarginal`, `irDeltaLnNet`, `thetaIrTranches`) : revenus par tranche estimés (DGFiP, revenus 2024), coin marginal complet, données communes à σ de l'IR et à la dérivation de θ (`docs/review-day0-parameters.md` §9). |
-| `src/engine/internal-derivations.js` | Dérivations internes documentées (`deriveBAutres` sur Eurostat 1995–2024 → `0,05` pt/an ; `deriveMPrestations` par équivalence cumulée 4 ans FR-BDF dans E4 et recoupements *Mésange* → `0,45`), lues par la vue avancée de `HypothesesPage.jsx`. |
+| `src/engine/internal-derivations.js` | Dérivations internes documentées (`deriveBAutres` sur Eurostat 1995–2024 → `0,03` pt/an ; `deriveMPrestations` par équivalence cumulée 4 ans FR-BDF dans E4 et recoupements *Mésange* → `0,45`), lues par la vue avancée de `HypothesesPage.jsx`. |
 | `src/engine/supply.js` | Effets d'offre E5 (`SUPPLY_EFFECTS`, `coreSupplyLines`, `supplyPhase`), `σ` calculé pour les 5 familles fiscales (cotisations, CSG, TVA, IR, IS) et `θ_non_réel` (`partReelle`, `thetaNonReel`) pour éviter tout double compte avec E5 + E7. |
 | `src/engine/modules.js` | Contrat de module autonome (`validateModuleDefinition`, `moduleLeverValues`, `runModule`, `TEST_MODULE`). Un module n'écrit **jamais** dans la dette ni dans les intérêts et reçoit un `contexte` profondément gelé (`deepFreeze`). |
 | `src/engine/ndc-module.js` | `NDC_MODULE` (`comptes_notionnels_ndc`, `statut: 'non validé'`, décision D8) : forme réduite stabilisant sur 15 cohortes (dès janvier 2028, `NDC_START_T = 2`, `NDC_RAMP_YEARS = 15`) la dérive post-2025 de `ref.derive.a_retraites` (COR juin 2026), avec `yS = 0` et respect de `comp.offset.prestations`. |
@@ -47,9 +47,9 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 
 4 pages reliées par navigation hash (`src/hooks/useHashNavigation.js`) :
 1. **`IntroPage.jsx`** : présentation pédagogique du moteur v2, chiffres 2025 lus depuis `PARAMS`, trajectoire de référence à 10 ans et sensibilité à `β` à 30 ans, limites assumées.
-2. **`SimulateurBudgetPage.jsx`** (`src/pages/budget/`) : 14 leviers actifs en 3 groupes (recettes, dépenses, prestations), 3 leviers structurels désactivés, **6 scénarios types neutres** (`presets.js`, dont le comparateur macroéconomique RESF 2027), 3 horizons, 3 cas d'offre, décomposition exacte par cause (`decomposeAtYear`, somme = écart au centième de milliard), 3 blocs APU, avertissements palier 1 (`260 %`, record Japon 2020) / palier 2 (`500 %` dette ou `50 %` intérêts/recettes), **URL partageables** (`share.js`), **export CSV** (`exportCsv.js`).
+2. **`SimulateurBudgetPage.jsx`** (`src/pages/budget/`) : 15 leviers actifs en 3 groupes (recettes, dépenses, prestations), 2 leviers structurels désactivés, **6 scénarios types neutres** (`presets.js`, dont le comparateur macroéconomique RESF 2027), 3 horizons, 3 cas d'offre, décomposition exacte par cause (`decomposeAtYear`, somme = écart au centième de milliard), 3 blocs APU, avertissements palier 1 (`260 %`, record Japon 2020) / palier 2 (`500 %` dette ou `50 %` intérêts/recettes), **URL partageables** (`share.js`), **export CSV** (`exportCsv.js`).
 3. **`SimulateurRetraitesPage.jsx`** (`src/pages/retraites/`) : variantes de productivité COR juin 2026 (`1,0 %` / `0,7 %` / `0,4 %`), variantes santé/dépendance Commission européenne 2024, leviers validés (`age_legal` 62–67 ans dès janv. 2028 avec effet d'offre emploi seniors, `indexation_pensions`), **préréglage Comptes notionnels (D8)** (`age_legal = 65 ans` + `NDC_MODULE`, `non validé`, confiance basse), mesure désactivée (`plafonnement_pensions`), 4 graphiques, décomposition exacte et 3 blocs.
-4. **`HypothesesPage.jsx`** (`src/pages/hypotheses/`) : lit 100 % de ses tableaux dans `PARAMS`, `LEVERS`, `STRUCTURAL_LEVERS`, `SUPPLY_EFFECTS`, `internal-derivations.js` et `WARNING_THRESHOLDS` (comptes APU 2025, COFOG 2024, équations E1–E12, catalogue leviers/σ, table filtrable des 198 paramètres, vue avancée repliable de méthodologie des dérivations internes, 4 questions ouvertes aux relecteurs).
+4. **`HypothesesPage.jsx`** (`src/pages/hypotheses/`) : lit 100 % de ses tableaux dans `PARAMS`, `LEVERS`, `STRUCTURAL_LEVERS`, `SUPPLY_EFFECTS`, `internal-derivations.js` et `WARNING_THRESHOLDS` (comptes APU 2025, COFOG 2024, équations E1–E12, catalogue leviers/σ, table filtrable des 230 paramètres, vue avancée repliable de méthodologie des dérivations internes, 4 questions ouvertes aux relecteurs).
 
 ## 4. Suite de tests (`npm test`)
 
@@ -58,13 +58,14 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 - `src/engine/__tests__/ndc-module.test.js` : contrat de module, rampe 15 ans dès 2028, ancrage COR 2026 sur 3 variantes, `yS = 0`, préréglage complet et décomposition exacte.
 - `src/engine/__tests__/lvt-module.test.js` : rendements et paramètres (gardes `toBe`), contrat, D11 par bloc, flux, capitalisation D12, `yS`, intégration au moteur sur tous les horizons.
 - `src/engine/__tests__/lvt-yields.test.js` : structure de `yields.json`, provenance (SHA-256), gardes `toBe` sur les rendements importés, non-régression contre `fixtures/lvt-day0-outputs.json` (1e-9).
+- `src/engine/microsim-schema.test.js`, `src/engine/microsim-coupling.test.js`, `src/pages/budget/incidence-stage-b.test.js` : schéma et SHA-256 du snapshot `policyengine-fr`, couplage comportemental C1–C4 (`micro` / `micro_emigration` / `off`), et incidence Stage B par déciles / Pareto.
 - `src/__tests__/eps-offre.test.js` : vérification de D13 (`ε_offre` vs `ε`) et de la séparation demande/offre.
 - `src/__tests__/randomized.test.js` : tests de propriété déterministes (graines fixes) sur scénarios aléatoires, URL partageables, CSV et bornes numériques.
-- `src/pages/budget/*.test.js` (`helpers`, `presets`, `warnings`, `share`, `exportCsv`), `src/pages/retraites/helpers.test.js`, `src/pages/hypotheses/helpers.test.js`, `src/version.test.js`.
+- `src/pages/budget/*.test.js` (`helpers`, `presets`, `warnings`, `share`, `exportCsv`, `incidence`, `incidence-stage-b`), `src/pages/retraites/helpers.test.js`, `src/pages/hypotheses/helpers.test.js`, `src/version.test.js`.
 
 ## 5. Discipline Git, neutralité et rigueur scientifique
 
-- **Branches** : travailler sur des branches dédiées issues de `review/day0`, ouvrir les PR avec `--base review/day0`. **Ne jamais toucher `main`** ni fusionner soi-même sans revue indépendante.
+- **Branches** : travailler sur des branches dédiées issues de `main`, ouvrir les PR avec `--base main`. **Ne jamais pousser directement sur `main`** ni fusionner soi-même sans revue indépendante.
 - **Comparateurs, jamais cibles** : les prévisions du Gouvernement (RESF 2027), de la Commission européenne et de la Cour des comptes servent de comparateurs nommés ; le moteur ne calibre jamais ses paramètres pour les reproduire artificiellement.
 - **Neutralité politique** : aucun scénario partisan ; si une implémentation externe partisane est citée en comparaison (ex. simulateur du Parti libéral français `[S24]`), son éditeur est déclaré explicitement, ses chiffres non transposables (`−53 %`, marge de système) et ses éléments de programme sont exclus, et les textes sont rédigés depuis les sources primaires.
 - **Honnêteté des statuts et modes de lecture** : distinguer `sourcé`, `sourcé (calcul)`, `sourcé (secondaire)`, `sourcé (fourchette), centre choisi`, `calculé (estimation)`, `de mémoire`, `à collecter`, `à valider`, `non validé`. Ne jamais présenter un chiffre lu via résumé ou source secondaire comme une lecture directe de PDF primaire, et ne jamais inventer un paramètre sans ancrage documenté.
@@ -76,7 +77,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 
 ## 6. Limites connues (alignées sur `docs/model-note.md` §10–§12)
 
-- **Paramètres à vérifier / collecter** : **0 paramètre `de mémoire` restant** ; **0 paramètre `à valider` restant** ; **0 `à collecter`** (`cmp.aft.taux_emission.2026` est `sourcé (calcul)` depuis la PR #62) ; 10 `calculé (estimation)` (`comp.tau0.ir`, `rend.is`, les revenus par tranche de l'IR `offre.ir.tranche.{11,30,41,45}.parts`, `offre.ir.tranche.0.revenu`, `offre.ir.tranche.45.hors_bareme`, ainsi que les estimations internes `ref.derive.b_autres = 0,05` et `dem.m.prestations = 0,45`) ; 4 `non validé` (`base.chomage_ref`, `offre.sigma.defaut`, `lvt.capi.taux_actualisation`, `lvt.ys.ocde_par_point`) ; l'interface signale aussi par un bandeau « non validé » l'effet d'offre de l'IR et les modules NDC et LVT (`docs/assumptions-guide.md`). Voir `docs/review-day0-parameters.md`.
+- **Paramètres à vérifier / collecter** : **0 paramètre `de mémoire` restant** ; **0 paramètre `à valider` restant** ; **0 `à collecter`** (`cmp.aft.taux_emission.2026` est `sourcé (calcul)` depuis la PR #62) ; 10 `calculé (estimation)` (`comp.tau0.ir`, `rend.is`, les revenus par tranche de l'IR `offre.ir.tranche.{11,30,41,45}.parts`, `offre.ir.tranche.0.revenu`, `offre.ir.tranche.45.hors_bareme`, ainsi que les estimations internes `ref.derive.b_autres = 0,03` et `dem.m.prestations = 0,45`) ; 4 `non validé` (`base.chomage_ref`, `offre.sigma.defaut`, `lvt.capi.taux_actualisation`, `lvt.ys.ocde_par_point`) ; l'interface signale aussi par un bandeau « non validé » l'effet d'offre de l'IR et les modules NDC et LVT (`docs/assumptions-guide.md`). Voir `docs/review-day0-parameters.md`.
 - **Hors périmètre Day 0** : modèle déterministe (pas de distribution probabiliste), inflation exogène (optionnelle via boucle réduite opt-in), régime unique de multiplicateurs d'expansion par défaut (régimes récession/ELB/endogène opt-in), prime souveraine β plafonnée à `+400 pb` (`SPREAD_MAX`) avec alerte de rupture de régime au-delà de `180 %` du PIB et plafond de taux de `25 %` (paliers 1 et 2).
 - **Questions aux relecteurs (§12)** : Q1, Q4, Q5 et Q6 sont résolues et actives par défaut en mode microsimulé Day 2b (`policyengine-fr`, noyau statutaire incluant ASPA et APL) ; Q2 (`fisc.eps_offre` centre `0,436`, fourchette révisée `0,34–0,47`) et Q3 (`β = 3 pb/pt`, prime plafonnée à `+400 pb` et rupture de régime > `180 %` PIB) intègrent les recommandations de la littérature primaire.
 
@@ -124,7 +125,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 
 ### Deployment Steps
 
-1. **Development:** Work on a branch from `review/day0`, run tests locally
+1. **Development:** Work on a branch from `main`, run tests locally, open a PR with `--base main`
 2. **Preview deploy:** Push branch → Vercel creates a preview deploy automatically
 3. **Gemini 4 Neon review:** Request security review (HARD GATE — see §7)
 4. **Production deploy:** Only after Gemini sign-off, merge to `main` (Patrick only) → Vercel deploys to production

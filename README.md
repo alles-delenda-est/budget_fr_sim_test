@@ -9,7 +9,7 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
 - **Comptes 2025 consolidés (3 blocs APU)** : ancrage sur les comptes provisoires 2025 de l'Insee (`1 714,2 Md€` de dépenses consolidées, `1 561,7 Md€` de recettes, solde `−152,5 Md€`, dette brute `3 460,5 Md€` soit `115,7 %` du PIB ; transferts inter-blocs de `105,6 Md€` consolidés).
 - **Moteur v2 (équations E1–E12)** :
   - Croissance et inflation de référence ancrées sur la médiane des prévisionnistes indépendants (les prévisions du Gouvernement figurent uniquement comme comparateur nommé, jamais comme cible).
-  - **14 leviers actifs** (6 recettes fiscales, 4 fonctions de dépense COFOG, 4 prestations sociales dont `age_legal` et `indexation_pensions`) et **3 leviers structurels** affichés en « non validé — avis demandé » (`σ = 0`).
+  - **15 leviers actifs** (6 recettes fiscales, 4 fonctions de dépense COFOG, 5 prestations sociales dont `age_legal`, `indexation_pensions` et `sous_indexation_ciblee`) et **2 leviers structurels** affichés en « non validé — avis demandé » (`σ = 0`).
   - Réponse comportementale `θ` symétrique en paramètres, évaluée au taux après réforme et réduite à sa part non réelle (`θ_non_réel`) lorsqu'un effet d'offre `σ ≠ 0` existe.
   - Effets de demande en niveau qui s'estompent (`λ = 0,7`) et effets d'offre permanents explicites (`yS` bas / central / haut) passant au solde via deux coefficients distincts (`ε = 0,6` pour la demande ; `ε_offre = 0,436` pour l'offre, taux de prélèvements obligatoires 2025).
   - Charge d'intérêts aux taux de marché (`i*` pondéré BTF / OAT 2–8 ans / OAT 10 ans+ ≈ `4,38 %`), prime de risque `β = 3 pb/pt` (fourchette `1–5`) et inertie du stock de dette (`M = 8,45 ans`).
@@ -22,7 +22,7 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
 
 - React 19 + Vite 7 + Recharts 3
 - CSS pur (mobile d'abord, sans framework)
-- Vitest (15 fichiers, 381 tests) + ESLint 9
+- Vitest (24 fichiers, 464 tests) + ESLint 9
 
 ## Lancer en local
 
@@ -31,8 +31,9 @@ npm ci
 npm run dev      # http://localhost:5173
 npm run lint     # vérification ESLint
 npm test         # suite de tests Vitest
-npm run build    # build de production (dist/)
-npm run sync:lvt -- <commit>   # réimporte yields.json de LVTShift à un commit (relire le diff, puis PR)
+npm run build         # build de production (dist/)
+npm run sync:lvt -- <commit>        # réimporte yields.json de LVTShift à un commit (relire le diff, puis PR)
+npm run sync:microsim -- <commit>   # réimporte microsim-snapshot.json de policyengine-fr à un commit (relire le diff, puis PR)
 ```
 
 ## Structure du projet
@@ -41,7 +42,7 @@ npm run sync:lvt -- <commit>   # réimporte yields.json de LVTShift à un commit
 src/
 ├── engine/                     # Moteur de projection v2 (pur JS, sans React)
 │   ├── params.js               # Catalogue unique des 230 paramètres (PARAMS), dont le barème de l'IR par tranche (offre.ir.*)
-│   ├── levers.js               # 14 leviers actifs + 3 leviers structurels désactivés
+│   ├── levers.js               # 15 leviers actifs + 2 leviers structurels désactivés
 │   ├── supply.js               # Effets d'offre E5 (σ calculé fiscal + σ décidé) et θ_non_réel
 │   ├── ir-tranches.js          # Barème de l'IR par tranche : σ de l'IR et θ par tranche (thetaIrTranches)
 │   ├── internal-derivations.js # Dérivations internes documentées (ref.derive.b_autres, dem.m.prestations)
@@ -50,6 +51,9 @@ src/
 │   ├── lvt-module.js           # Module Taxe sur la valeur du sol (minimal, non validé, D11–D12)
 │   ├── lvt-snapshot.js         # Rendements dérivés de data/lvt-yields.json (commit épinglé LVTShift)
 │   ├── lvt-yields-schema.js    # Validation structurelle de yields.json
+│   ├── microsim-snapshot.js    # Instantané policyengine-fr (élasticités, MPC, incidence Stage B)
+│   ├── microsim-schema.js      # Validation structurelle et provenance de microsim-snapshot.json
+│   ├── data/                   # Fichiers vendus : lvt-yields*.json, microsim-snapshot*.json
 │   ├── project.js              # Boucle de projection E1–E12 (projectScenario, HORIZONS)
 │   └── __tests__/              # engine, benchmarks, ndc-module, lvt-module, lvt-yields
 ├── pages/                      # IntroPage, SimulateurBudgetPage, SimulateurRetraitesPage, HypothesesPage
