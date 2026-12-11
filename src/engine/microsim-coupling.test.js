@@ -159,4 +159,24 @@ describe('Mode microsimulé : θ résiduel non couvert par policyengine-fr (audi
     expect(composeTheta(0.1, 0.2)).toBeCloseTo(composeTheta(0.2, 0.1), 15)
     expect(composeTheta(1, 0.3)).toBe(1)
   })
+
+  it('extrapolation opposée au-delà de zéro (pensions +1 %, ARE +5 %) ne s’écrase pas à 0 et neutralise l’émigration', () => {
+    for (const [id, x] of [['indexation_pensions', 1], ['travail_assurance_chomage', 5]]) {
+      const k = interpolateLeverKnot(id, x)
+      expect(k, id).not.toBeNull()
+      expect(k.extrapolated, `${id} extrapolated`).toBe(true)
+      expect(k.r_stat_meur, `${id} r_stat_meur < 0`).toBeLessThan(0)
+      expect(k.deciles.some((d) => d.eur_yr > 0), `${id} positive decile gains`).toBe(true)
+      for (const b of ['low', 'central', 'high']) {
+        expect(k.theta_emigration[b], `${id}.${b} theta_emigration`).toBe(0)
+        expect(k.emigration_exits_foyers[b], `${id}.${b} exits`).toBe(0)
+        expect(k.theta_real_micro[b], `${id}.${b} real <= eti`).toBeLessThanOrEqual(k.theta_eti_micro[b] + 1e-12)
+        expect(k.theta_eti_micro[b], `${id}.${b} eti <= total`).toBeLessThanOrEqual(k.theta_total_with_emigration[b] + 1e-12)
+        expect(k.r_beh_meur[b], `${id}.${b} r_beh consistent`).toBeCloseTo(
+          k.r_stat_meur * (1 - k.theta_total_with_emigration[b]),
+          9,
+        )
+      }
+    }
+  })
 })
