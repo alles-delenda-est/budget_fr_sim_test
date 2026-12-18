@@ -64,7 +64,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 
 ## 5. Discipline Git, neutralité et rigueur scientifique
 
-- **Branches** : travailler sur des branches dédiées issues de `review/day0`, ouvrir les PR avec `--base review/day0`. **Ne jamais toucher `main`** ni fusionner soi-même sans revue indépendante.
+- **Branches** : travailler sur des branches dédiées issues de `main`, ouvrir les PR avec `--base main` (une seule préoccupation par PR ; une PR empilée vise la branche dont elle dépend, puis `main` une fois celle-ci fusionnée). **Ne jamais pousser directement sur `main`** ni fusionner soi-même : Patrick relit et fusionne chaque PR, après une revue indépendante. La branche `review/day0` est historique (Day 0) : ne plus l'utiliser comme base.
 - **Comparateurs, jamais cibles** : les prévisions du Gouvernement (RESF 2027), de la Commission européenne et de la Cour des comptes servent de comparateurs nommés ; le moteur ne calibre jamais ses paramètres pour les reproduire artificiellement.
 - **Neutralité politique** : aucun scénario partisan ; si une implémentation externe partisane est citée en comparaison (ex. simulateur du Parti libéral français `[S24]`), son éditeur est déclaré explicitement, ses chiffres non transposables (`−53 %`, marge de système) et ses éléments de programme sont exclus, et les textes sont rédigés depuis les sources primaires.
 - **Honnêteté des statuts et modes de lecture** : distinguer `sourcé`, `sourcé (calcul)`, `sourcé (secondaire)`, `sourcé (fourchette), centre choisi`, `calculé (estimation)`, `de mémoire`, `à collecter`, `à valider`, `non validé`. Ne jamais présenter un chiffre lu via résumé ou source secondaire comme une lecture directe de PDF primaire, et ne jamais inventer un paramètre sans ancrage documenté.
@@ -124,7 +124,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 
 ### Deployment Steps
 
-1. **Development:** Work on a branch from `review/day0`, run tests locally
+1. **Development:** Work on a branch from `main`, run tests locally, open a PR with `--base main`
 2. **Preview deploy:** Push branch → Vercel creates a preview deploy automatically
 3. **Gemini 4 Neon review:** Request security review (HARD GATE — see §7)
 4. **Production deploy:** Only after Gemini sign-off, merge to `main` (Patrick only) → Vercel deploys to production
