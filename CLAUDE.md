@@ -23,7 +23,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 | `src/engine/modules.js` | Contrat de module autonome (`validateModuleDefinition`, `moduleLeverValues`, `runModule`, `TEST_MODULE`). Un module n'écrit **jamais** dans la dette ni dans les intérêts et reçoit un `contexte` profondément gelé (`deepFreeze`). |
 | `src/engine/ndc-module.js` | `NDC_MODULE` (`comptes_notionnels_ndc`, `statut: 'non validé'`, décision D8) : forme réduite stabilisant sur 15 cohortes (dès janvier 2028, `NDC_START_T = 2`, `NDC_RAMP_YEARS = 15`) la dérive post-2025 de `ref.derive.a_retraites` (COR juin 2026), avec `yS = 0` et respect de `comp.offset.prestations`. |
 | `src/engine/lvt-module.js` | `LVT_MODULE` (`taxe_valeur_sol`, `statut: 'non validé'`, décisions D11 et D12) : taxe sur la valeur du sol à rendement égal (S1, S2, S3, IFI en option), dès 2027 ; transfert sécurité sociale → État (D11), capitalisation nette (plein effet dès 2027, plancher à 0) répartie par niveau, `a(locales)` et `a(centrales)` (D12), `flux[]` par bloc, `yS` central 0 (borne OCDE en haut, option désactivée par défaut). Inactif par défaut sur la page Budget. |
-| `src/engine/lvt-snapshot.js` | Dérive de `src/engine/data/lvt-yields.json` (`yields.json` de LVTShift, commit épinglé 322190e) : `LVT_SCENARIOS`, `LVT_PRELEVEMENTS_SOCIAUX`, `LVT_IMPOTS_NATIONAUX_SUPPRIMES`, `LVT_LIGNES` (source et statut par ligne), `LVT_BASE_FONCIERE`, `LVT_PROVENANCE`. |
+| `src/engine/lvt-snapshot.js` | Dérive de `src/engine/data/lvt-yields.json` (`yields.json` de LVTShift, commit épinglé de85827) : `LVT_SCENARIOS`, `LVT_PRELEVEMENTS_SOCIAUX`, `LVT_IMPOTS_NATIONAUX_SUPPRIMES`, `LVT_LIGNES` (source et statut par ligne), `LVT_BASE_FONCIERE`, `LVT_PROVENANCE`. |
 | `src/engine/lvt-yields-schema.js` | `validateLvtYields` / `assertLvtYields` : contrôle de structure de `yields.json` (script d'import et chargement du moteur). |
 | `src/engine/data/lvt-yields.json`, `lvt-yields.source.json` | Copie verbatim de `yields.json` (LVTShift) et sa provenance (commit, date d'import, SHA-256). Ne pas éditer à la main : `npm run sync:lvt -- <commit>` (`scripts/sync-lvt-yields.mjs`). |
 | `src/engine/microsim-snapshot.js`, `microsim-schema.js` | Instantané déterministe `policyengine-fr` (`src/engine/data/microsim-snapshot.json` + `.source.json`, SHA-256 vérifié) alimentant les élasticités comportementales par tranche, la MPC effective et l'incidence Stage B D1–D10 / Pareto (`npm run sync:microsim`). |
@@ -64,7 +64,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 
 ## 5. Discipline Git, neutralité et rigueur scientifique
 
-- **Branches** : travailler sur des branches dédiées issues de `review/day0`, ouvrir les PR avec `--base review/day0`. **Ne jamais toucher `main`** ni fusionner soi-même sans revue indépendante.
+- **Branches** : travailler sur des branches dédiées issues de `main`, ouvrir les PR avec `--base main` (une seule préoccupation par PR ; une PR empilée vise la branche dont elle dépend, puis `main` une fois celle-ci fusionnée). **Ne jamais pousser directement sur `main`** ni fusionner soi-même : Patrick relit et fusionne chaque PR, après une revue indépendante. La branche `review/day0` est historique (Day 0) : ne plus l'utiliser comme base.
 - **Comparateurs, jamais cibles** : les prévisions du Gouvernement (RESF 2027), de la Commission européenne et de la Cour des comptes servent de comparateurs nommés ; le moteur ne calibre jamais ses paramètres pour les reproduire artificiellement.
 - **Neutralité politique** : aucun scénario partisan ; si une implémentation externe partisane est citée en comparaison (ex. simulateur du Parti libéral français `[S24]`), son éditeur est déclaré explicitement, ses chiffres non transposables (`−53 %`, marge de système) et ses éléments de programme sont exclus, et les textes sont rédigés depuis les sources primaires.
 - **Honnêteté des statuts et modes de lecture** : distinguer `sourcé`, `sourcé (calcul)`, `sourcé (secondaire)`, `sourcé (fourchette), centre choisi`, `calculé (estimation)`, `de mémoire`, `à collecter`, `à valider`, `non validé`. Ne jamais présenter un chiffre lu via résumé ou source secondaire comme une lecture directe de PDF primaire, et ne jamais inventer un paramètre sans ancrage documenté.
@@ -124,7 +124,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 
 ### Deployment Steps
 
-1. **Development:** Work on a branch from `review/day0`, run tests locally
+1. **Development:** Work on a branch from `main`, run tests locally, open a PR with `--base main`
 2. **Preview deploy:** Push branch → Vercel creates a preview deploy automatically
 3. **Gemini 4 Neon review:** Request security review (HARD GATE — see §7)
 4. **Production deploy:** Only after Gemini sign-off, merge to `main` (Patrick only) → Vercel deploys to production

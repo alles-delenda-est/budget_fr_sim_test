@@ -29,7 +29,7 @@ src/
 │   ├── modules.js              # Contrat de module autonome (validateModuleDefinition, runModule, TEST_MODULE)
 │   ├── ndc-module.js           # Module Comptes notionnels (NDC_MODULE, forme réduite, non validé, D8)
 │   ├── lvt-module.js           # Module Taxe sur la valeur du sol (LVT_MODULE, non validé, D11, D12)
-│   ├── lvt-snapshot.js         # Rendements dérivés de data/lvt-yields.json (LVTShift, commit épinglé 322190e) et provenance
+│   ├── lvt-snapshot.js         # Rendements dérivés de data/lvt-yields.json (LVTShift, commit épinglé de85827) et provenance
 │   ├── lvt-yields-schema.js    # Contrôle de structure de yields.json (import et chargement)
 │   ├── data/
 │   │   ├── lvt-yields.json     # Copie verbatim de yields.json de LVTShift (npm run sync:lvt)

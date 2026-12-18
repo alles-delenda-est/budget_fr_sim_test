@@ -3,7 +3,7 @@
 // importée à un commit épinglé par scripts/sync-lvt-yields.mjs (npm run sync:lvt), provenance dans data/lvt-yields.source.json.
 // Import au build, pas de lecture réseau à l'exécution : les relecteurs voient des chiffres stables et testés.
 // Aucun rendement n'est recopié ici : seuls restent des libellés, les choix de millésime de la revue, les statuts de relecture
-// et les arrondis du Day 0 (LVT_ARRONDIS), conservés pour que l'import ne change aucun résultat.
+// et les arrondis du Day 0 qui subsistent (LVT_ARRONDIS : prélèvements sociaux, assiette) ; les niveaux ne sont plus arrondis depuis le 8 déc. 2026.
 // Montants : M€ dans yields.json, ramenés ici en Md€ (euros de price_basis.year, 2025 ; moyennes sur cinq ans pour les DMTO et les
 // plus-values, convention de LVTShift). Le module les convertit en % du PIB 2025 avec `base.pib.2025` (params.js).
 //
@@ -33,11 +33,12 @@ export const LVT_YIELDS = deepFreeze(structuredClone(YIELDS))
 const TAX = Object.fromEntries(LVT_YIELDS.taxes.map((t) => [t.key, t]))
 
 /**
- * Arrondis de l'instantané du Day 0 (recopié à la main avant l'import), conservés pour que les sorties restent identiques :
- * niveaux et totaux des variantes au dixième de Md€ ; prélèvements sociaux des plus-values au centième, des loyers au dixième ;
- * assiette foncière au Md€. Les retirer changerait les résultats (moins de 0,05 Md€ par montant) : décision à prendre à part.
+ * Arrondis de l'instantané du Day 0 (recopié à la main avant l'import) encore appliqués : prélèvements sociaux des plus-values
+ * au centième de Md€, des loyers au dixième ; assiette foncière au Md€. Les niveaux et totaux des variantes ne sont plus arrondis
+ * (décision de Patrick du 8 déc. 2026, audit inter-dépôts §3.3) : arrondis au dixième, la somme des trois niveaux dépassait
+ * le total de LVTShift de 0,1 Md€ en S2 et S3 sans IFI ; ils sont désormais repris au M€ près, et leur somme égale le total.
  */
-export const LVT_ARRONDIS = Object.freeze({ niveauxMd: 1, psPlusValuesMd: 2, psLoyersMd: 1, baseFonciereMd: 0 })
+export const LVT_ARRONDIS = Object.freeze({ psPlusValuesMd: 2, psLoyersMd: 1, baseFonciereMd: 0 })
 const round = (x, d) => Math.round(x * 10 ** d) / 10 ** d
 const md = (meur) => meur / 1000
 const fr = (v, d) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v)
@@ -64,7 +65,7 @@ export const LVT_SNAPSHOT_META = Object.freeze({
   date: LVT_PROVENANCE.commitDate,
   anneeReference: LVT_YIELDS.price_basis.year,
   unite: `Md€ ${LVT_YIELDS.price_basis.year}`,
-  note: 'M€ dans yields.json, arrondis ici au dixième de Md€ par niveau et par total (LVT_ARRONDIS) : la somme des trois niveaux peut différer du total arrondi de 0,1 Md€ (S2 et S3 sans IFI).',
+  note: 'M€ dans yields.json, convertis en Md€ sans arrondi : la somme des trois niveaux égale le total de LVTShift.',
 })
 
 /** Assiette : valeur foncière imposable (land_base.taxable_meur), en Md€ arrondis (paramètre `lvt.base_fonciere.2025`). */
@@ -89,20 +90,19 @@ const hasTaxOf = (lines, scenario) => lines.some((k) => TAX[k].scenario === scen
 
 /**
  * Variantes de yields.json (revue §1.3). code = valeur du levier du module (0 = module inactif).
- * local, departemental, national : tiers_meur en Md€ arrondis au dixième ; total : total_meur arrondi ; tauxIndicatif : rate_pct
+ * local, departemental, national : tiers_meur en Md€ (sans arrondi) ; total : total_meur en Md€ (sans arrondi) ; tauxIndicatif : rate_pct
  * (taux moyen en % de la valeur foncière imposable). plusValues / revenusLocatifs : la variante contient une ligne de scénario S2 / S3
  * (IR et prélèvements sociaux sur ces revenus, revue §2.1) ; ifi : include_ifi. lignes : clés des impôts remplacés.
  */
 export const LVT_SCENARIOS = Object.freeze(LVT_YIELDS_VARIANTS.map(([sc, ifi], i) => {
   const v = LVT_YIELDS.variants.find((w) => w.scenario === sc && w.include_ifi === ifi)
   const id = ifi ? `${sc}_IFI` : sc
-  const d = LVT_ARRONDIS.niveauxMd
   return Object.freeze({
     code: i + 1, id, libelle: LIBELLES[id],
-    total: round(md(v.total_meur), d),
-    local: round(md(v.tiers_meur.local), d),
-    departemental: round(md(v.tiers_meur.departmental), d),
-    national: round(md(v.tiers_meur.national), d),
+    total: md(v.total_meur),
+    local: md(v.tiers_meur.local),
+    departemental: md(v.tiers_meur.departmental),
+    national: md(v.tiers_meur.national),
     companyLandMd: md(v.company_land_meur ?? 0),
     tauxIndicatif: v.rate_pct,
     ifi: v.include_ifi,
