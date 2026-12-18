@@ -114,10 +114,10 @@ describe('rendements lus dans yields.json : gardes toBe (un import qui change le
     ])
   })
   it('valeurs dérivées par le simulateur : arrondis du Day 0 et montants sans arrondi', () => {
-    expect(LVT_ARRONDIS).toEqual({ niveauxMd: 1, psPlusValuesMd: 2, psLoyersMd: 1, baseFonciereMd: 0 })
+    expect(LVT_ARRONDIS).toEqual({ psPlusValuesMd: 2, psLoyersMd: 1, baseFonciereMd: 0 })
     expect(LVT_SCENARIOS.map((s) => [s.id, s.total, s.local, s.departemental, s.national, s.tauxIndicatif])).toEqual([
-      ['S1', 67.2, 50.5, 14.9, 1.8, 1.1], ['S2', 71.1, 50.5, 14.9, 5.8, 1.16], ['S2_IFI', 73.5, 50.5, 14.9, 8.1, 1.2],
-      ['S3', 79.4, 50.5, 14.9, 14.1, 1.3], ['S3_IFI', 81.8, 50.5, 14.9, 16.4, 1.34],
+      ['S1', 67.152, 50.507, 14.866, 1.779, 1.1], ['S2', 71.139, 50.507, 14.866, 5.766, 1.16], ['S2_IFI', 73.471, 50.507, 14.866, 8.098, 1.2],
+      ['S3', 79.443, 50.507, 14.866, 14.07, 1.3], ['S3_IFI', 81.775, 50.507, 14.866, 16.402, 1.34],
     ])
     expect(LVT_SCENARIOS.map((s) => [s.plusValues, s.revenusLocatifs, s.ifi])).toEqual([
       [false, false, false], [true, false, false], [true, false, true], [true, true, false], [true, true, true],
@@ -145,7 +145,7 @@ describe('rendements lus dans yields.json : gardes toBe (un import qui change le
   })
 })
 
-describe('non-régression : sorties identiques au moteur du Day 0 (fixtures/lvt-day0-outputs.json, à 1e-9)', () => {
+describe('non-régression : sorties identiques à la fixture (Day 0, niveaux au M€ près depuis le 8 déc. 2026 ; fixtures/lvt-day0-outputs.json, à 1e-9)', () => {
   const nYears = 30
   const ctx = (P) => ({ startYear: START_YEAR, endYear: START_YEAR + nYears, nYears, years: Array.from({ length: nYears + 1 }, (_, t) => START_YEAR + t), gdpBase2025: P['base.pib.2025'], params: P })
   const close = (a, b) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1e-9)
