@@ -1,7 +1,7 @@
 // Fonctions pures de la page « Simulateur Retraites » (moteur v2) :
 // variantes COR 2026 et santé Commission 2024, correspondance âge légal, séries graphiques et fiches clés.
 
-import { PARAM_BY_ID, interpolateSeries } from '../../engine/params.js'
+import { PARAM_BY_ID, interpolateSeries, COR_KEY_YEARS } from '../../engine/params.js'
 import { START_YEAR } from '../../engine/project.js'
 import { LEVER_BY_ID, LEGAL_AGE_BASE } from '../../engine/levers.js'
 import { NDC_START_T, NDC_RAMP_YEARS } from '../../engine/ndc-module.js'
@@ -48,7 +48,7 @@ export const LEVER_STATUS_PARAMS = {
 }
 
 const COR = PARAM_BY_ID['ref.derive.a_retraites']
-const corYears = Object.keys(COR.value).map(Number).sort((a, b) => a - b)
+const corYears = COR_KEY_YEARS.filter((y) => Number.isFinite(COR.value[y]))
 const COR_LAST_YEAR = corYears.at(-1)
 const pct1 = (v) => `${fmt(v, 1)} %`
 /** « 14,1 % du PIB en 2025, 14,1 % en 2030, … » pour une série COR. */
@@ -101,21 +101,27 @@ const healthPts = (perYear) => fmt(healthRiseOverSpan(perYear), 1, { signed: tru
 export const HEALTH_VARIANTS = [
   {
     id: 'central',
-    label: `Santé seule (${healthPts(SANTE.value)} pt d'ici ${AGEING_REPORT_YEARS.to})`,
-    description: 'Scénario de référence de la Commission européenne (2024 Ageing Report), hors soins de longue durée.',
+    label: `Santé + dépendance (${healthPts(SANTE.value)} pt d'ici ${AGEING_REPORT_YEARS.to})`,
+    description: `Scénario de référence de la Commission européenne (2024 Ageing Report) : santé (${healthPts(SANTE.low)} pt) et soins de longue durée (${healthPts(SANTE.value - SANTE.low)} pt).`,
     value: SANTE.value,
   },
   {
-    id: 'longueDuree',
-    label: `Santé + dépendance (${healthPts(SANTE.high)} pt d'ici ${AGEING_REPORT_YEARS.to})`,
-    description: `Borne haute : ajoute la dérive des soins de longue durée (${healthPts(SANTE.high - SANTE.value)} pt d'ici ${AGEING_REPORT_YEARS.to}) à la dépense de santé (${healthPts(SANTE.value)} pt).`,
+    id: 'risque',
+    label: `Scénario de risque (${healthPts(SANTE.high)} pt d'ici ${AGEING_REPORT_YEARS.to})`,
+    description: 'Borne haute : scénario de risque de la Commission (2024 Ageing Report, demande de soins plus élastique au revenu et rattrapage de la couverture des soins de longue durée).',
     value: SANTE.high,
   },
   {
-    id: 'aucune',
-    label: `Sans dérive santé (${fmt(SANTE.low, 0)} pt / an)`,
-    description: 'Borne basse conventionnelle : dérive santé neutralisée pour isoler la seule trajectoire retraites du COR.',
+    id: 'santeSeule',
+    label: `Santé seule (${healthPts(SANTE.low)} pt d'ici ${AGEING_REPORT_YEARS.to})`,
+    description: 'Borne basse : scénario de référence de la Commission hors soins de longue durée.',
     value: SANTE.low,
+  },
+  {
+    id: 'aucune',
+    label: 'Sans dérive santé (0 pt / an)',
+    description: 'Convention : dérive santé et dépendance neutralisée pour isoler la seule trajectoire retraites du COR.',
+    value: 0,
   },
 ]
 

@@ -14,7 +14,7 @@ import {
   ReferenceArea,
 } from 'recharts'
 import { projectScenario, HORIZONS, START_YEAR } from '../engine/project.js'
-import { resolveParams, PARAM_BY_ID } from '../engine/params.js'
+import { resolveParams, PARAM_BY_ID, COR_KEY_YEARS } from '../engine/params.js'
 import { LEVER_BY_ID, staticYield, defaultRampFor } from '../engine/levers.js'
 import { NDC_MODULE, NDC_START_T, NDC_RAMP_YEARS } from '../engine/ndc-module.js'
 import { WARNING_THRESHOLDS as W } from '../config.js'
@@ -66,6 +66,7 @@ const AGE_SIGMA = PARAM_BY_ID['offre.sigma.age_legal']
 const COR_PARAM = PARAM_BY_ID['ref.derive.a_retraites']
 const SANTE_PARAM = PARAM_BY_ID['ref.derive.a_sante']
 const COR_LAST_YEAR = Math.max(...Object.keys(COR_PARAM.value).map(Number))
+const COR_SUMMARY = COR_KEY_YEARS.filter((y) => Number.isFinite(COR_PARAM.value[y])).map((y) => [y, COR_PARAM.value[y]])
 const INDEX_START_YEAR = START_YEAR + (INDEX_LEVER.defaultRamp?.start ?? 1)
 
 /** Texte dont les balises [Sxx] connues deviennent des liens vers la source (docs/model-note.md §9). */
@@ -782,7 +783,7 @@ export default function SimulateurRetraitesPage() {
                 <h3>Trajectoire COR (juin 2026)</h3>
                 <p>
                   Dépenses de retraites à droit en vigueur (scénario central) :{' '}
-                  {Object.entries(COR_PARAM.value).map(([y, v], i, arr) => (
+                  {COR_SUMMARY.map(([y, v], i, arr) => (
                     <span key={y}><strong>{fmt(v, 1)} %</strong>{i === 0 ? ' du PIB' : ''} en {y}{i < arr.length - 1 ? ', ' : ''}</span>
                   ))}{' '}
                   ({fmt(COR_PARAM.low[COR_LAST_YEAR], 1)} % à productivité haute 1,0 % ; {fmt(COR_PARAM.high[COR_LAST_YEAR], 1)} %
@@ -795,10 +796,12 @@ export default function SimulateurRetraitesPage() {
                 <p>
                   Commission européenne (<em>2024 Ageing Report</em>, tableau 5) : dépense publique de santé de 8,4 % du PIB
                   en {AGEING_REPORT_YEARS.from}, en hausse de{' '}
-                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.value), 1, { signed: true })} pt</strong> d'ici{' '}
+                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.low), 1, { signed: true })} pt</strong> d'ici{' '}
                   {AGEING_REPORT_YEARS.to} hors dépendance, et de{' '}
-                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.high), 1, { signed: true })} pt</strong> en incluant les soins
-                  de longue durée ({fmt(healthRiseOverSpan(SANTE_PARAM.high - SANTE_PARAM.value), 1, { signed: true })} pt).
+                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.value), 1, { signed: true })} pt</strong> en incluant les soins
+                  de longue durée ({fmt(healthRiseOverSpan(SANTE_PARAM.value - SANTE_PARAM.low), 1, { signed: true })} pt), trajectoire
+                  retenue au centre. Le scénario de risque de la Commission (borne haute) atteint{' '}
+                  <strong>{fmt(healthRiseOverSpan(SANTE_PARAM.high), 1, { signed: true })} pt</strong>.
                 </p>
               </div>
             </div>

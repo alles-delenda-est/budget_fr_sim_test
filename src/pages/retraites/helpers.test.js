@@ -62,7 +62,7 @@ describe('Simulateur Retraites : variantes COR 2026 & santé Commission 2024', (
     const central = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides() })
     const corBasse = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides({ corVariant: 'basse' }) })
     const corHaute = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides({ corVariant: 'haute' }) })
-    const dependance = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides({ healthVariant: 'longueDuree' }) })
+    const dependance = projectScenario({ horizon: 'trenteAns', overrides: buildPensionOverrides({ healthVariant: 'risque' }) })
 
     const lastDebt = (r) => r.total[r.total.length - 1].debtRatio
     expect(lastDebt(corBasse)).toBeGreaterThan(lastDebt(central))
@@ -83,7 +83,7 @@ describe('Simulateur Retraites : âge légal, indexation et décomposition exact
   })
 
   it('la décomposition par cause reste exacte sous toutes variantes COR/santé', () => {
-    const overrides = buildPensionOverrides({ corVariant: 'basse', healthVariant: 'longueDuree' })
+    const overrides = buildPensionOverrides({ corVariant: 'basse', healthVariant: 'risque' })
     for (const ysCase of ['bas', 'central', 'haut']) {
       const ref = projectScenario({ levers: {}, horizon: 'trenteAns', ysCase, overrides })
       const res = projectScenario({

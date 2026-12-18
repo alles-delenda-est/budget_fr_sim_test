@@ -64,21 +64,21 @@ describe('provenance de l\'import (src/engine/data/lvt-yields.source.json)', () 
   it('commit épinglé, dates, empreinte du fichier vendu', () => {
     expect(SOURCE.repo).toBe('alles-delenda-est/LVTShift')
     expect(SOURCE.path).toBe('lvtshift-fr/site/public/data/yields.json')
-    expect(SOURCE.commit).toBe('322190ec92f59e234e8e2d06d4acab1c479b7c94')
-    expect(SOURCE.commitDate).toBe('2026-11-12')
+    expect(SOURCE.commit).toBe('de85827497fff66108d84f775f1e58f8a729dc1d')
+    expect(SOURCE.commitDate).toBe('2026-11-25')
     expect(SOURCE.fetchedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     // Le fichier vendu est bien celui que la provenance décrit (copie verbatim, aucune retouche à la main).
     expect(createHash('sha256').update(RAW).digest('hex')).toBe(SOURCE.sha256)
   })
   it('LVT_PROVENANCE : texte et lien affichés dans la carte du module et ses explications', () => {
-    expect(LVT_PROVENANCE.commit).toBe('322190e')
+    expect(LVT_PROVENANCE.commit).toBe('de85827')
     expect(LVT_PROVENANCE.asOf).toBe(LVT_YIELDS.as_of)
     expect(LVT_PROVENANCE.importeLe).toBe(SOURCE.fetchedAt)
-    expect(LVT_PROVENANCE.url).toBe('https://github.com/alles-delenda-est/LVTShift/blob/322190ec92f59e234e8e2d06d4acab1c479b7c94/lvtshift-fr/site/public/data/yields.json')
-    expect(LVT_PROVENANCE.texte).toBe(`Données LVTShift, commit 322190e (as_of 29/10/2026), importées le ${SOURCE.fetchedAt.split('-').reverse().join('/')}`)
+    expect(LVT_PROVENANCE.url).toBe('https://github.com/alles-delenda-est/LVTShift/blob/de85827497fff66108d84f775f1e58f8a729dc1d/lvtshift-fr/site/public/data/yields.json')
+    expect(LVT_PROVENANCE.texte).toBe(`Données LVTShift, commit de85827 (as_of 29/10/2026), importées le ${SOURCE.fetchedAt.split('-').reverse().join('/')}`)
     expect(LVT_MODULE.explications[0]).toContain(LVT_PROVENANCE.texte)
     expect(LVT_MODULE.sources[0]).toContain(LVT_PROVENANCE.url)
-    expect(PARAM_BY_ID['lvt.base_fonciere.2025'].source).toMatch(/commit 322190e/)
+    expect(PARAM_BY_ID['lvt.base_fonciere.2025'].source).toMatch(/commit de85827/)
   })
 })
 
@@ -114,10 +114,10 @@ describe('rendements lus dans yields.json : gardes toBe (un import qui change le
     ])
   })
   it('valeurs dérivées par le simulateur : arrondis du Day 0 et montants sans arrondi', () => {
-    expect(LVT_ARRONDIS).toEqual({ niveauxMd: 1, psPlusValuesMd: 2, psLoyersMd: 1, baseFonciereMd: 0 })
+    expect(LVT_ARRONDIS).toEqual({ psPlusValuesMd: 2, psLoyersMd: 1, baseFonciereMd: 0 })
     expect(LVT_SCENARIOS.map((s) => [s.id, s.total, s.local, s.departemental, s.national, s.tauxIndicatif])).toEqual([
-      ['S1', 67.2, 50.5, 14.9, 1.8, 1.1], ['S2', 71.1, 50.5, 14.9, 5.8, 1.16], ['S2_IFI', 73.5, 50.5, 14.9, 8.1, 1.2],
-      ['S3', 79.4, 50.5, 14.9, 14.1, 1.3], ['S3_IFI', 81.8, 50.5, 14.9, 16.4, 1.34],
+      ['S1', 67.152, 50.507, 14.866, 1.779, 1.1], ['S2', 71.139, 50.507, 14.866, 5.766, 1.16], ['S2_IFI', 73.471, 50.507, 14.866, 8.098, 1.2],
+      ['S3', 79.443, 50.507, 14.866, 14.07, 1.3], ['S3_IFI', 81.775, 50.507, 14.866, 16.402, 1.34],
     ])
     expect(LVT_SCENARIOS.map((s) => [s.plusValues, s.revenusLocatifs, s.ifi])).toEqual([
       [false, false, false], [true, false, false], [true, false, true], [true, true, false], [true, true, true],
@@ -145,7 +145,7 @@ describe('rendements lus dans yields.json : gardes toBe (un import qui change le
   })
 })
 
-describe('non-régression : sorties identiques au moteur du Day 0 (fixtures/lvt-day0-outputs.json, à 1e-9)', () => {
+describe('non-régression : sorties identiques à la fixture (Day 0, niveaux au M€ près depuis le 8 déc. 2026 ; fixtures/lvt-day0-outputs.json, à 1e-9)', () => {
   const nYears = 30
   const ctx = (P) => ({ startYear: START_YEAR, endYear: START_YEAR + nYears, nYears, years: Array.from({ length: nYears + 1 }, (_, t) => START_YEAR + t), gdpBase2025: P['base.pib.2025'], params: P })
   const close = (a, b) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1e-9)
