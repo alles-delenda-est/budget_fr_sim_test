@@ -94,4 +94,12 @@ describe('Stage B microsimulation ménages (policyengine-fr)', () => {
     expect(sbS1Ifi.mode).toBe('none')
     expect(sbS1Ifi.deciles).toEqual([])
   })
+
+  it('produit des gains par décile non nuls pour une revalorisation positive des pensions (+1 %)', () => {
+    const sb = computeStageBIncidence({ values: { indexation_pensions: 1 }, P })
+    expect(sb.hasHouseholdMeasures).toBe(true)
+    expect(sb.deciles).toHaveLength(10)
+    expect(sb.deciles.some((d) => d.eur_yr > 0)).toBe(true)
+    expect(sb.deciles.every((d) => d.eur_yr >= -1e-9)).toBe(true)
+  })
 })
