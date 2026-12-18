@@ -197,7 +197,7 @@ export default function HypothesesPage() {
 
         <h3>Dépenses publiques par fonction (COFOG 2025)</h3>
         <p className="sb-help">
-          Source : Insee Première n° 2093 (les chiffres 2025 paraîtront en décembre 2026). Ces masses servent d'étalon aux
+          Source : Insee, tableau 3.301 « Dépenses des administrations publiques ventilées par fonction », 2025 (Insee Première n° 2140, 2 déc. 2026). Ces masses servent d'étalon aux
           leviers de dépense par fonction (1 % de la ligne).
         </p>
         <div className="hyp-table-wrap">
@@ -206,7 +206,7 @@ export default function HypothesesPage() {
               <tr>
                 <th scope="col">Fonction COFOG</th>
                 <th scope="col">Identifiant</th>
-                <th scope="col" className="hyp-num">Montant (Md€ 2024)</th>
+                <th scope="col" className="hyp-num">Montant (Md€ 2025)</th>
                 <th scope="col">Statut</th>
               </tr>
             </thead>
