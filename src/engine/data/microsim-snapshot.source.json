@@ -1,8 +1,8 @@
 {
   "repo": "alles-delenda-est/policyengine-fr",
   "path": "policyengine_fr/data/microsim-snapshot.json",
-  "commit": "f222121dd9130e5baebfa99011ab71bb5496a086",
-  "commitDate": "2026-12-10",
-  "fetchedAt": "2026-12-11",
-  "sha256": "f7855ea2740310789669364227271317d65f3936b2e2a096c7688614cbfeb6a8"
+  "commit": "20ec2623afe27ce1deb4d3fbf322eb18ffd071d9",
+  "commitDate": "2026-12-18",
+  "fetchedAt": "2026-12-18",
+  "sha256": "688c94e90d21c91a1dd4f20afdc648cfe13a73911c6792a745d9a2fa29079699"
 }
