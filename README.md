@@ -22,7 +22,7 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
 
 - React 19 + Vite 7 + Recharts 3
 - CSS pur (mobile d'abord, sans framework)
-- Vitest (24 fichiers, 464 tests) + ESLint 9
+- Vitest (25 fichiers, 471 tests) + ESLint 9
 
 ## Lancer en local
 
