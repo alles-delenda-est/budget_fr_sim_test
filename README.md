@@ -6,7 +6,7 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
 
 ## Fonctionnalités
 
-- **Comptes 2025 consolidés (3 blocs APU)** : ancrage sur les comptes provisoires 2025 de l'Insee (`1 714,2 Md€` de dépenses consolidées, `1 561,7 Md€` de recettes, solde `−152,5 Md€`, dette brute `3 460,5 Md€` soit `115,7 %` du PIB ; transferts inter-blocs de `105,6 Md€` consolidés).
+- **Comptes 2025 consolidés (3 blocs APU)** : ancrage sur les comptes 2025 de l'Insee, compte semi-définitif avancé du 28 août 2026 (`1 714,1 Md€` de dépenses consolidées, `1 562,5 Md€` de recettes, solde `−151,6 Md€`, dette brute `3 460,1 Md€` soit `115,7 %` du PIB ; transferts inter-blocs de `105,7 Md€` consolidés).
 - **Moteur v2 (équations E1–E12)** :
   - Croissance et inflation de référence ancrées sur la médiane des prévisionnistes indépendants (les prévisions du Gouvernement figurent uniquement comme comparateur nommé, jamais comme cible).
   - **14 leviers actifs** (6 recettes fiscales, 4 fonctions de dépense COFOG, 4 prestations sociales dont `age_legal` et `indexation_pensions`) et **3 leviers structurels** affichés en « non validé — avis demandé » (`σ = 0`).
@@ -16,7 +16,7 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
   - Avertissements « hors expérience historique » : **palier 1** (`260 %` du PIB, record Japon 2020) et **palier 2** (`500 %` du PIB ou intérêts `> 50 %` des recettes publiques).
 - **Simulateur budgétaire** : 6 scénarios types **neutres** (dont le comparateur macroéconomique RESF 2027), module minimal **Taxe sur la valeur du sol (LVT)** (`non validé`, inactif par défaut, `yields.json` LVTShift importé à un commit épinglé), décomposition exacte de l'écart de solde par cause, ventilation sur les 3 blocs APU, **URL partageables** et **export CSV** (séparateur `;`, protection anti-injection).
 - **Simulateur retraites** : variantes de productivité du **COR (juin 2026)** et de dérive santé/dépendance (**Commission européenne 2024**), leviers retenus pour la version 0.9 (`age_legal` 62–67 ans recalibré sur sources primaires avec effet d'offre emploi seniors, emplois implicites et 20 % de reports sociaux, `indexation_pensions`), préréglage **Comptes notionnels (NDC, dès 2028)** (`NDC_MODULE`, forme réduite `non validé`, confiance basse, décision D8) et mesure désactivée (`plafonnement_pensions`).
-- **Onglet Hypothèses & Paramètres** : source unique de vérité lisant 100 % des 230 paramètres, statuts (`sourcé`, `sourcé (fourchette), centre choisi`, `non validé`, `calculé (estimation)`, etc. ; `0` paramètre `de mémoire`, `à collecter` ou `à valider`), fourchettes, vue avancée repliable détaillant la méthodologie des dérivations internes (`ref.derive.b_autres`, `dem.m.prestations`, `lvt.capi.part`, barème IR par tranche) et 4 questions ouvertes aux relecteurs.
+- **Onglet Hypothèses & Paramètres** : source unique de vérité lisant 100 % des 231 paramètres, statuts (`sourcé`, `sourcé (fourchette), centre choisi`, `non validé`, `calculé (estimation)`, etc. ; `0` paramètre `de mémoire`, `à collecter` ou `à valider`), fourchettes, vue avancée repliable détaillant la méthodologie des dérivations internes (`ref.derive.b_autres`, `dem.m.prestations`, `lvt.capi.part`, barème IR par tranche) et 4 questions ouvertes aux relecteurs.
 
 ## Pile technique
 
@@ -40,7 +40,7 @@ npm run sync:lvt -- <commit>   # réimporte yields.json de LVTShift à un commit
 ```text
 src/
 ├── engine/                     # Moteur de projection v2 (pur JS, sans React)
-│   ├── params.js               # Catalogue unique des 230 paramètres (PARAMS), dont le barème de l'IR par tranche (offre.ir.*)
+│   ├── params.js               # Catalogue unique des 231 paramètres (PARAMS), dont le barème de l'IR par tranche (offre.ir.*)
 │   ├── levers.js               # 14 leviers actifs + 3 leviers structurels désactivés
 │   ├── supply.js               # Effets d'offre E5 (σ calculé fiscal + σ décidé) et θ_non_réel
 │   ├── ir-tranches.js          # Barème de l'IR par tranche : σ de l'IR et θ par tranche (thetaIrTranches)

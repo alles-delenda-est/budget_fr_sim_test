@@ -48,7 +48,10 @@ const flatYields = (iPct) => ({
   'dette.y_long': iPct,
 })
 
-const FLAT_COR = { 2025: 14.1, 2030: 14.1, 2045: 14.1, 2070: 14.1 }
+const FLAT_COR = { 2025: 14.12, 2030: 14.12, 2045: 14.12, 2070: 14.12 }
+// Les comparateurs injectent leur propre trajectoire de solde primaire, qui intègre déjà leur vision de la CEBGE :
+// on neutralise donc le retrait de la CEBGE de la référence (ref.mesures_temp.cebge, revue de déc. 2026) pour une comparaison homogène.
+const NO_CEBGE = { 'ref.mesures_temp.cebge': 0 }
 
 describe('règle « comparateurs, jamais cibles » (model-note.md §5) : écarts de la référence par défaut', () => {
   it('la référence par défaut du moteur (nov. 2026 : i* ≈ 4,38 %, β = 3) n\'est forcée sur aucun comparateur', () => {
@@ -82,6 +85,9 @@ describe('1. Gouvernement — RESF 2027 et PLF 2027 : plausibilité de la décom
     'macro.pi.long': 1.8,
     'ref.derive.b_autres': 0,
     'dette.beta': 0,
+    // Homogénéité : le solde primaire RESF injecté intègre déjà la CEBGE et les retraites (pas de retrait CEBGE, COR plat).
+    ...NO_CEBGE,
+    'ref.derive.a_retraites': FLAT_COR,
   }
   const resfRates = (yMoyen = 3.8, yLong = 4.3) => ({
     ...RESF_MACRO,
@@ -90,7 +96,7 @@ describe('1. Gouvernement — RESF 2027 et PLF 2027 : plausibilité de la décom
     'dette.y_long': yLong,
   })
 
-  it('2026 (année t = 0) : l\'écart de −1,2 pt de dette/PIB s\'explique entièrement par le déflateur E1 (−0,67 pt), le SFA nul en E11 (−0,48 pt) et l\'écart résiduel d\'intérêts', () => {
+  it('2026 (année t = 0) : l\'écart de −1,2 pt de dette/PIB s\'explique entièrement par le déflateur E1 (−0,67 pt), le SFA nul en E11 (−0,49 pt) et l\'écart résiduel d\'intérêts', () => {
     const r = projectScenario({ overrides: resfRates(3.8, 4.3) })
     const r26 = rowOf(r, 2026)
 
@@ -111,20 +117,20 @@ describe('1. Gouvernement — RESF 2027 et PLF 2027 : plausibilité de la décom
     expect(deflatorGapPp).toBeCloseTo(-0.67, 2)
 
     // Part expliquée par l'ajustement stock-flux implicite du RESF (E11 suppose SFA = 0) :
-    // Dette 2026 à SFA nul selon les agrégats RESF = (3 460,5 + 5,4 % × 3 051) / 3 051 = 118,82 % vs 119,3 % publié → SFA ≈ +0,48 pt
+    // Dette 2026 à SFA nul selon les agrégats RESF = (3 460,1 + 5,4 % × 3 051) / 3 051 = 118,81 % vs 119,3 % publié → SFA ≈ +0,49 pt (dette 2025 Insee août 2026)
     const resfZeroSfaDebt2026 = (P['base.dette.2025'] + (-P['cmp.gouv.solde.2026'] / 100) * P['cmp.gouv.pib.2026']) / P['cmp.gouv.pib.2026'] * 100
     const resfImpliedSfa2026 = P['cmp.gouv.dette.2026'] - resfZeroSfaDebt2026
-    expect(resfZeroSfaDebt2026).toBeCloseTo(118.82, 2)
-    expect(resfImpliedSfa2026).toBeCloseTo(0.48, 2)
+    expect(resfZeroSfaDebt2026).toBeCloseTo(118.81, 2)
+    expect(resfImpliedSfa2026).toBeCloseTo(0.49, 2)
 
     // Intérêts et solde 2026 à taux RESF : très proches des comparateurs (2,53 % vs 2,6 %, −5,33 % vs −5,4 %)
     expect(pct(r26.interestRatio)).toBeCloseTo(2.53, 2)
     expect(pct(r26.balanceRatio)).toBeCloseTo(-5.33, 2)
     const interestGapPp = pct(r26Defl.interestRatio) - P['cmp.gouv.interets.2026']
 
-    // Bouclage complet de l'écart 2026 (118,09 % vs 119,30 % = −1,21 pt)
+    // Bouclage complet de l'écart 2026 (118,08 % vs 119,30 % = −1,22 pt)
     const totalGap2026 = pct(r26.debtRatio) - P['cmp.gouv.dette.2026']
-    expect(totalGap2026).toBeCloseTo(-1.21, 2)
+    expect(totalGap2026).toBeCloseTo(-1.22, 2)
     expect(deflatorGapPp - resfImpliedSfa2026 + interestGapPp).toBeCloseTo(totalGap2026, 2)
   })
 
@@ -134,12 +140,12 @@ describe('1. Gouvernement — RESF 2027 et PLF 2027 : plausibilité de la décom
     const effort2027 = spb2027Resf - spb2026Resf
     expect(effort2027).toBeCloseTo(0.7, 10)
 
-    // 1. Politique inchangée aux taux et macro RESF : les intérêts 2027 atteignent 2,90 % (91,5 Md€), mais le solde reste à −5,72 %
+    // 1. Politique inchangée aux taux et macro RESF : les intérêts 2027 atteignent 2,90 % (91,5 Md€), mais le solde reste à −5,73 %
     const noEffort = rowOf(projectScenario({ overrides: resfRates(3.8, 4.3) }), 2027)
     expect(pct(noEffort.interestRatio)).toBeCloseTo(P['cmp.gouv.interets.2027'], 1) // 2,90 % vs 2,9 %
     expect(noEffort.interest).toBeGreaterThan(90.5)
     expect(noEffort.interest).toBeLessThan(92.5)
-    expect(pct(noEffort.balanceRatio) - P['cmp.gouv.solde.2027']).toBeCloseTo(-0.72, 2)
+    expect(pct(noEffort.balanceRatio) - P['cmp.gouv.solde.2027']).toBeCloseTo(-0.73, 2)
 
     // 2. Avec effort primaire neutre +0,7 pt en 2027 : solde et intérêts concordent sur toute la fourchette OAT 2–8 ans [3,7 % ; 3,9 %]
     for (const yMid of [3.7, 3.8, 3.9]) {
@@ -148,7 +154,9 @@ describe('1. Gouvernement — RESF 2027 et PLF 2027 : plausibilité de la décom
         modules: [{ module: primaryShiftModule(effort2027), levers: {} }],
       }), 2027)
       expect(Math.abs(pct(r27.interestRatio) - P['cmp.gouv.interets.2027'])).toBeLessThan(0.04)
-      expect(Math.abs(pct(r27.balanceRatio) - P['cmp.gouv.solde.2027'])).toBeLessThan(0.04)
+      // Borne relevée de 0,04 à 0,05 pt (revue de déc. 2026) : la dérive santé centrale passe de 0,66/45 à 1,37/45 pt/an
+      // (santé + dépendance), soit ≈ +0,016 pt de dérive en 2027 non neutralisée ; à OAT 2–8 ans 3,9 % l'écart atteint 0,046 pt.
+      expect(Math.abs(pct(r27.balanceRatio) - P['cmp.gouv.solde.2027'])).toBeLessThan(0.05)
       expect(r27.interest).toBeGreaterThan(90.5)
       expect(r27.interest).toBeLessThan(92.5)
     }
@@ -162,7 +170,7 @@ describe('1. Gouvernement — RESF 2027 et PLF 2027 : plausibilité de la décom
     expect(Math.abs(pct(r27Low.balanceRatio) - P['cmp.gouv.solde.2027'])).toBeLessThan(0.06)
   })
 
-  it('2027 dette/PIB : l\'écart résiduel (−1,81 pt) provient du report du déflateur 2026–2027 (−0,72 pt) et des SFA 2026–2027 (−1,06 pt)', () => {
+  it('2027 dette/PIB : l\'écart résiduel (−1,81 pt) provient du report du déflateur 2026–2027 (−0,72 pt) et des SFA 2026–2027 (−1,07 pt)', () => {
     const withEffort = rowOf(projectScenario({
       overrides: resfRates(3.8, 4.3),
       modules: [{ module: primaryShiftModule(0.7), levers: {} }],
@@ -182,13 +190,13 @@ describe('1. Gouvernement — RESF 2027 et PLF 2027 : plausibilité de la décom
     const deflatorShare2027 = pct(withEffort.debtRatio - withDeflator.debtRatio)
     expect(deflatorShare2027).toBeCloseTo(-0.72, 2)
 
-    // SFA implicites du RESF en 2026 (+0,48 pt) reporté sur le PIB 2027 + SFA propre 2027 (+0,60 pt)
+    // SFA implicites du RESF en 2026 (+0,49 pt) reporté sur le PIB 2027 + SFA propre 2027 (+0,60 pt)
     const y26 = P['cmp.gouv.pib.2026']
     const y27 = P['cmp.gouv.pib.2027']
     const sfa26Md = (P['cmp.gouv.dette.2026'] / 100) * y26 - (P['base.dette.2025'] + (-P['cmp.gouv.solde.2026'] / 100) * y26)
     const sfa27Md = (P['cmp.gouv.dette.2027'] / 100) * y27 - ((P['cmp.gouv.dette.2026'] / 100) * y26 + (-P['cmp.gouv.solde.2027'] / 100) * y27)
     const carriedAndNewSfaPp = ((sfa26Md + sfa27Md) / y27) * 100
-    expect(carriedAndNewSfaPp).toBeCloseTo(1.06, 2)
+    expect(carriedAndNewSfaPp).toBeCloseTo(1.07, 2)
 
     // Ensemble, déflateur + SFA expliquent la quasi-totalité de l'écart 2027 (à moins de 0,05 pt près)
     expect(Math.abs(gap2027 - (deflatorShare2027 - carriedAndNewSfaPp))).toBeLessThan(0.05)
@@ -209,9 +217,10 @@ describe('2. Cour des comptes (juin 2026) : plausibilité de la décomposition (
     { label: 'haut', yBtf: 2.7, yMid: 3.6, yLong: 3.9 },
   ]
 
-  it('aux taux par défaut automne 2026 (i* = 4,39 %, β = 3, b_autres = 0,03), la dette 2029 dépasse de 2,6 pt le scénario « dérive »', () => {
+  it('aux taux par défaut automne 2026 (i* = 4,39 %, β = 3, b_autres = 0,03), la dette 2029 dépasse de 3,1 pt le scénario « dérive »', () => {
     const r29 = rowOf(projectScenario({}), 2029)
-    expect(pct(r29.debtRatio) - P['cmp.cour.dette.2029_derive']).toBeCloseTo(2.6, 1)
+    // 3,1 pt (2,6 avant la revue de déc. 2026 : CEBGE retirée +0,71 pt, santé + dépendance +0,10, COR annuel +0,17, macro OCDE EO 120 −0,45)
+    expect(pct(r29.debtRatio) - P['cmp.cour.dette.2029_derive']).toBeCloseTo(3.1, 1)
   })
 
   it('aux taux de millésime printemps 2026 (OAT 10 ans 3,9 %, β = 0, b_autres = 0), les intérêts 2029 redescendent vers 108–112 Md€ (> 100 Md€) et la dette se rapproche du scénario « dérive » (124,3 %)', () => {
@@ -221,6 +230,7 @@ describe('2. Cour des comptes (juin 2026) : plausibilité de la décomposition (
       const ov = {
         'dette.beta': 0,
         'ref.derive.b_autres': 0,
+        ...NO_CEBGE, // homogénéité : scénario « dérive » de la Cour de printemps 2026, sans retrait de la CEBGE
         'dette.y_btf': band.yBtf,
         'dette.y_moyen': band.yMid,
         'dette.y_long': band.yLong,
@@ -237,31 +247,32 @@ describe('2. Cour des comptes (juin 2026) : plausibilité de la décomposition (
       expect(r26.interest).toBeGreaterThan(74)
       expect(r26.interest).toBeLessThan(78)
 
-      // 2029 : intérêts entre 107 et 113 Md€ (cohérent avec « plus de 100 Md€ »), soit −17 à −21 Md€ vs nov. 2026
+      // 2029 : intérêts entre 108 et 113 Md€ (cohérent avec « plus de 100 Md€ »), soit −18 à −23 Md€ vs la référence par défaut
       expect(r29.interest).toBeGreaterThan(P['cmp.cour.interets.2029'])
       expect(r29.interest).toBeGreaterThan(105)
       expect(r29.interest).toBeLessThan(113)
       expect(def29.interest - r29.interest).toBeGreaterThan(16)
 
-      // 2029 : dette entre 125,1 % et 125,5 %, à ~1 pt du scénario « dérive » (124,3 %)
+      // 2029 : dette entre 124,9 % et 125,3 %, à moins de 1 pt du scénario « dérive » (124,3 %)
       expect(pct(r29.debtRatio)).toBeGreaterThan(P['cmp.cour.dette.2029_plafonds'])
       expect(Math.abs(pct(r29.debtRatio) - P['cmp.cour.dette.2029_derive'])).toBeLessThan(1.3)
     }
 
-    // Borne haute uniforme 3,9 % (β = 0) : 2026 ≈ 77,0 Md€ (2,50 % vs 77,4 Md€ / 2,5 % Cour), 2029 ≈ 117,0 Md€
-    const rUnif = projectScenario({ overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, ...flatYields(3.9) } })
+    // Borne haute uniforme 3,9 % (β = 0) : 2026 ≈ 77,0 Md€ (2,50 % vs 77,4 Md€ / 2,5 % Cour), 2029 ≈ 117,4 Md€
+    const rUnif = projectScenario({ overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, ...NO_CEBGE, ...flatYields(3.9) } })
     expect(rowOf(rUnif, 2026).interest).toBeCloseTo(77.0, 0)
     expect(pct(rowOf(rUnif, 2026).interestRatio)).toBeCloseTo(2.5, 1)
     expect(rowOf(rUnif, 2029).interest).toBeGreaterThan(P['cmp.cour.interets.2029'])
   })
 
-  it('en ajoutant le solde primaire de printemps 2026 (−2,5 % = −5,0 % + 2,5 %, avant révision RESF −2,8 %), la dette 2029 rejoint « dérive » (124,1 % vs 124,3 %)', () => {
+  it('en ajoutant le solde primaire de printemps 2026 (−2,5 % = −5,0 % + 2,5 %, avant révision RESF −2,8 %), la dette 2029 rejoint « dérive » (123,9 % vs 124,3 %)', () => {
     // Dans le rapport de juin 2026, le déficit cible 2026 de printemps était −5,0 % et les intérêts 2,5 % (baseline-data.md item 6a).
-    // À macro médiane nov. 2026 inchangée (hors b_autres), la dette 2029 atterrit à 124,1 % (vs 124,3 % « dérive ») avec un solde 2029 de −5,78 % (vs −5,4 % Cour).
+    // À macro médiane nov. 2026 inchangée (hors b_autres), la dette 2029 atterrit à 123,9 % (vs 124,3 % « dérive ») avec un solde 2029 de −5,81 % (vs −5,4 % Cour).
     const res = projectScenario({
       overrides: {
         'dette.beta': 0,
         'ref.derive.b_autres': 0,
+        ...NO_CEBGE, // homogénéité : solde primaire de printemps de la Cour, sans retrait de la CEBGE
         'dette.y_btf': 2.5,
         'dette.y_moyen': 3.4,
         'dette.y_long': 3.9,
@@ -270,7 +281,7 @@ describe('2. Cour des comptes (juin 2026) : plausibilité de la décomposition (
     })
     const r29 = rowOf(res, 2029)
     expect(Math.abs(pct(r29.debtRatio) - P['cmp.cour.dette.2029_derive'])).toBeLessThan(0.5)
-    expect(pct(r29.balanceRatio)).toBeCloseTo(-5.80, 2)
+    expect(pct(r29.balanceRatio)).toBeCloseTo(-5.81, 2)
     expect(r29.interest).toBeGreaterThan(P['cmp.cour.interets.2029'])
     expect(r29.interest).toBeLessThan(112)
   })
@@ -291,6 +302,9 @@ describe('3. Commission européenne — prévisions d\'automne 2026 (ip348_en.pd
     'ref.spb_2026': P['cmp.ce.solde.2026'] + P['cmp.ce.interets.2026'], // −2,9 %
     'ref.derive.b_autres': 0,
     'dette.beta': 0,
+    // Homogénéité : le solde primaire CE injecté intègre déjà la CEBGE et les retraites (pas de retrait CEBGE, COR plat).
+    ...NO_CEBGE,
+    'ref.derive.a_retraites': FLAT_COR,
   }
 
   it('2026–2027 : sensibilité aux taux automne [3,5 % ; 4,1 %] et isolation de l\'écart de +0,3 pt du solde primaire en 2027', () => {
@@ -341,19 +355,24 @@ describe('3. Commission européenne — prévisions d\'automne 2026 (ip348_en.pd
 describe('4. Commission européenne — Debt Sustainability Monitor 2025 : plausibilité de la décomposition de l\'écart (i* inféré)', () => {
   // Spécification DSM 2025 (docs/baseline-data.md item 6b) :
   // - Horizon 10 ans : 2025 → 2036 (dette de base 144,0 % du PIB).
-  // - Solde primaire structurel constant à partir de 2026, HORS coût du vieillissement et dérive interne (a_sante = 0, b_autres = 0, retraites plates à 14,1 %).
+  // - Solde primaire structurel constant à partir de 2026, HORS coût du vieillissement et dérive interne (a_sante = 0, b_autres = 0, retraites plates à 14,12 %) et sans retrait de la CEBGE.
   // - Pas de prime endogène β (dette.beta = 0).
   // - Recalage de la dette 2025 : 116,3 % (prévision CE automne 2025) vs 115,7 % Insee (+0,6 pt, baseline-data.md ligne 116).
   // - Courbe annuelle des rendements de la fiche pays DSM : non trouvée → sensibilité sur i* ∈ [3,3 % ; 3,8 %] (millésime automne 2025).
   const DSM_DEBT_2025_MD = P['base.pib.2025'] * (P['cmp.dsm.dette.2025'] / 100)
 
-  it('décomposition pas à pas de l\'écart de +16,4 pt en 2036 (160,4 % moteur vs 144,0 % DSM)', () => {
+  it('décomposition pas à pas de l\'écart de +18,6 pt en 2036 (162,6 % moteur vs 144,0 % DSM)', () => {
     const s0Default = rowOf(projectScenario({ horizon: 'dixAns' }), 2036)
     const s1NoBeta = rowOf(projectScenario({ horizon: 'dixAns', overrides: { 'dette.beta': 0 } }), 2036)
     const s1bNoBAutres = rowOf(projectScenario({ horizon: 'dixAns', overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0 } }), 2036)
     const s2NoAgeing = rowOf(projectScenario({
       horizon: 'dixAns',
       overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR },
+    }), 2036)
+    // Homogénéité DSM (solde primaire structurel constant) : pas de retrait de la CEBGE à partir de 2027.
+    const s2bNoCebge = rowOf(projectScenario({
+      horizon: 'dixAns',
+      overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR, ...NO_CEBGE },
     }), 2036)
     const s3Recal2025 = rowOf(projectScenario({
       horizon: 'dixAns',
@@ -362,28 +381,33 @@ describe('4. Commission européenne — Debt Sustainability Monitor 2025 : plaus
         'ref.derive.b_autres': 0,
         'ref.derive.a_sante': 0,
         'ref.derive.a_retraites': FLAT_COR,
+        ...NO_CEBGE,
         'base.dette.2025': DSM_DEBT_2025_MD,
       },
     }), 2036)
 
-    // Étape 0 : écart initial +16,35 pt (macro automne 2026, i* = 4,39 %, b_autres = +0,03 pt/an, santé rebasée 2025→2070)
-    expect(pct(s0Default.debtRatio) - P['cmp.dsm.dette.2036']).toBeCloseTo(16.35, 1)
+    // Étape 0 : écart initial +18,60 pt (macro déc. 2026, i* = 4,39 %, b_autres = +0,03 pt/an, santé + dépendance rebasée 2025→2070, COR annuel, CEBGE retirée dès 2027)
+    expect(pct(s0Default.debtRatio) - P['cmp.dsm.dette.2036']).toBeCloseTo(18.60, 1)
 
-    // Étape 1 : suppression de la prime endogène β = 3 → 0 (−3,08 pt)
+    // Étape 1 : suppression de la prime endogène β = 3 → 0 (−3,32 pt)
     const dBeta = pct(s1NoBeta.debtRatio - s0Default.debtRatio)
-    expect(dBeta).toBeCloseTo(-3.1, 1)
+    expect(dBeta).toBeCloseTo(-3.3, 1)
 
     // Étape 1bis : suppression de la dérive hors vieillissement b_autres = 0,03 → 0 (−1,73 pt)
     const dBAutres = pct(s1bNoBAutres.debtRatio - s1NoBeta.debtRatio)
     expect(dBAutres).toBeCloseTo(-1.7, 1)
 
-    // Étape 2 : suppression du vieillissement (−0,99 pt ; cumul β + b_autres + vieillissement : 160,4 % → 154,6 %)
+    // Étape 2 : suppression du vieillissement (−1,01 pt ; cumul β + b_autres + vieillissement : 162,6 % → 156,5 %)
     const dAgeing = pct(s2NoAgeing.debtRatio - s1bNoBAutres.debtRatio)
     expect(dAgeing).toBeCloseTo(-1.0, 1)
-    expect(pct(s2NoAgeing.debtRatio)).toBeCloseTo(154.6, 1)
+    expect(pct(s2NoAgeing.debtRatio)).toBeCloseTo(156.5, 1)
+
+    // Étape 2bis : CEBGE maintenue (pas de retrait à partir de 2027, ref.mesures_temp.cebge = 0) : −2,47 pt (156,5 % → 154,1 %)
+    const dCebge = pct(s2bNoCebge.debtRatio - s2NoAgeing.debtRatio)
+    expect(dCebge).toBeCloseTo(-2.47, 1)
 
     // Étape 3 : recalage de la dette 2025 de 115,7 % à 116,3 % (+0,72 pt composé sur 11 ans)
-    const dRecal = pct(s3Recal2025.debtRatio - s2NoAgeing.debtRatio)
+    const dRecal = pct(s3Recal2025.debtRatio - s2bNoCebge.debtRatio)
     expect(dRecal).toBeGreaterThan(0.6)
     expect(dRecal).toBeLessThan(0.85)
 
@@ -391,14 +415,14 @@ describe('4. Commission européenne — Debt Sustainability Monitor 2025 : plaus
     const s4Lo = rowOf(projectScenario({
       horizon: 'dixAns',
       overrides: {
-        'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR,
+        'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR, ...NO_CEBGE,
         'base.dette.2025': DSM_DEBT_2025_MD, ...flatYields(3.3),
       },
     }), 2036)
     const s4Hi = rowOf(projectScenario({
       horizon: 'dixAns',
       overrides: {
-        'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR,
+        'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR, ...NO_CEBGE,
         'base.dette.2025': DSM_DEBT_2025_MD, ...flatYields(3.8),
       },
     }), 2036)
@@ -406,19 +430,20 @@ describe('4. Commission européenne — Debt Sustainability Monitor 2025 : plaus
     // Effet du seul changement de millésime de taux : −5,4 à −9,8 pt
     const dRatesLo = pct(s4Lo.debtRatio - s3Recal2025.debtRatio)
     const dRatesHi = pct(s4Hi.debtRatio - s3Recal2025.debtRatio)
-    expect(dRatesLo).toBeCloseTo(-9.82, 1)
-    expect(dRatesHi).toBeCloseTo(-5.43, 1)
+    expect(dRatesLo).toBeCloseTo(-9.79, 1)
+    expect(dRatesHi).toBeCloseTo(-5.41, 1)
 
     expect(pct(s4Lo.interestRatio)).toBeGreaterThan(4.2)
     expect(pct(s4Hi.interestRatio)).toBeLessThan(5.3)
   })
 
-  it('l\'écart résiduel (+2 à +6 pt au-delà de 144,0 %) est expliqué par le millésime de SPB 2026 (−2,5 % CE vs −2,8 % RESF) ou la croissance nominale de long terme', () => {
+  it('l\'écart résiduel (+1 à +5 pt au-delà de 144,0 %) est expliqué par le millésime de SPB 2026 (−2,5 % CE vs −2,8 % RESF) ou la croissance nominale de long terme', () => {
     const dsmBaseOv = {
       'dette.beta': 0,
       'ref.derive.b_autres': 0,
       'ref.derive.a_sante': 0,
       'ref.derive.a_retraites': FLAT_COR,
+      ...NO_CEBGE, // homogénéité DSM : solde primaire structurel constant, sans retrait de la CEBGE
       'base.dette.2025': DSM_DEBT_2025_MD,
       ...flatYields(3.5),
     }
@@ -434,10 +459,12 @@ describe('4. Commission européenne — Debt Sustainability Monitor 2025 : plaus
     }), 2036)
 
     expect(pct(atEcSpb.debtRatio - atMoteurSpb.debtRatio)).toBeCloseTo(-3.41, 2)
-    expect(pct(atEcSpb.debtRatio)).toBeCloseTo(143.8, 1)
-    expect(Math.abs(pct(atEcSpb.debtRatio) - P['cmp.dsm.dette.2036'])).toBeLessThan(0.5)
+    expect(pct(atEcSpb.debtRatio)).toBeCloseTo(143.3, 1)
+    // Borne relevée de 0,5 à 0,7 pt (revue de déc. 2026) : la macro OCDE EO 120 (inflation 2026–2027 de 2,46 / 2,48 %
+    // au lieu de 2,36 / 2,07 %) relève le PIB nominal et abaisse la dette 2036 de 0,44 pt (143,8 % → 143,3 %, sous le DSM).
+    expect(Math.abs(pct(atEcSpb.debtRatio) - P['cmp.dsm.dette.2036'])).toBeLessThan(0.7)
 
-    expect(pct(atEcMacro.debtRatio - atMoteurSpb.debtRatio)).toBeCloseTo(-2.84, 2)
+    expect(pct(atEcMacro.debtRatio - atMoteurSpb.debtRatio)).toBeCloseTo(-2.40, 2) // macro moteur déc. 2026 plus proche de celle de la CE
     expect(pct(atEcMacro.debtRatio)).toBeCloseTo(144.3, 1)
     expect(Math.abs(pct(atEcMacro.debtRatio) - P['cmp.dsm.dette.2036'])).toBeLessThan(0.5)
 
@@ -469,6 +496,7 @@ describe('5. Synthèse (plausibilité, non validation) : chaque écart aux repè
         'macro.pi.2026': 2.1, 'macro.pi.2027': 1.8, 'macro.pi.long': 1.8,
         'ref.derive.b_autres': 0,
         'dette.beta': 0, 'dette.y_btf': 3.0, 'dette.y_moyen': 3.8, 'dette.y_long': 4.3,
+        ...NO_CEBGE, 'ref.derive.a_retraites': FLAT_COR, // homogénéité : le solde RESF injecté intègre CEBGE et retraites
       },
       modules: [{ module: primaryShiftModule(0.7), levers: {} }],
     })
@@ -477,7 +505,8 @@ describe('5. Synthèse (plausibilité, non validation) : chaque écart aux repè
 
     // 2) Cour des comptes 2029
     const courLike = projectScenario({
-      overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'dette.y_btf': 2.5, 'dette.y_moyen': 3.4, 'dette.y_long': 3.9, 'ref.spb_2026': -2.5 },
+      // homogénéité : solde primaire de printemps de la Cour, sans retrait de la CEBGE
+      overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'dette.y_btf': 2.5, 'dette.y_moyen': 3.4, 'dette.y_long': 3.9, 'ref.spb_2026': -2.5, ...NO_CEBGE },
     })
     expect(Math.abs(pct(rowOf(courLike, 2029).debtRatio) - P['cmp.cour.dette.2029_derive']))
       .toBeLessThan(Math.abs(pct(rowOf(def, 2029).debtRatio) - P['cmp.cour.dette.2029_derive']) / 5)
@@ -487,6 +516,7 @@ describe('5. Synthèse (plausibilité, non validation) : chaque écart aux repè
       overrides: {
         'macro.g.2026': 0.4, 'macro.g.2027': 0.6, 'macro.pi.2026': 2.6, 'macro.pi.2027': 2.9,
         'ref.spb_2026': -2.9, 'ref.derive.b_autres': 0, 'dette.beta': 0, ...flatYields(3.8),
+        ...NO_CEBGE, 'ref.derive.a_retraites': FLAT_COR, // homogénéité : le solde CE injecté intègre CEBGE et retraites
       },
       modules: [{ module: primaryShiftModule(0.3), levers: {} }],
     })
@@ -496,7 +526,7 @@ describe('5. Synthèse (plausibilité, non validation) : chaque écart aux repè
     const dsmLike = projectScenario({
       horizon: 'dixAns',
       overrides: {
-        'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR,
+        'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR, ...NO_CEBGE,
         'base.dette.2025': P['base.pib.2025'] * (P['cmp.dsm.dette.2025'] / 100),
         'ref.spb_2026': -2.5, ...flatYields(3.5),
       },
@@ -513,25 +543,25 @@ describe('instantanés de non-régression (valeurs actuelles du moteur, sans chi
     expect(pct(issuanceRate(P))).toBeCloseTo(4.39, 2)
     expect(P['dette.beta']).toBe(3)
     expect(P['ref.derive.b_autres']).toBe(0.03)
-    expect(pct(rowOf(def, 2026).debtRatio)).toBeCloseTo(118.0, 1)
-    expect(pct(rowOf(def, 2027).debtRatio)).toBeCloseTo(120.6, 1)
-    expect(pct(rowOf(def, 2029).debtRatio)).toBeCloseTo(126.9, 1)
-    expect(pct(rowOf(def, 2036).debtRatio)).toBeCloseTo(160.4, 1)
+    expect(pct(rowOf(def, 2026).debtRatio)).toBeCloseTo(117.9, 1)
+    expect(pct(rowOf(def, 2027).debtRatio)).toBeCloseTo(120.5, 1)
+    expect(pct(rowOf(def, 2029).debtRatio)).toBeCloseTo(127.4, 1)
+    expect(pct(rowOf(def, 2036).debtRatio)).toBeCloseTo(162.6, 1)
   })
 
-  it('référence par défaut : intérêts 2029 (129,7 Md€) et dette 2029 (126,9 %)', () => {
+  it('référence par défaut : intérêts 2029 (130,8 Md€) et dette 2029 (127,4 %)', () => {
     const r29 = rowOf(projectScenario({}), 2029)
-    expect(r29.interest).toBeCloseTo(129.7, 1)
-    expect(pct(r29.debtRatio)).toBeCloseTo(126.9, 1)
+    expect(r29.interest).toBeCloseTo(130.8, 1)
+    expect(pct(r29.debtRatio)).toBeCloseTo(127.4, 1)
   })
 
-  it('cascade DSM, étape 4 : dette 2036 à i* uniforme 3,3 / 3,5 / 3,8 % (145,5 / 147,2 / 149,8 %)', () => {
+  it('cascade DSM, étape 4 : dette 2036 à i* uniforme 3,3 / 3,5 / 3,8 % (145,0 / 146,7 / 149,4 %)', () => {
     const ov = (iPct) => ({
-      'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR,
+      'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR, ...NO_CEBGE,
       'base.dette.2025': P['base.pib.2025'] * (P['cmp.dsm.dette.2025'] / 100), ...flatYields(iPct),
     })
-    expect(pct(rowOf(projectScenario({ horizon: 'dixAns', overrides: ov(3.3) }), 2036).debtRatio)).toBeCloseTo(145.5, 1)
-    expect(pct(rowOf(projectScenario({ horizon: 'dixAns', overrides: ov(3.5) }), 2036).debtRatio)).toBeCloseTo(147.2, 1)
-    expect(pct(rowOf(projectScenario({ horizon: 'dixAns', overrides: ov(3.8) }), 2036).debtRatio)).toBeCloseTo(149.8, 1)
+    expect(pct(rowOf(projectScenario({ horizon: 'dixAns', overrides: ov(3.3) }), 2036).debtRatio)).toBeCloseTo(145.0, 1)
+    expect(pct(rowOf(projectScenario({ horizon: 'dixAns', overrides: ov(3.5) }), 2036).debtRatio)).toBeCloseTo(146.7, 1)
+    expect(pct(rowOf(projectScenario({ horizon: 'dixAns', overrides: ov(3.8) }), 2036).debtRatio)).toBeCloseTo(149.4, 1)
   })
 })

@@ -442,7 +442,9 @@ export function evaluateFiscalTargets(result, P) {
     const dB0 = result.total[0].driftB
     const ne = [0, 1, 2, 3].map((t) => {
       const row = result.total[t]
-      const refPrimSpend = (gPrim0 + (row.driftA - dA0) + (row.driftB - dB0)) * row.gdpBase
+      // Fin d'une recette temporaire (CEBGE dès 2027) : mesure discrétionnaire de baisse de recette, qui augmente la dépense nette au sens
+      // de la règle européenne, comme une hausse de dépense (même signe que la dérive ; tempMeasuresOut vaut 0 en 2026).
+      const refPrimSpend = (gPrim0 + (row.driftA - dA0) + (row.driftB - dB0) + (row.tempMeasuresOut ?? 0)) * row.gdpBase
       const discEffort = Object.entries(row.byInstrument ?? {}).reduce((sum, [id, v]) => {
         if (id === 'taxe_valeur_sol') return sum
         if (id === 'age_legal') return sum + v.exPost

@@ -26,10 +26,10 @@ import {
 const P = resolveParams()
 
 describe('Hypothèses : comptes 2025, COFOG et équations', () => {
-  it('reconstitue les 3 blocs APU 2025 et les transferts inter-blocs de 105,6 Md€', () => {
+  it('reconstitue les 3 blocs APU 2025 et les transferts inter-blocs de 105,7 Md€', () => {
     const apu = buildApu2025Accounts(P)
     expect(apu.rows.map((r) => r.id)).toEqual(['centrales', 'locales', 'secu', 'apu'])
-    expect(apu.interBlockTransfers).toBeCloseTo(105.6, 1)
+    expect(apu.interBlockTransfers).toBeCloseTo(105.7, 1) // 1 819,8 − 1 714,1 (APU consolidé, Insee août 2026)
     apu.rows.forEach((r) => {
       expect(Number.isFinite(r.depenses)).toBe(true)
       expect(Number.isFinite(r.recettes)).toBe(true)
@@ -38,7 +38,7 @@ describe('Hypothèses : comptes 2025, COFOG et équations', () => {
     })
   })
 
-  it('liste les 10 fonctions COFOG 2024 triées par montant décroissant', () => {
+  it('liste les 10 fonctions COFOG 2025 triées par montant décroissant', () => {
     const cofog = buildCofogRows(P)
     expect(cofog.length).toBe(10)
     expect(cofog[0].id).toBe('base.cofog.protection_sociale')

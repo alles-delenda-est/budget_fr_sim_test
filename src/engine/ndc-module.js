@@ -12,7 +12,7 @@
 //   - Ancrage strict sur `ref.derive.a_retraites` (COR juin 2026 [S23]) : à terme, le diviseur
 //     d'espérance de vie par cohorte et le mécanisme d'équilibrage automatique (ABM) du modèle
 //     suédois de comptes notionnels stabilisent la dépense de retraites en part de PIB à son niveau
-//     de 2025 (14,1 %). L'effet ex ante suit donc automatiquement la variante de productivité COR
+//     de 2025 (14,12 %). L'effet ex ante suit donc automatiquement la variante de productivité COR
 //     sélectionnée (1,0 % / 0,7 % / 0,4 %).
 //   - Effet d'offre propre nul (yS = 0, D2) : l'effet emploi des seniors provient exclusivement du
 //     levier `age_legal`, retenu pour la version 0.9 (65 ans dans le préréglage D8).
@@ -31,7 +31,7 @@ export const NDC_MODULE = {
   titre: 'Comptes notionnels (NDC) — répartition pure, sans capitalisation (forme réduite, non validé)',
   statut: 'non validé',
   sources: [
-    'COR, rapport annuel de juin 2026 [S23] : dépenses de retraites à droit en vigueur (14,1 % du PIB en 2025 et 2030, 14,2 % en 2045, 15,3 % en 2070 ; variantes productivité 1,0 % = 14,5 % et 0,4 % = 16,1 %)',
+    'COR, rapport annuel de juin 2026 [S23] : dépenses de retraites à droit en vigueur, séries annuelles 2025–2070 (14,12 % du PIB en 2025, 14,07 % en 2030, 14,16 % en 2045, 15,30 % en 2070 ; variantes productivité 1,0 % = 14,49 % et 0,4 % = 16,14 % en 2070)',
     'Pensionsmyndigheten, Orange Report 2020 (chap. 4) : diviseur d\'espérance de vie par cohorte et mécanisme d\'équilibrage automatique (ABM) des comptes notionnels suédois',
     'Ministère suédois des Finances, « The Swedish pension system in brief » (nov. 2025) : pilotage NDC à taux de cotisation constant',
     'Holzmann, Palmer et Robalino, Banque mondiale (2013), Nonfinancial Defined Contribution Pension Schemes in a Changing Pension World : principes de stabilisation démographique en NDC',
@@ -76,7 +76,7 @@ export const NDC_MODULE = {
     }
   },
   explications: [
-    'Forme réduite, statut « non validé » (confiance basse, décision D8) : modélise la stabilisation progressive sur 15 cohortes (2028–2042) de la dérive démographique des dépenses de retraites du COR au-delà de leur niveau 2025 (14,1 % du PIB), d\'après le diviseur d\'espérance de vie et le mécanisme d\'équilibrage automatique (ABM) du système suédois.',
+    'Forme réduite, statut « non validé » (confiance basse, décision D8) : modélise la stabilisation progressive sur 15 cohortes (2028–2042) de la dérive démographique des dépenses de retraites du COR au-delà de leur niveau 2025 (14,12 % du PIB), d\'après le diviseur d\'espérance de vie et le mécanisme d\'équilibrage automatique (ABM) du système suédois.',
     'Aucun effet d\'offre propre (yS = 0, décision D2) : l\'effet d\'offre sur le PIB via l\'emploi des seniors provient exclusivement du levier « Âge légal de départ en retraite », retenu pour la version 0.9 (65 ans dans le préréglage).',
     'Comparaison externe [S24] : le modèle publié par le Parti libéral français (éditeur déclaré : Parti libéral français ; jamais présenté comme « le » modèle des comptes notionnels) n\'est repris ni pour son chiffre de −53 % de dépense en 2070 (marge du système à coefficient d\'équilibre > 1, non une économie budgétaire selon la revue [S25]) ni pour ses éléments de programme (taux unique de 18 %, capitalisation, garantie vieillesse, taxe sur le terrain).',
   ],
