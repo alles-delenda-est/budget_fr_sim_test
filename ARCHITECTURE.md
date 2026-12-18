@@ -21,7 +21,7 @@ src/
 │   ├── Navigation.jsx/.css     # Barre d'onglets
 │   └── ReviewBanner.jsx/.css   # Bandeau « Version de relecture »
 ├── engine/                     # Moteur de projection v2 (pur JavaScript, sans dépendance React)
-│   ├── params.js               # Catalogue unique des 230 paramètres (PARAMS, PARAM_BY_ID, resolveParams, interpolateSeries)
+│   ├── params.js               # Catalogue unique des 231 paramètres (PARAMS, PARAM_BY_ID, resolveParams, interpolateSeries)
 │   ├── levers.js               # 15 leviers actifs (LEVERS) + 2 leviers structurels désactivés (STRUCTURAL_LEVERS)
 │   ├── supply.js               # Effets d'offre E5 (σ calculé fiscal + σ décidé) et θ_non_réel
 │   ├── ir-tranches.js          # Barème IR par tranche (revenus DGFiP 2024, coin marginal complet, σ IR et thetaIrTranches)
@@ -29,7 +29,7 @@ src/
 │   ├── modules.js              # Contrat de module autonome (validateModuleDefinition, runModule, TEST_MODULE)
 │   ├── ndc-module.js           # Module Comptes notionnels (NDC_MODULE, forme réduite, non validé, D8)
 │   ├── lvt-module.js           # Module Taxe sur la valeur du sol (LVT_MODULE, non validé, D11, D12)
-│   ├── lvt-snapshot.js         # Rendements dérivés de data/lvt-yields.json (LVTShift, commit épinglé 322190e) et provenance
+│   ├── lvt-snapshot.js         # Rendements dérivés de data/lvt-yields.json (LVTShift, commit épinglé de85827) et provenance
 │   ├── lvt-yields-schema.js    # Contrôle de structure de yields.json (import et chargement)
 │   ├── microsim-snapshot.js    # Instantané policyengine-fr (élasticités, MPC, incidence Stage B)
 │   ├── microsim-schema.js      # Contrôle de structure de microsim-snapshot.json (import et chargement)
@@ -61,7 +61,7 @@ src/
 │   ├── retraites/
 │   │   └── helpers.js / .test.js   # Variantes COR 2026 & santé CE 2024, préréglage NDC (D8), séries & fiches
 │   └── hypotheses/
-│       └── helpers.js / .test.js   # Comptes APU 2025, COFOG 2024, équations E1–E12, catalogue leviers/PARAMS
+│       └── helpers.js / .test.js   # Comptes APU 2025, COFOG 2025, équations E1–E12, catalogue leviers/PARAMS
 └── __tests__/
     ├── eps-offre.test.js       # Vérification D13 (ε_offre vs ε)
     └── randomized.test.js      # Tests de propriété déterministes (balayage aléatoire, URL, CSV)
@@ -77,11 +77,11 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 |---|---:|---:|---:|---:|
 | Administrations centrales (État et ODAC) | 550,8 | 681,1 | 53,3 | −130,3 |
 | Collectivités locales (APUL) | 319,9 | 335,5 | 6,0 | −15,6 |
-| Sécurité sociale (ASSO) | 796,5 | 803,2 | 5,6 | −6,7 |
-| **Total APU consolidé** | **1 561,7** | **1 714,2** | **64,7** | **−152,5** |
+| Sécurité sociale (ASSO) | 797,4 | 803,2 | 5,6 | −5,8 |
+| **Total APU consolidé** | **1 562,5** | **1 714,1** | **64,7** | **−151,6** |
 
-- **Consolidation** : les transferts entre blocs (`105,6 Md€`) sont éliminés dans le total consolidé.
-- **PIB 2025** : `2 991 Md€` (RESF 2027) ; **dette brute 2025** : `3 460,5 Md€` (`115,7 %` du PIB).
+- **Consolidation** : les transferts entre blocs (`105,7 Md€`) sont éliminés dans le total consolidé.
+- **PIB 2025** : `2 991 Md€` (RESF 2027) ; **dette brute 2025** : `3 460,1 Md€` (`115,7 %` du PIB).
 - **Horizons (`HORIZONS`)** : `dixAns` (2026–2036), `jusqua2040` (2026–2040), `trenteAns` (2026–2056). `t = 0` représente 2026 (année en cours, estimation) ; les leviers agissent dès `t = 1` (2027), sauf l'âge légal et `NDC_MODULE` qui démarrent en janvier 2028 (`t = 2`, alignés sur la fin du gel LFSS 2026).
 
 ---
@@ -89,7 +89,7 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 ## 3. Flux de calcul du moteur (`projectScenario`)
 
 ### 3.1 Résolution des paramètres et instruments
-1. `resolveParams(overrides)` résout les 230 paramètres de `PARAMS` en validant les identifiants et la finitude des valeurs.
+1. `resolveParams(overrides)` résout les 231 paramètres de `PARAMS` en validant les identifiants et la finitude des valeurs.
 2. `leversToInstruments(levers, P, N, ramp, { sigma, ysCase })` convertit les 15 leviers actifs (`LEVERS`) en séries annuelles par bloc `aBlocks[bloc][t]` (fraction du PIB de référence) et `theta[t]`.
 3. Chaque module passé dans `options.modules` est exécuté par `runModule(mod, values, context)` avec un `context` profondément gelé (`deepFreeze`). Le contrat impose qu'un module ne renvoie que `{ annees, flux, explications }`, ne touche jamais à la dette ni aux intérêts, et fournisse `a` par bloc, `theta ∈ [0, 1]`, `categorie` ou `m`, et un `yS` optionnel `{ bas, central, haut }`.
 4. `coreSupplyLines` calcule les séries d'effets d'offre E5 des leviers natifs pour les trois cas (`bas`, `central`, `haut`), auxquelles s'ajoutent celles des modules et d'un éventuel chemin `options.yS` externe.

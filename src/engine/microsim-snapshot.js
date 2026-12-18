@@ -123,12 +123,17 @@ export function interpolateLeverKnot(leverId, x, snapshot = MICROSIM_SNAPSHOT) {
 
   let k0, k1, t
   if (x <= knots[0].param) {
-    k0 = knots[0]
-    k1 = knots[0]
+    const pivot = Math.abs(knots[0].param) <= 1e-9 && knots.length >= 2 ? knots[1] : knots[0]
+    k0 = pivot
+    k1 = pivot
     t = 0
   } else if (x >= knots[knots.length - 1].param) {
-    k0 = knots[knots.length - 1]
-    k1 = knots[knots.length - 1]
+    const lastIdx = knots.length - 1
+    const pivot = Math.abs(knots[lastIdx].param) <= 1e-9 && knots.length >= 2
+      ? knots[lastIdx - 1]
+      : knots[lastIdx]
+    k0 = pivot
+    k1 = pivot
     t = 0
   } else {
     const idx = knots.findIndex((k) => k.param >= x)
@@ -141,6 +146,7 @@ export function interpolateLeverKnot(leverId, x, snapshot = MICROSIM_SNAPSHOT) {
 
   // Facteur d'extrapolation doux pour les flux monétaires lorsque x dépasse la borne des nœuds
   const boundScale = k0 === k1 && Math.abs(k0.param) > 1e-9 ? x / k0.param : 1
+  const rStat = lerp(k0.r_stat_meur, k1.r_stat_meur, t) * boundScale
   const dec0 = interpDistRows(k0.deciles, k1.deciles, t)
   const tail0 = interpDistRows(k0.pareto_tail, k1.pareto_tail, t)
   const scaleDist = (rows) => (boundScale === 1
@@ -163,20 +169,28 @@ export function interpolateLeverKnot(leverId, x, snapshot = MICROSIM_SNAPSHOT) {
   for (const b of BANDS) {
     thReal[b] = clamp(thReal[b], 0, 0.92)
     thEti[b] = clamp(Math.max(thReal[b], thEti[b]), 0, 0.95)
-    thEmig[b] = clamp(thEmig[b], 0, 0.95)
-    thTotal[b] = clamp(Math.max(thEti[b], thTotal[b]), 0, 0.95)
+    if (boundScale < 0) {
+      thEmig[b] = 0
+      thTotal[b] = thEti[b]
+    } else {
+      thEmig[b] = clamp(thEmig[b], 0, 0.95)
+      thTotal[b] = clamp(Math.max(thEti[b], thTotal[b]), 0, 0.95)
+    }
   }
 
   return {
     param: x,
     lever_family: k0.lever_family,
-    r_stat_meur: lerp(k0.r_stat_meur, k1.r_stat_meur, t) * boundScale,
+    r_stat_meur: rStat,
     m_effective: bandLerp(k0.m_effective, k1.m_effective, t),
     theta_real_micro: thReal,
     theta_eti_micro: thEti,
     theta_emigration: thEmig,
     theta_total_with_emigration: thTotal,
-    r_beh_meur: Object.fromEntries(BANDS.map((b) => [b, lerp(k0.r_beh_meur[b], k1.r_beh_meur[b], t) * boundScale])),
+    r_beh_meur: Object.fromEntries(BANDS.map((b) => [
+      b,
+      boundScale < 0 ? rStat * (1 - thTotal[b]) : lerp(k0.r_beh_meur[b], k1.r_beh_meur[b], t) * boundScale,
+    ])),
     emigration_exits_foyers: Object.fromEntries(BANDS.map((b) => [b, lerp(k0.emigration_exits_foyers[b], k1.emigration_exits_foyers[b], t) * Math.max(0, boundScale)])),
     deciles: scaleDist(dec0),
     pareto_tail: scaleDist(tail0),

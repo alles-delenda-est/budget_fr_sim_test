@@ -195,9 +195,9 @@ export default function HypothesesPage() {
           </table>
         </div>
 
-        <h3>Dépenses publiques par fonction (COFOG 2024 provisoire)</h3>
+        <h3>Dépenses publiques par fonction (COFOG 2025)</h3>
         <p className="sb-help">
-          Source : Insee Première n° 2093 (les chiffres 2025 paraîtront en décembre 2026). Ces masses servent d'étalon aux
+          Source : Insee, tableau 3.301 « Dépenses des administrations publiques ventilées par fonction », 2025 (Insee Première n° 2140, 2 déc. 2026). Ces masses servent d'étalon aux
           leviers de dépense par fonction (1 % de la ligne).
         </p>
         <div className="hyp-table-wrap">
@@ -206,7 +206,7 @@ export default function HypothesesPage() {
               <tr>
                 <th scope="col">Fonction COFOG</th>
                 <th scope="col">Identifiant</th>
-                <th scope="col" className="hyp-num">Montant (Md€ 2024)</th>
+                <th scope="col" className="hyp-num">Montant (Md€ 2025)</th>
                 <th scope="col">Statut</th>
               </tr>
             </thead>
@@ -351,9 +351,10 @@ export default function HypothesesPage() {
             <p>
               <code>{lvt.id}</code> : <strong>{fmt(lvt.central, 2, { signed: true })} %</strong> du PIB (bas{' '}
               {fmt(lvt.low, 2, { signed: true })} / haut {fmt(lvt.high, 2, { signed: true })}, L = {fmt(lvt.L, 0)} ans, t0 ={' '}
-              {fmt(lvt.t0, 0)} an) <StatusBadge status={lvt.status} />. Remplacement intégral de la taxe foncière hors DMTO
-              (paramètre non lu par le module minimal de la page Budget, qui applique D2 : effet d'offre central nul, borne de
-              l'OCDE en cas haut sur option ; écart à trancher).
+              {fmt(lvt.t0, 0)} an) <StatusBadge status={lvt.status} />. Calibré pour le remplacement intégral de la taxe
+              foncière seule, sans les DMTO. Les scénarios S1 à S3 du module remplacent aussi les DMTO : ce σ ne leur
+              correspond donc pas, et le module ne le lit pas. Il applique D2 (effet d'offre central nul, borne de l'OCDE en
+              cas haut sur option) ; seuls L et t0 sont repris.
             </p>
           </div>
           <div className="hyp-note-card">

@@ -159,4 +159,80 @@ describe('Mode microsimulé : θ résiduel non couvert par policyengine-fr (audi
     expect(composeTheta(0.1, 0.2)).toBeCloseTo(composeTheta(0.2, 0.1), 15)
     expect(composeTheta(1, 0.3)).toBe(1)
   })
+
+  // Instantané synthétique, indépendant du fichier vendu : policyengine-fr ajoutera des nœuds positifs
+  // (pensions ±0,5/1/2, ARE 5/10), ce qui rendrait +1 % / +5 % interpolés et non plus extrapolés.
+  const syntheticKnot = (family, param, scale) => {
+    const band = (v) => ({ low: v, central: v, high: v })
+    const rows = (ids) => ids.map((id, i) => ({
+      id, eur_yr: -10 * (i + 1) * scale, eur_mo: (-10 * (i + 1) * scale) / 12, pct_ndv: -0.1 * scale, households: 1000, total_meur: -scale * (i + 1),
+    }))
+    return {
+      param,
+      lever_family: family,
+      r_stat_meur: 1000 * scale,
+      m_effective: band(0.4),
+      theta_real_micro: { low: 0.02, central: 0.04, high: 0.06 },
+      theta_eti_micro: { low: 0.03, central: 0.05, high: 0.08 },
+      theta_emigration: { low: 0.01, central: 0.02, high: 0.03 },
+      theta_total_with_emigration: { low: 0.04, central: 0.07, high: 0.11 },
+      r_beh_meur: { low: 960 * scale, central: 930 * scale, high: 890 * scale },
+      emigration_exits_foyers: { low: 100 * scale, central: 200 * scale, high: 300 * scale },
+      deciles: rows(['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10']),
+      pareto_tail: rows(['Top 1%', 'Top 0.1%']),
+      inequality_delta: { gini_delta: 0.001 * scale, poverty_pp_delta: 0.1 * scale, d9_d1_delta: 0.01 * scale },
+    }
+  }
+  // Nœuds uniquement négatifs (gel / sous-indexation, baisse d'allocation) : r_stat > 0, déciles perdants, émigration > 0.
+  const NEG_ONLY_SNAPSHOT = {
+    levers: {
+      indexation_pensions: { lever_family: 'pensions', knots: [-2, -1].map((x) => syntheticKnot('pensions', x, -x)) },
+      travail_assurance_chomage: { lever_family: 'are', knots: [-10, -5].map((x) => syntheticKnot('are', x, -x / 5)) },
+    },
+  }
+
+  it('extrapolation opposée au-delà de zéro (pensions +1 %, ARE +5 %, instantané synthétique) : ne s’écrase pas à 0 et neutralise l’émigration', () => {
+    for (const [id, x, nearest] of [['indexation_pensions', 1, -1], ['travail_assurance_chomage', 5, -5]]) {
+      const pivot = NEG_ONLY_SNAPSHOT.levers[id].knots.find((k) => k.param === nearest)
+      const k = interpolateLeverKnot(id, x, NEG_ONLY_SNAPSHOT)
+      expect(k, id).not.toBeNull()
+      expect(k.extrapolated, `${id} extrapolated`).toBe(true)
+      // Pivot = nœud non nul le plus proche (pas le nœud 0 inséré), mis à l'échelle x / param < 0.
+      expect(k.r_stat_meur, `${id} r_stat_meur`).toBeCloseTo(pivot.r_stat_meur * (x / nearest), 9)
+      expect(k.r_stat_meur, `${id} r_stat_meur < 0`).toBeLessThan(0)
+      expect(k.deciles.every((d) => d.eur_yr > 0), `${id} positive decile gains`).toBe(true)
+      for (const b of ['low', 'central', 'high']) {
+        expect(pivot.theta_emigration[b], `${id}.${b} pivot emigration > 0`).toBeGreaterThan(0)
+        expect(k.theta_emigration[b], `${id}.${b} theta_emigration`).toBe(0)
+        expect(k.emigration_exits_foyers[b], `${id}.${b} exits`).toBe(0)
+        expect(k.theta_total_with_emigration[b], `${id}.${b} total = eti`).toBe(k.theta_eti_micro[b])
+        expect(k.theta_real_micro[b], `${id}.${b} real <= eti`).toBeLessThanOrEqual(k.theta_eti_micro[b] + 1e-12)
+        expect(k.r_beh_meur[b], `${id}.${b} r_beh consistent`).toBeCloseTo(
+          k.r_stat_meur * (1 - k.theta_total_with_emigration[b]),
+          9,
+        )
+      }
+    }
+  })
+
+  it('même signe que les nœuds (pensions −3 %, instantané synthétique) : extrapolation proportionnelle, émigration conservée', () => {
+    const pivot = NEG_ONLY_SNAPSHOT.levers.indexation_pensions.knots.find((k) => k.param === -2)
+    const k = interpolateLeverKnot('indexation_pensions', -3, NEG_ONLY_SNAPSHOT)
+    expect(k.extrapolated).toBe(true)
+    expect(k.r_stat_meur).toBeCloseTo(pivot.r_stat_meur * 1.5, 9)
+    for (const b of ['low', 'central', 'high']) {
+      expect(k.theta_emigration[b]).toBeCloseTo(pivot.theta_emigration[b], 12)
+      expect(k.emigration_exits_foyers[b]).toBeCloseTo(pivot.emigration_exits_foyers[b] * 1.5, 9)
+      expect(k.r_beh_meur[b]).toBeCloseTo(pivot.r_beh_meur[b] * 1.5, 9)
+    }
+  })
+
+  it('avec des nœuds positifs (instantané synthétique), +1 % est interpolé et non extrapolé', () => {
+    const withPos = {
+      levers: { indexation_pensions: { lever_family: 'pensions', knots: [-1, 1, 2].map((x) => syntheticKnot('pensions', x, -x)) } },
+    }
+    const k = interpolateLeverKnot('indexation_pensions', 1, withPos)
+    expect(k.extrapolated).toBe(false)
+    expect(k.r_stat_meur).toBeCloseTo(-1000, 9)
+  })
 })

@@ -8,6 +8,8 @@ import { runModule } from './modules.js'
 import { coreSupplyLines } from './supply.js'
 
 export const START_YEAR = 2026
+/** Première année sans la CEBGE en droit en vigueur (LFI 2026, art. 12 : fin au 31 décembre 2026 ; ref.mesures_temp.cebge). */
+export const CEBGE_FIRST_YEAR_WITHOUT = 2027
 /** Trois horizons prédéfinis (D10). */
 export const HORIZONS = {
   dixAns: { id: 'dixAns', label: '10 ans', endYear: 2036 },
@@ -155,6 +157,8 @@ export function projectScenario(options = {}) {
   const iStar = issuanceRate(P)
   const beta = P['dette.beta'] / 10000 // pb par point de PIB de dette -> fraction de taux par point (3 pb = 0,0003)
   const spb0 = P['ref.spb_2026'] / 100
+  // Mesures temporaires du solde de référence 2026 retirées en droit en vigueur (État seulement) : CEBGE à partir de 2027.
+  const tempOut = (t) => (START_YEAR + t >= CEBGE_FIRST_YEAR_WITHOUT ? P['ref.mesures_temp.cebge'] / 100 : 0)
   const ub = P['base.chomage_ref']
   const corAt = (y) => interpolateSeries(P['ref.derive.a_retraites'], y)
   const share = (kind, b) => P[`bloc.part_${kind}.${SECU[b]}`]
@@ -278,6 +282,7 @@ export function projectScenario(options = {}) {
     const perInstrument = {}
     for (const b of BLOCKS) {
       const refShare = spb0 * share('primaire', b) - (b === 'securiteSociale' ? dA - dA0 : 0) - (dB - dB0) * share('depenses', b)
+        - (b === 'centrales' ? tempOut(t) : 0)
       const ref = refShare * Yb
       refExogTot += refShare * YbExog
       let exAnte = 0
@@ -307,7 +312,7 @@ export function projectScenario(options = {}) {
     // unitaire) alors que le solde passe l'écart de PIB par ε (0,6, demande) et ε_offre (0,436, offre). L'écart sur X (intérêts / recettes) est ≤ 2 %
     // en valeur relative ; il est assumé, la série n'entre ni dans le solde ni dans la dette.
     // Elle sert au seul indicateur « intérêts / recettes » des avertissements ; elle n'entre jamais dans le solde ni dans la dette.
-    const revenue = (P['base.recettes.apu'] / P['base.pib.2025']) * Y
+    const revenue = (P['base.recettes.apu'] / P['base.pib.2025'] - tempOut(t)) * Y
       + Object.entries(perInstrument).reduce((sum, [id, v]) => sum + (LEVER_BY_ID[id]?.type === 'recette' ? v.exPost : 0), 0)
     const balance = primary - INT
     // E11 : dette
@@ -334,7 +339,7 @@ export function projectScenario(options = {}) {
       balance, balanceRatio: balance / Y, primaryBalance: primary, primaryBalanceRatio: primary / Y,
       refPrimaryExog: refExogTot,
       revenue, interest: INT, interestRatio: INT / Y, avgRate: iAvg, newRate: iNew, riskPremium: premium, spreadCapped,
-      debt: D, debtRatio: ratio, unemployment: u, byInstrument: perInstrument, driftA: dA, driftB: dB, issuanceRate: iStar,
+      debt: D, debtRatio: ratio, unemployment: u, byInstrument: perInstrument, driftA: dA, driftB: dB, tempMeasuresOut: tempOut(t), issuanceRate: iStar,
       slackProb, deltaPiCpi, deltaPiDefl, inflFiscal, oatiAdj,
     })
 
