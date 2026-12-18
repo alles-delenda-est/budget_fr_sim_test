@@ -89,8 +89,14 @@ describe('Mode microsimulé : θ résiduel non couvert par policyengine-fr (audi
 
   it('indexation des pensions : le décalage prestations (20 %) survit au mode micro au lieu d\'être remplacé par θ = 0', () => {
     for (const mode of MICRO_CALIBRATION_MODES) {
-      expect(thetaAt('indexation_pensions', -1, mode)).toBeCloseTo(P['comp.offset.prestations'], 12)
-      expect(thetaAt('indexation_pensions', 2, mode)).toBeCloseTo(P['comp.offset.prestations'], 12)
+      // Pour x > 0 (sur-indexation), policyengine-fr mesure depuis le 18 déc. 2026 une émigration minime
+      // (θ_émigration ≈ 0,0002) : en mode micro_emigration, le décalage se compose avec elle au lieu d'être remplacé.
+      for (const x of [-1, 2]) {
+        const mb = microBehavioralForLever('indexation_pensions', x, { mode })
+        const micro = mb === null ? 0 : mode === 'micro_emigration' ? mb.thetaTotal : mb.thetaEti
+        expect(thetaAt('indexation_pensions', x, mode)).toBeCloseTo(composeTheta(micro, P['comp.offset.prestations']), 12)
+        expect(thetaAt('indexation_pensions', x, mode)).toBeGreaterThanOrEqual(P['comp.offset.prestations'] - 1e-12)
+      }
     }
   })
 
