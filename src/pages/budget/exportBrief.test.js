@@ -74,7 +74,7 @@ describe('export « Note de synthèse » (exportBrief.js)', () => {
     expect(md).toContain('## 4. Répartition par sous-secteur APU et incidence statutaire')
     expect(md).toContain('## 5. Hypothèses clés et paramètres à vérifier')
     expect(md).toContain('Effet d\'offre de l\'IR')
-    expect(md).toContain('non validé — avis demandé')
+    expect(md).toContain('estimé — avis demandé')
     expect(md).toContain('État et ODAC')
     expect(md).toContain('Sécurité sociale')
     expect(md).toContain('Collectivités locales')

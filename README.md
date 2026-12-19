@@ -9,14 +9,14 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
 - **Comptes 2025 consolidés (3 blocs APU)** : ancrage sur les comptes 2025 de l'Insee, compte semi-définitif avancé du 28 août 2026 (`1 714,1 Md€` de dépenses consolidées, `1 562,5 Md€` de recettes, solde `−151,6 Md€`, dette brute `3 460,1 Md€` soit `115,7 %` du PIB ; transferts inter-blocs de `105,7 Md€` consolidés).
 - **Moteur v2 (équations E1–E12)** :
   - Croissance et inflation de référence ancrées sur la médiane des prévisionnistes indépendants (les prévisions du Gouvernement figurent uniquement comme comparateur nommé, jamais comme cible).
-  - **15 leviers actifs** (6 recettes fiscales, 4 fonctions de dépense COFOG, 5 prestations sociales dont `age_legal`, `indexation_pensions` et `sous_indexation_ciblee`) et **2 leviers structurels** affichés en « non validé — avis demandé » (`σ = 0`).
+  - **15 leviers actifs** (6 recettes fiscales, 4 fonctions de dépense COFOG, 5 prestations sociales dont `age_legal`, `indexation_pensions` et `sous_indexation_ciblee`) et **2 leviers structurels** affichés en « estimé — avis demandé » (`σ = 0`).
   - Réponse comportementale `θ` symétrique en paramètres, évaluée au taux après réforme et réduite à sa part non réelle (`θ_non_réel`) lorsqu'un effet d'offre `σ ≠ 0` existe.
   - Effets de demande en niveau qui s'estompent (`λ = 0,7`) et effets d'offre permanents explicites (`yS` bas / central / haut) passant au solde via deux coefficients distincts (`ε = 0,6` pour la demande ; `ε_offre = 0,436` pour l'offre, taux de prélèvements obligatoires 2025).
   - Charge d'intérêts aux taux de marché (`i*` pondéré BTF / OAT 2–8 ans / OAT 10 ans+ ≈ `4,38 %`), prime de risque `β = 3 pb/pt` (fourchette `1–5`) et inertie du stock de dette (`M = 8,45 ans`).
   - Avertissements « hors expérience historique » : **palier 1** (`260 %` du PIB, record Japon 2020) et **palier 2** (`500 %` du PIB ou intérêts `> 50 %` des recettes publiques).
-- **Simulateur budgétaire** : 6 scénarios types **neutres** (dont le comparateur macroéconomique RESF 2027), module minimal **Taxe sur la valeur du sol (LVT)** (`non validé`, inactif par défaut, `yields.json` LVTShift importé à un commit épinglé), décomposition exacte de l'écart de solde par cause, ventilation sur les 3 blocs APU, **URL partageables** et **export CSV** (séparateur `;`, protection anti-injection).
-- **Simulateur retraites** : variantes de productivité du **COR (juin 2026)** et de dérive santé/dépendance (**Commission européenne 2024**), leviers retenus pour la version 0.9 (`age_legal` 62–67 ans recalibré sur sources primaires avec effet d'offre emploi seniors, emplois implicites et 20 % de reports sociaux, `indexation_pensions`), préréglage **Comptes notionnels (NDC, dès 2028)** (`NDC_MODULE`, forme réduite `non validé`, confiance basse, décision D8) et mesure désactivée (`plafonnement_pensions`).
-- **Onglet Hypothèses & Paramètres** : source unique de vérité lisant 100 % des 231 paramètres, statuts (`sourcé`, `sourcé (fourchette), centre choisi`, `non validé`, `calculé (estimation)`, etc. ; `0` paramètre `de mémoire`, `à collecter` ou `à valider`), fourchettes, vue avancée repliable détaillant la méthodologie des dérivations internes (`ref.derive.b_autres`, `dem.m.prestations`, `lvt.capi.part`, barème IR par tranche) et 4 questions ouvertes aux relecteurs.
+- **Simulateur budgétaire** : 6 scénarios types **neutres** (dont le comparateur macroéconomique RESF 2027), module minimal **Taxe sur la valeur du sol (LVT)** (`estimé`, inactif par défaut, `yields.json` LVTShift importé à un commit épinglé), décomposition exacte de l'écart de solde par cause, ventilation sur les 3 blocs APU, **URL partageables** et **export CSV** (séparateur `;`, protection anti-injection).
+- **Simulateur retraites** : variantes de productivité du **COR (juin 2026)** et de dérive santé/dépendance (**Commission européenne 2024**), leviers retenus pour la version 0.9 (`age_legal` 62–67 ans recalibré sur sources primaires avec effet d'offre emploi seniors, emplois implicites et 20 % de reports sociaux, `indexation_pensions`), préréglage **Comptes notionnels (NDC, dès 2028)** (`NDC_MODULE`, forme réduite `estimé`, confiance basse, décision D8) et mesure désactivée (`plafonnement_pensions`).
+- **Onglet Hypothèses & Paramètres** : source unique de vérité lisant 100 % des 231 paramètres, statuts (`sourcé`, `sourcé (fourchette), centre choisi`, `estimé`, `estimé`, etc. ; `0` paramètre `de mémoire`, `à collecter` ou `à valider`), fourchettes, vue avancée repliable détaillant la méthodologie des dérivations internes (`ref.derive.b_autres`, `dem.m.prestations`, `lvt.capi.part`, barème IR par tranche) et 4 questions ouvertes aux relecteurs.
 
 ## Pile technique
 
@@ -47,8 +47,8 @@ src/
 │   ├── ir-tranches.js          # Barème de l'IR par tranche : σ de l'IR et θ par tranche (thetaIrTranches)
 │   ├── internal-derivations.js # Dérivations internes documentées (ref.derive.b_autres, dem.m.prestations)
 │   ├── modules.js              # Contrat de module autonome
-│   ├── ndc-module.js           # Module Comptes notionnels (forme réduite, non validé, D8)
-│   ├── lvt-module.js           # Module Taxe sur la valeur du sol (minimal, non validé, D11–D12)
+│   ├── ndc-module.js           # Module Comptes notionnels (forme réduite, estimé, D8)
+│   ├── lvt-module.js           # Module Taxe sur la valeur du sol (minimal, estimé, D11–D12)
 │   ├── lvt-snapshot.js         # Rendements dérivés de data/lvt-yields.json (commit épinglé LVTShift)
 │   ├── lvt-yields-schema.js    # Validation structurelle de yields.json
 │   ├── microsim-snapshot.js    # Instantané policyengine-fr (élasticités, MPC, incidence Stage B)
@@ -78,4 +78,4 @@ Pour l'architecture détaillée et les conventions de contribution, voir [ARCHIT
 - **Inflation exogène** : trajectoire issue des prévisionnistes indépendants, sans boucle prix-salaires.
 - **Multiplicateurs d'expansion uniquement** : pas de changement automatique de régime en récession.
 - **Prolongement linéaire de `β`** jusqu'au plafond de 25 %, encadré par les avertissements palier 1 et palier 2.
-- **Transparence de la collecte** : plusieurs paramètres restent marqués `non validé` (4) ou `calculé (estimation)` (10) dans toute l'interface dans l'attente de la revue des économistes (voir `docs/model-note.md` §10–§12 ; 0 paramètre `de mémoire`, `à collecter` ou `à valider` restant).
+- **Transparence de la collecte** : plusieurs paramètres restent marqués `estimé` (14) dans toute l'interface dans l'attente de la revue des économistes (voir `docs/model-note.md` §10–§12 ; 0 paramètre `de mémoire`, `à collecter` ou `à valider` restant).

@@ -102,11 +102,11 @@ describe('Simulateur Retraites : âge légal, indexation et décomposition exact
     }
   })
 
-  it('expose le préréglage Comptes notionnels (D8) en « non validé » et garde le plafonnement désactivé', () => {
+  it('expose le préréglage Comptes notionnels (D8) en « estimé » et garde le plafonnement désactivé', () => {
     expect(NDC_PRESET.ageDelta).toBe(1)
     expect(NDC_PRESET.indexDelta).toBe(0)
     expect(NDC_PRESET.ndcActive).toBe(true)
-    expect(NDC_PRESET.statut).toBe('non validé')
+    expect(NDC_PRESET.statut).toBe('estimé')
     expect(NDC_PRESET.description).toMatch(/Parti libéral français/i)
     expect(NDC_PRESET.description).toMatch(/−53 %/)
 
@@ -116,7 +116,7 @@ describe('Simulateur Retraites : âge légal, indexation et décomposition exact
     expect(matchesNdcPreset({ ageDelta: 1, indexDelta: 0, ndcActive: false })).toBe(false)
 
     expect(UNVALIDATED_PENSION_ITEMS.map((x) => x.id)).toEqual(['plafonnement_pensions'])
-    UNVALIDATED_PENSION_ITEMS.forEach((x) => expect(x.statut).toBe('non validé'))
+    UNVALIDATED_PENSION_ITEMS.forEach((x) => expect(x.statut).toBe('estimé'))
   })
 
   it('intègre NDC_MODULE dans les séries ASSO (pensionLeversPct) et la décomposition exacte', () => {
