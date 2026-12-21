@@ -1,4 +1,4 @@
-// Dérivations internes documentées des paramètres estimés du moteur v2 (statut « estimé »)
+// Dérivations internes documentées des paramètres estimés du moteur v2 (statut « estimé (analyse interne) »)
 // et vérification de provenance LVTShift (lvt.capi.part).
 // Source unique de vérité partagée entre la validation moteur (engine.test.js) et la vue avancée
 // de la page Hypothèses (HypothesesPage.jsx) : aucune constante dupliquée dans l'interface.

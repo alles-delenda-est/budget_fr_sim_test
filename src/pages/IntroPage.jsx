@@ -223,7 +223,7 @@ export default function IntroPage({ navigateTo }) {
               {LEGAL_AGE_BASE + AGE_LEVER.max} ans dès janvier {START_YEAR + AGE_LEVER.defaultRamp.start} avec effet d'offre emploi seniors ; statut
               « {statusOf('rend.age_legal.hausse', 'rend.age_legal.baisse', 'offre.sigma.age_legal')} ») et <strong>indexation des pensions</strong> (statut
               « {statusOf('ref.derive.a_retraites')} »), ainsi que le préréglage <strong>Comptes notionnels</strong> (forme
-              réduite, estimé) et le plafonnement (désactivé, estimé).
+              réduite, estimé (analyse interne)) et le plafonnement (désactivé, à valider).
             </p>
           </div>
         </div>

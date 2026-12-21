@@ -2,7 +2,7 @@
 // Règle : un module n'écrit JAMAIS dans la dette ni dans les intérêts ; ses sorties s'affichent sur une ligne distincte.
 //
 // {
-//   id, titre, sources: string[], statut: 'validé' | 'estimé',
+//   id, titre, sources: string[], statut: 'validé' | 'estimé (littérature)' | 'estimé (analyse interne)',
 //   leviers: [{ id, unite, bornes: [min, max], defaut, aide }],
 //   calculer(leviers, contexte) -> {
 //     annees: [{ a: {centrales, securiteSociale, locales}, theta, m | categorie, yS?: {bas, central, haut} }],  // t = 0..N
@@ -16,6 +16,7 @@
 // `contexte` : { startYear, endYear, nYears, years, gdpBase2025, params }.
 
 import { BLOCKS } from './levers.js'
+import { ESTIMATED_STATUSES } from './params.js'
 
 export const CATEGORIES = ['achats_invest', 'remunerations', 'prestations', 'tva', 'ir_csg', 'cotisations', 'is']
 const YEAR_KEYS = new Set(['a', 'theta', 'm', 'categorie', 'yS'])
@@ -28,7 +29,7 @@ export function validateModuleDefinition(mod) {
   if (typeof mod.id !== 'string' || !mod.id) errs.push('id manquant')
   if (typeof mod.titre !== 'string') errs.push('titre manquant')
   if (!Array.isArray(mod.sources)) errs.push('sources[] manquant')
-  if (!['validé', 'estimé'].includes(mod.statut)) errs.push('statut doit être « validé » ou « estimé »')
+  if (!['validé', ...ESTIMATED_STATUSES].includes(mod.statut)) errs.push(`statut doit être « validé » ou l'un de : ${ESTIMATED_STATUSES.map((s) => `« ${s} »`).join(', ')}`)
   if (!Array.isArray(mod.leviers)) errs.push('leviers[] manquant')
   else for (const l of mod.leviers) {
     if (!l || typeof l !== 'object' || !l.id || !l.unite || !Array.isArray(l.bornes) || l.bornes.length !== 2 || !finite(l.bornes[0]) || !finite(l.bornes[1]) || l.bornes[0] > l.bornes[1] || !finite(l.defaut) || typeof l.aide !== 'string') errs.push(`levier mal formé : ${l?.id}`)
@@ -113,7 +114,7 @@ export const TEST_MODULE = {
   id: 'module_test',
   titre: 'Module de test',
   sources: ['Aucune : module fictif pour tester le contrat'],
-  statut: 'estimé',
+  statut: 'estimé (analyse interne)',
   leviers: [
     { id: 'taille', unite: '% du PIB', bornes: [-1, 1], defaut: 0, aide: 'Améliore le solde de l\'État de cette part de PIB et dégrade celui de la sécurité sociale de moitié moins.' },
     { id: 'effet_offre', unite: '% du PIB (niveau)', bornes: [-2, 2], defaut: 0, aide: 'Effet d\'offre fictif sur le niveau du PIB (central ; bas = moitié, haut = double), atteint dès 2027.' },

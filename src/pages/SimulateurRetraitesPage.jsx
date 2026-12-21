@@ -344,7 +344,7 @@ export default function SimulateurRetraitesPage() {
           <strong>COR (juin 2026)</strong>, dérive santé / dépendance (Commission européenne 2024), leviers retenus pour
           la version 0.9 (âge légal dès janvier {START_YEAR + AGE_LEVER.defaultRamp.start} avec effet d'offre
           emploi seniors, indexation des pensions) et préréglage{' '}
-          <strong>Comptes notionnels</strong> (forme réduite, estimé).
+          <strong>Comptes notionnels</strong> (forme réduite, estimé (analyse interne)).
         </p>
       </header>
 
@@ -597,7 +597,7 @@ export default function SimulateurRetraitesPage() {
 
           {/* MESURES ESTIMÉES (DÉSACTIVÉES) */}
           <fieldset className="sb-group sb-group-disabled">
-            <legend>Mesures estimées (désactivées)</legend>
+            <legend>Mesures à valider (désactivées)</legend>
             <p className="sb-help">
               Affichées par transparence pour les relecteurs ; aucun effet budgétaire tant que le calibrage n'est pas validé.
             </p>

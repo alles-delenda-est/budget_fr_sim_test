@@ -137,7 +137,7 @@ export const NDC_PRESET = {
   ageDelta: NDC_AGE_DELTA,
   indexDelta: 0,
   ndcActive: true,
-  statut: 'estimé',
+  statut: 'estimé (analyse interne)',
   resume: `Âge légal ${LEGAL_AGE_BASE + NDC_AGE_DELTA} ans (dès ${ageStart}) + stabilisation démographique COR sur ${NDC_RAMP_YEARS} ans · indexation inchangée · sans plafonnement`,
   /** Hypothèse et risque de double compte, en bref (repris sous le préréglage). */
   hypothese: `Économie fixée par hypothèse, non modélisée : la dépense de retraites est ramenée à sa part de PIB de 2025 (${pct1(COR_SHARE_2025)}, COR [S23]). L'associer à l'âge légal +${NDC_AGE_DELTA} peut compter deux fois le même effet : en comptes notionnels, le diviseur de rente réagit déjà à l'âge de départ.`,
@@ -149,13 +149,13 @@ export function matchesNdcPreset({ ageDelta = 0, indexDelta = 0, targetedIndexDe
   return ageDelta === NDC_PRESET.ageDelta && indexDelta === NDC_PRESET.indexDelta && targetedIndexDelta === 0 && Boolean(ndcActive) === NDC_PRESET.ndcActive
 }
 
-/** Mesures affichées en transparence mais désactivées (« estimé — avis demandé »). */
+/** Mesures affichées en transparence mais désactivées : aucune estimation n'est utilisée dans le calcul, d'où « à valider ». */
 export const UNVALIDATED_PENSION_ITEMS = [
   {
     id: 'plafonnement_pensions',
     titre: 'Plafonnement rétroactif des hautes pensions',
-    statut: 'estimé',
-    badge: 'Estimé — avis demandé',
+    statut: 'à valider',
+    badge: 'À valider — désactivé',
     detail: 'Désactivé (décision D-P6) : un plafond dur à 3 000 €/mois représente ~15,2 Md€ bruts / ~8,4–9,9 Md€ nets (DREES 2024–2025, retour fiscal 35–45 %, loin des 40–50 Md€ parfois avancés) et se heurte à des obstacles constitutionnels, CEDH (art. 1 P1) et de périmètre Agirc-Arrco. Utiliser plutôt le levier actif « Sous-indexation ciblée (> 2 000 €/mois) » ci-dessus.',
   },
 ]

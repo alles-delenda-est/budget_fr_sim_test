@@ -2,6 +2,7 @@
 // Fonctions pures sans dépendance externe, conformes CSP (vercel.json) et CWE-74 (assainissement URL & cellules).
 
 import { LEVERS, effectiveRampFor } from '../../engine/levers.js'
+import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
 import { PARAM_BY_ID, resolveParams } from '../../engine/params.js'
 import { HORIZONS, START_YEAR } from '../../engine/project.js'
 import { APP_VERSION, versionStamp } from '../../version.js'
@@ -287,7 +288,7 @@ export function buildBriefData({
 
     const fam = FAMILY_LABELS[leverGroup(l)] ?? l.type
     let status = l.statut
-    if (l.id === 'ir') status = `${l.statut} ; Effet d'offre de l'IR : estimé — avis demandé`
+    if (l.id === 'ir') status = `${l.statut} ; Effet d'offre de l'IR : ${SUPPLY_BY_LEVER.ir.statut}`
     else if (l.id === 'age_legal') {
       const jn = jobsNote('age_legal', x, P, ysCase)
       if (jn && jn.jobsForX !== null) {
@@ -351,7 +352,7 @@ export function buildBriefData({
     if (milestoneTexts.dpnText) execPoints.push(milestoneTexts.dpnText)
   }
   if (hasIr) {
-    execPoints.push('Effet d\'offre de l\'IR : estimé — avis demandé (impact σ spécifique inclus selon le cas retenu).')
+    execPoints.push(`Effet d'offre de l'IR : ${SUPPLY_BY_LEVER.ir.statut} (impact σ spécifique inclus selon le cas retenu).`)
   }
 
   // Section 2 : Trajectoire
