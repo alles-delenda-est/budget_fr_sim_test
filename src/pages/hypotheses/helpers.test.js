@@ -60,8 +60,8 @@ describe('Hypothèses : comptes 2025, COFOG et équations', () => {
     expect(qs.length).toBe(4)
     qs.forEach((q) => expect(`${q.titre} ${q.resume}`).not.toMatch(/NaN|undefined/))
     expect(qs[3].resume).toContain('≈ 0,23') // ETI uniforme équivalente à θ_IR (0,35 / 1,496)
-    expect(qs[3].resume).toContain('θ_réel ≈ 0,26') // pondéré par offre.ir.part_actifs = 68,9 % (DGFiP Stat n° 53)
-    expect(qs[3].resume).toContain('reste en deçà') // e_L = 0,25 : θ_réel (0,26) < θ_IR (0,35), décision du 3 déc. 2026
+    expect(qs[3].resume).toContain('θ_réel ≈ 0,22') // pondéré par offre.ir.part_actifs = 68,9 % (DGFiP Stat n° 53)
+    expect(qs[3].resume).toContain('reste en deçà') // e_L = 0,25 : θ_réel (0,22) < θ_IR (0,35), décision du 3 déc. 2026
     expect(eqs.find((e) => e.id === 'E9').formule).toContain(`+${fmt(SPREAD_MAX * 10000, 0)} pb`)
     expect(eqs.find((e) => e.id === 'E9').formule).toContain(`${fmt(RATE_MAX * 100, 0)} %)`)
     expect(eqs.find((e) => e.id === 'E1').detail).toContain(macroGrowthSourceLabel())
@@ -85,26 +85,26 @@ describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le
     const sigma = sigmaFiscalCase('ir', P, 'value')
     expect(q1.resume).toContain(`σ = ${fmt(sigma, 3).replace('-', '−')} % du PIB`)
     expect(q1.resume).toContain(`ε_offre = ${pctTxt(q('fisc.eps_offre').value)}`)
-    expect(q1.resume).toContain(`(e_L = ${fmt(eL.low, 2)})`)
-    expect(q1.resume).toContain(`au haut (${fmt(eL.high, 2)})`)
+    expect(q1.resume).toContain('au bas de leur fourchette, la hausse reste rentable ; au haut, elle coûte')
     const be = irBreakEvenEL()
     expect(Math.abs(irPrimaryGap30(be))).toBeLessThan(1e-3)
-    expect(q1.resume).toContain(`e_L ≈ ${fmt(be, 2)}`)
-    // θ_réel de l'IR pondéré par offre.ir.part_actifs = 68,9 % (DGFiP Stat n° 53) : seuil de rentabilité ≈ 0,27 depuis que les emplois liés au coût du travail
-    // entrent dans le PIB et le solde (23 déc. 2026 ; 0,364 avant), juste au-dessus du centre e_L = 0,25
+    expect(q1.resume).toContain(`élasticité réelle uniforme ≈ ${fmt(be, 2)}`)
+    // θ_réel de l'IR pondéré par offre.ir.part_actifs = 68,9 % (DGFiP Stat n° 53) : seuil de rentabilité ≈ 0,33 depuis le 23 déc. 2026
+    // (emplois liés au coût du travail et σ sur salaire net ; 0,364 avant), au-dessus du centre e_L = 0,25
     expect(be).toBeGreaterThan(q('offre.e_L').value)
-    expect(be).toBeCloseTo(0.27, 2)
-    expect(irPrimaryGap30(q('offre.e_L').value)).toBeGreaterThan(0)
-    expect(irPrimaryGap30(q('offre.e_L').low)).toBeGreaterThan(0)
-    expect(irPrimaryGap30(q('offre.e_L').high)).toBeLessThan(0)
+    expect(be).toBeCloseTo(0.33, 2) // 0,27 avant la révision de σ (salaire net)
+    expect(irPrimaryGap30('value')).toBeGreaterThan(0)
+    expect(irPrimaryGap30('low')).toBeGreaterThan(0)
+    expect(irPrimaryGap30('high')).toBeLessThan(0)
     expect(q1.resume).toContain('reste inférieur à')
     expect(q1.resume).toContain(`θ_réel = ${fmt(irMs.theta_real_micro.central, 2)}`)
     expect(q1.resume).toContain(`θ_ETI = ${fmt(irMs.theta_eti_micro.central, 2)}`)
     expect(q1.resume).toContain(`θ_total = ${fmt(irMs.theta_total_with_emigration.central, 2)}`)
-    // 23 déc. 2026 : à dix ans, +10 % d'IR dégrade le solde primaire au cas central (mode par défaut)
-    expect(irPrimaryGap10().gap).toBeLessThan(0)
-    expect(q1.resume).toContain(`dégrade le solde primaire de ${fmt(-irPrimaryGap10().gap, 2)} Md€ en 2036`)
-    expect(q1.statut).toContain('Rouvert')
+    // 23 déc. 2026, σ révisé : à dix ans, +10 % d'IR améliore un peu le solde primaire au cas central (mode par défaut)
+    expect(irPrimaryGap10().gap).toBeCloseTo(0.98, 1)
+    expect(q1.resume).toContain(`améliore le solde primaire de ${fmt(irPrimaryGap10().gap, 2)} Md€ en 2036`)
+    expect(q1.resume).toContain('son signe change dans la fourchette')
+    expect(q1.statut).toContain('incertain')
   })
 
   it('question 2 : ε_offre (central, bas et haut), ε lus dans PARAMS et recommandations de littérature', () => {

@@ -12,17 +12,18 @@
 //
 // Leviers fiscaux (docs/sigma-fiscal.md, décisions de Patrick du 18 nov. 2026) : σ est CALCULÉ à partir des paramètres, jamais écrit en dur.
 //   Travail (cotisations patronales, CSG, TVA, IR) : σ = −100 × e_L × |Δ ln(1 − T)| par unité du levier (% du PIB), un relèvement baisse le PIB.
-//   IR : Δ ln(1 − T) moyenné tranche par tranche (revenus DGFiP 2024 estimés, coin complet IR + CSG/CRDS + CEHR ; ir-tranches.js).
+//   IR : Δ ln(1 − T) moyenné tranche par tranche (revenus DGFiP 2024 estimés, salaire net de cotisations salariales, CSG/CRDS, IR et CEHR ; élasticité réelle ≤ élasticité totale de la tranche ; ir-tranches.js).
 //   IS : σ = −100 × α × ε_K × Δc/c, Δc/c = 0,01 × (1/(1 − τ) − z/(1 − τz)), plafonné à offre.is.plafond en valeur absolue.
 // Cas bas / central / haut : e_L bas / central / haut (IS : α × ε_K bas / central / haut).
 // Pas de double compte avec θ : levers.js ne garde dans θ que la part non réelle (voir `partReelle` ci-dessous).
 
 import { PARAM_BY_ID } from './params.js'
-import { irDeltaLnNet, thetaReelIr, IR_TRANCHES } from './ir-tranches.js'
+import { sigmaIr, thetaReelIr, IR_TRANCHES } from './ir-tranches.js'
 
 // Paramètres de l'effet d'offre de l'IR (barème par tranche, docs/review-day0-parameters.md §9).
 const IR_SIGMA_PARAMS = [
-  ...IR_TRANCHES.flatMap((t) => [`offre.ir.tranche.${t}.foyers`, `offre.ir.tranche.${t}.impot`, `offre.ir.tranche.${t}.parts`]),
+  ...IR_TRANCHES.flatMap((t) => [`offre.ir.tranche.${t}.foyers`, `offre.ir.tranche.${t}.impot`, `offre.ir.tranche.${t}.parts`, `offre.ir.tranche.${t}.eti`]),
+  'offre.ir.tranche.45.plafond_reel', 'offre.ir.abattement', 'offre.csg.assiette', 'offre.csg.tmi_salarie', 'comp.coin.part_nette',
   'offre.ir.tranche.45.hors_bareme', 'offre.ir.tranche.0.revenu', 'offre.ir.coin.crds', 'offre.ir.coin.cehr',
   'offre.ir.bareme.seuil1', 'offre.ir.bareme.seuil2', 'offre.ir.bareme.seuil3', 'offre.ir.bareme.seuil4',
   'comp.tau0.csg', 'offre.csg.part_deductible', 'offre.ir.part_actifs',
@@ -93,9 +94,6 @@ const DLN = {
   // TVA : 1 point de taux = rendement du point / consommation des ménages, en baisse du pouvoir d'achat
   tva_normal: (P) => P['rend.tva_normal'] / P['base.conso_menages'],
   tva_tous_taux: (P) => P['rend.tva_tous_taux'] / P['base.conso_menages'],
-  // IR : +1 % du produit multiplie chaque taux du barème par 1,01 ; moyenne par tranche, pondérée par les revenus (0 % compris),
-  // de 0,01 × τ_i × (1 − CSG déductible) / (1 − w_i), w_i coin marginal complet (IR, CSG/CRDS, CEHR) : voir ir-tranches.js
-  ir: (P) => irDeltaLnNet(P),
 }
 
 /** Variation relative du coût d'usage du capital pour 1 point d'IS : Δc/c = 0,01 × (1/(1 − τ) − z/(1 − τz)). */
@@ -120,6 +118,8 @@ export function sigmaFiscalCase(leverId, P, c = 'value') {
     // Δu* points d'actifs = Δu* / (1 − u) % de l'emploi (l'effectif total s'annule dans le rapport)
     return -pc(P, 'emploi.u.assurance_chomage', c) * P['emploi.productivite_retour'] / (1 - P['base.chomage'] / 100)
   }
+  // IR : calculé tranche par tranche, élasticité réelle et salaire net propres à chaque tranche (ir-tranches.js)
+  if (leverId === 'ir') return sigmaIr(P, c)
   const dln = DLN[leverId]
   return dln ? -100 * pc(P, 'offre.e_L', c) * dln(P) : 0
 }
@@ -174,7 +174,7 @@ export function supplyForCase(leverId, x, P, explicit, ysCase = 'central') {
  *   θ_réel = max(0, −σ × recette propre / (100 × rendement par unité)), avec σ en % du PIB par unité, recette propre et rendement en Md€.
  * La recette propre varie comme le PIB (le moteur la perd déjà par le canal des stabilisateurs E7) : on la retire de θ pour ne pas la compter deux fois.
  * IR (décision de Patrick du 25 nov. 2026) : θ_réel est calculé avec les mêmes poids, coins et facteur de CSG déductible que θ
- * (`thetaReelIr`, ir-tranches.js), l'élasticité réelle e_L remplaçant les élasticités par tranche.
+ * (`thetaReelIr`, ir-tranches.js), avec l'élasticité réelle de chaque tranche.
  * Vaut 0 si σ = 0, si σ n'est pas fini ou s'il n'y a ni recette propre ni règle propre déclarée : θ reste alors inchangé.
  */
 export function partReelle(leverId, sigma, rendementUnitaire, P) {

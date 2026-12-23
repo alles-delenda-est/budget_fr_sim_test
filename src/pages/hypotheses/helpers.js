@@ -8,7 +8,7 @@ import { LEVERS, staticYield } from '../../engine/levers.js'
 export { macroGrowthSourceLabel }
 import { SUPPLY_BY_LEVER, sigmaFiscal, sigmaFiscalCase } from '../../engine/supply.js'
 import { wedgeEmploymentPerUnit } from '../../engine/unemployment.js'
-import { IR_TRANCHES, irTranches, thetaIrTranches, thetaReelIr, facteurCsgDeductible } from '../../engine/ir-tranches.js'
+import { IR_TRANCHES, irTranches, thetaIrTranches, thetaReelIr, facteurCsgDeductible, elasticiteReelle } from '../../engine/ir-tranches.js'
 import { deriveBAutres, deriveMPrestations } from '../../engine/internal-derivations.js'
 import { lvtComponents } from '../../engine/lvt-module.js'
 import { LVT_PROVENANCE } from '../../engine/lvt-snapshot.js'
@@ -234,10 +234,19 @@ const lastRow = (r) => r.total[r.total.length - 1]
 /** Dette/PIB (%) en fin d'horizon 30 ans pour une pente β donnée (référence sans levier). */
 export const debt30AtBeta = (beta) => lastRow(projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': beta } })).debtRatio * 100
 
-/** Écart de solde primaire (Md€) en fin d'horizon 30 ans dû à +1 % du produit de l'IR en mode Day 1, pour une élasticité e_L donnée. */
-export function irPrimaryGap30(eL, refRow = null) {
+/** Remplacements donnant la même élasticité réelle e à toutes les tranches de l'IR (lève les plafonds par tranche). */
+export const elasticiteUniforme = (e) => ({ 'offre.e_L': e, 'offre.ir.tranche.45.plafond_reel': e, ...Object.fromEntries(IR_TRANCHES.map((t) => [`offre.ir.tranche.${t}.eti`, e])) })
+/** Remplacements plaçant e_L et les élasticités par tranche de l'IR au même cas ('low' | 'value' | 'high') du catalogue. */
+const elasticitesCas = (c) => Object.fromEntries(['offre.e_L', 'offre.ir.tranche.45.plafond_reel', ...IR_TRANCHES.map((t) => `offre.ir.tranche.${t}.eti`)].map((id) => [id, PARAM_BY_ID[id][c]]))
+
+/**
+ * Écart de solde primaire (Md€) à 30 ans d'une hausse de 1 % de l'IR, mode Day 1.
+ * @param {number|'low'|'value'|'high'} e  élasticité uniforme, ou cas du catalogue
+ */
+export function irPrimaryGap30(e, refRow = null) {
+  const overrides = typeof e === 'number' ? elasticiteUniforme(e) : elasticitesCas(e)
   const ref = refRow ?? lastRow(projectScenario({ horizon: 'trenteAns', microCalibration: 'off' }))
-  const res = lastRow(projectScenario({ horizon: 'trenteAns', overrides: { 'offre.e_L': eL }, levers: { ir: 1 }, microCalibration: 'off' }))
+  const res = lastRow(projectScenario({ horizon: 'trenteAns', overrides, levers: { ir: 1 }, microCalibration: 'off' }))
   return res.primaryBalance - ref.primaryBalance
 }
 
@@ -248,7 +257,7 @@ export function irPrimaryGap10() {
   return { gap: res.primaryBalance - ref.primaryBalance, year: res.year }
 }
 
-/** Élasticité e_L qui annule l'écart de solde primaire à 30 ans d'une hausse de l'IR en mode Day 1 (bissection sur [0 ; 2 × haut]) ; null si aucun changement de signe. */
+/** Élasticité réelle uniforme qui annule l'écart de solde primaire à 30 ans d'une hausse de l'IR en mode Day 1 (bissection sur [0 ; 2 × haut]) ; null si aucun changement de signe. */
 export function irBreakEvenEL(refRow = null) {
   const ref = refRow ?? lastRow(projectScenario({ horizon: 'trenteAns', microCalibration: 'off' }))
   let lo = 0
@@ -276,12 +285,13 @@ export function buildReviewerQuestions() {
   const beta = PARAM_BY_ID['dette.beta']
   const endYear = HORIZONS.trenteAns.endYear
   const sigmaIr = sigmaFiscalCase('ir', P, 'value')
+  const eTr = (t, c) => fmt(elasticiteReelle(P, t, c), 2)
   const tr = irTranches(P)
   const tauImplicite = tr ? tr.tranches.reduce((a, r) => a + (r.taux / 100) * r.revenu, 0) / tr.total : Number.NaN
   const ref30 = lastRow(projectScenario({ horizon: 'trenteAns' }))
-  const gapCentral = irPrimaryGap30(eL.value, ref30)
-  const gapLow = irPrimaryGap30(eL.low, ref30)
-  const gapHigh = irPrimaryGap30(eL.high, ref30)
+  const gapCentral = irPrimaryGap30('value', ref30)
+  const gapLow = irPrimaryGap30('low', ref30)
+  const gapHigh = irPrimaryGap30('high', ref30)
   const breakEven = irBreakEvenEL(ref30)
   const outcome = (gap) => (gap >= 0 ? 'la hausse reste rentable' : 'elle coûte')
   const pctTxt = (v) => `${fmt(v * 100, 1)} %`
@@ -291,7 +301,8 @@ export function buildReviewerQuestions() {
   const { gap: gap10, year: year10 } = irPrimaryGap10()
   const thetaReel = thetaReelIr(P, sigmaIr)
   const partActifs = P['offre.ir.part_actifs']
-  const etiUniforme = thetaReel > 0 ? thetaIr.value / (thetaReel / (eL.value * partActifs)) : Number.NaN
+  const thetaParElasticite = thetaIrTranches({ ...P, ...elasticiteUniforme(1) }, 'proportionnel') // θ pour une élasticité uniforme de 1
+  const etiUniforme = thetaParElasticite > 0 ? thetaIr.value / thetaParElasticite : Number.NaN
   const md = (v) => `${fmt(v, 2).replace('-', '−')} Md€`
   const irMs = MICROSIM_SNAPSHOT.behavioral_summary.ir
   const csgMs = MICROSIM_SNAPSHOT.behavioral_summary.csg
@@ -300,8 +311,8 @@ export function buildReviewerQuestions() {
     {
       numero: 1,
       titre: 'Une hausse uniforme de l\'impôt sur le revenu perd-elle de l\'argent à long terme ?',
-      resume: `En mode Day 1 (mc=off), avec e_L = ${fmt(eL.value, 2)} et un effet d'offre calculé tranche par tranche (revenus DGFiP 2024 estimés, coin marginal complet IR + CSG/CRDS + CEHR ; taux marginal moyen implicite ${fmt(tauImplicite * 100, 1)} %, contre ${fmt(tauIr.value, 0)} % (fourchette ${fmt(tauIr.low, 0)}–${fmt(tauIr.high, 0)} %) retenu pour θ), +1 % du produit de l'IR génère un effet d'offre calculé σ = ${fmt(sigmaIr, 3).replace('-', '−')} % du PIB, auquel s'ajoutent les emplois perdus par la hausse du coin fiscal (E12, ${fmt(emploiIr, 3).replace('-', '−')} % du PIB). Passé au solde par ε_offre = ${pctTxt(epsOffre.value)}, avec les allocations chômage correspondantes, l'ensemble ${gapCentral < 0 ? 'dépasse' : 'reste inférieur à'} la recette statique à l'horizon ${endYear}${breakEven === null ? '' : ` (seuil de rentabilité vers e_L ≈ ${fmt(breakEven, 2)})`}. Au bas de la fourchette (e_L = ${fmt(eL.low, 2)}), ${outcome(gapLow)} ; au haut (${fmt(eL.high, 2)}), ${outcome(gapHigh)}. En mode microsimulé Day 2b (défaut actif, policyengine-fr sur actifs uniquement et EMTR statutaire complet incluant ASPA/APL, choc IR +${fmt(irMs.reference_param, 0)} %), l'érosion comportementale reste inférieure à 1 : θ_réel = ${fmt(irMs.theta_real_micro.central, 2)}, θ_ETI = ${fmt(irMs.theta_eti_micro.central, 2)}, θ_total = ${fmt(irMs.theta_total_with_emigration.central, 2)} (haut ${fmt(irMs.theta_total_with_emigration.high, 2)}) — la hausse reste donc rentable la première année. À dix ans, quand la baisse du PIB (effet d'offre et emplois) a monté en charge, une hausse de 10 % ${gap10 < 0 ? `dégrade le solde primaire de ${md(-gap10)}` : `améliore le solde primaire de ${md(gap10)}`} en ${year10}, même avec la part récupérée sur d'autres impôts (comp.recup.ir = ${fmt(P['comp.recup.ir'], 2)}). Ce résultat dépend de σ, environ deux fois plus fort que dans Mésange pour l'IR ; voir docs/model-note.md, E12 et §12 Q1.`,
-      statut: 'Rouvert le 23 déc. 2026 : avec les emplois liés au coût du travail, une hausse uniforme de l\'IR perd de l\'argent à dix ans au cas central ; l\'ampleur de σ pour l\'IR est à trancher.',
+      resume: `En mode Day 1 (mc=off), avec e_L = ${fmt(eL.value, 2)} et un effet d'offre calculé tranche par tranche (revenus DGFiP 2024 estimés, salaire net de cotisations, CSG/CRDS, IR et CEHR ; élasticité réelle plafonnée à celle de chaque tranche : ${eTr(11)} à 11 et 30 %, ${eTr(41)} à 41 %, ${eTr(45)} à 45 % ; taux marginal moyen implicite ${fmt(tauImplicite * 100, 1)} %, contre ${fmt(tauIr.value, 0)} % (fourchette ${fmt(tauIr.low, 0)}–${fmt(tauIr.high, 0)} %) retenu pour θ), +1 % du produit de l'IR génère un effet d'offre calculé σ = ${fmt(sigmaIr, 3).replace('-', '−')} % du PIB, auquel s'ajoutent les emplois perdus par la hausse du coin fiscal (E12, ${fmt(emploiIr, 3).replace('-', '−')} % du PIB). Passé au solde par ε_offre = ${pctTxt(epsOffre.value)}, avec les allocations chômage correspondantes, l'ensemble ${gapCentral < 0 ? 'dépasse' : 'reste inférieur à'} la recette statique à l'horizon ${endYear}${breakEven === null ? '' : ` (seuil de rentabilité : élasticité réelle uniforme ≈ ${fmt(breakEven, 2)})`}. Avec toutes les élasticités (e_L et tranches) au bas de leur fourchette, ${outcome(gapLow)} ; au haut, ${outcome(gapHigh)}. En mode microsimulé Day 2b (défaut actif, policyengine-fr sur actifs uniquement et EMTR statutaire complet incluant ASPA/APL, choc IR +${fmt(irMs.reference_param, 0)} %), l'érosion comportementale reste inférieure à 1 : θ_réel = ${fmt(irMs.theta_real_micro.central, 2)}, θ_ETI = ${fmt(irMs.theta_eti_micro.central, 2)}, θ_total = ${fmt(irMs.theta_total_with_emigration.central, 2)} (haut ${fmt(irMs.theta_total_with_emigration.high, 2)}) — la hausse reste donc rentable la première année. À dix ans, quand la baisse du PIB (effet d'offre et emplois) a monté en charge, une hausse de 10 % ${gap10 < 0 ? `dégrade le solde primaire de ${md(-gap10)}` : `améliore le solde primaire de ${md(gap10)}`} en ${year10}, y compris la part récupérée sur d'autres impôts (comp.recup.ir = ${fmt(P['comp.recup.ir'], 2)}). Ce résultat est proche de l'équilibre : son signe change dans la fourchette des élasticités. L'effet sur le PIB reste supérieur à celui de Mésange, qui applique un taux moyen unique ; voir docs/model-note.md, E12 et §12 Q1.`,
+      statut: 'Revu le 23 déc. 2026 : effet d\'offre de l\'IR réduit d\'environ 28 % (salaire net, élasticité par tranche ; policyengine-fr actif par défaut) ; signe du résultat incertain.',
     },
     {
       numero: 2,
@@ -318,7 +329,7 @@ export function buildReviewerQuestions() {
     {
       numero: 4,
       titre: 'Élasticité réelle de l\'offre de travail (e_L) et élasticité totale de l\'IR (θ) : laquelle retenir ?',
-      resume: `En mode Day 1 (mc=off), l'élasticité uniforme équivalente à θ_IR = ${fmt(thetaIr.value, 2)} est ≈ ${fmt(etiUniforme, 2)}. Or e_L = ${fmt(eL.value, 2)} (pondérée par ${fmt(partActifs * 100, 0)} % de revenus d'activité), retenue pour l'effet d'offre, ${thetaReel > thetaIr.value ? `la dépasse en effet réel : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) excède la réponse totale dont elle devrait n'être qu'une partie, et la part non réelle de θ tombe à 0 à plein effet d'offre.` : `reste en deçà : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) est une partie de la réponse totale θ.`} Les deux chiffres viennent de littératures différentes (offre de travail agrégée pour e_L, élasticité du revenu imposable pour θ). En outre, l'effet d'offre et les emplois liés au coût du travail (E12) passent au solde par ε_offre = ${pctTxt(epsOffre.value)} sur toutes les recettes publiques : une hausse de 1 % de l'IR ${gapCentral < 0 ? `coûte ${md(-gapCentral)}` : `rapporte ${md(gapCentral)}`} au solde primaire en ${endYear}. Le seuil de rentabilité de la question 1 se lit donc sur e_L seule, non sur θ. Résolu en mode microsimulé Day 2b (défaut actif, policyengine-fr) : chaque tranche impose e_L ≤ ETI et le schéma garantit θ_réel ≤ θ_ETI ≤ θ_total — IR (+${fmt(irMs.reference_param, 0)} %) : ${fmt(irMs.theta_real_micro.central, 3)} ≤ ${fmt(irMs.theta_eti_micro.central, 3)} ≤ ${fmt(irMs.theta_total_with_emigration.central, 3)} ; CSG (+${fmt(csgMs.reference_param, 0)} pt) : ${fmt(csgMs.theta_real_micro.central, 3)} ≤ ${fmt(csgMs.theta_eti_micro.central, 3)} ≤ ${fmt(csgMs.theta_total_with_emigration.central, 3)}.`,
+      resume: `En mode Day 1 (mc=off), l'élasticité uniforme équivalente à θ_IR = ${fmt(thetaIr.value, 2)} est ≈ ${fmt(etiUniforme, 2)}. Or e_L = ${fmt(eL.value, 2)}, plafonnée à l'élasticité de chaque tranche (pondérée par ${fmt(partActifs * 100, 0)} % de revenus d'activité), retenue pour l'effet d'offre, ${thetaReel > thetaIr.value ? `la dépasse en effet réel : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) excède la réponse totale dont elle devrait n'être qu'une partie, et la part non réelle de θ tombe à 0 à plein effet d'offre.` : `reste en deçà : la part réelle de la réponse (θ_réel ≈ ${fmt(thetaReel, 2)}) est une partie de la réponse totale θ.`} Les deux chiffres viennent de littératures différentes (offre de travail agrégée pour e_L, élasticité du revenu imposable pour θ). En outre, l'effet d'offre et les emplois liés au coût du travail (E12) passent au solde par ε_offre = ${pctTxt(epsOffre.value)} sur toutes les recettes publiques : une hausse de 1 % de l'IR ${gapCentral < 0 ? `coûte ${md(-gapCentral)}` : `rapporte ${md(gapCentral)}`} au solde primaire en ${endYear}. Le seuil de rentabilité de la question 1 se lit donc sur une élasticité réelle uniforme (toutes les tranches), non sur θ. Résolu en mode microsimulé Day 2b (défaut actif, policyengine-fr) : chaque tranche impose e_L ≤ ETI et le schéma garantit θ_réel ≤ θ_ETI ≤ θ_total — IR (+${fmt(irMs.reference_param, 0)} %) : ${fmt(irMs.theta_real_micro.central, 3)} ≤ ${fmt(irMs.theta_eti_micro.central, 3)} ≤ ${fmt(irMs.theta_total_with_emigration.central, 3)} ; CSG (+${fmt(csgMs.reference_param, 0)} pt) : ${fmt(csgMs.theta_real_micro.central, 3)} ≤ ${fmt(csgMs.theta_eti_micro.central, 3)} ≤ ${fmt(csgMs.theta_total_with_emigration.central, 3)}.`,
       statut: 'Résolu en mode microsimulé Day 2b (policyengine-fr, actif par défaut, §4ter) ; tension Day 1 documentée sur mc=off (question 6 de la note de modèle).',
     },
   ]
@@ -362,7 +373,7 @@ export function buildInternalDerivations(P) {
   const irSensitivity = [
     { id: 'central', label: `Base actuelle (e_L = ${fmt(P['offre.e_L'], 2)}, part actifs IR = ${fmt(P['offre.ir.part_actifs'] * 100, 1)} %, parts TMI 30 % = ${fmt(P['offre.ir.tranche.30.parts'], 1)})`, p: P },
     { id: 'stat53_16', label: 'Audit DGFiP Stat 53 (parts TMI 30 % = 1,6)', p: pParts16 },
-    { id: 'el_040', label: 'Sensibilité e_L = 0,40 (ancien centre, Chetty et al. 2011, non corrigé du biais de publication)', p: resolveParams({ 'offre.e_L': 0.40 }) },
+    { id: 'el_040', label: 'Sensibilité : 0,40 dans toutes les tranches, θ prop. compris (le moteur garde comp.theta.ir) (ancien centre, Chetty et al. 2011, non corrigé du biais de publication)', p: resolveParams(elasticiteUniforme(0.40)) },
   ].map(({ id, label, p: Pi }) => {
     const sig = sigmaFiscalCase('ir', Pi, 'value')
     return {
@@ -471,9 +482,9 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
 
   const eL = PARAM_BY_ID['offre.e_L']
   const irRef30 = lastRow(ref30)
-  const irGapLow = irPrimaryGap30(eL.low, irRef30)
-  const irGapCentral = irPrimaryGap30(eL.value, irRef30)
-  const irGapHigh = irPrimaryGap30(eL.high, irRef30)
+  const irGapLow = irPrimaryGap30('low', irRef30)
+  const irGapCentral = irPrimaryGap30('value', irRef30)
+  const irGapHigh = irPrimaryGap30('high', irRef30)
   const debtB3 = debt30AtBeta(PARAM_BY_ID['dette.beta'].value)
   const debtB0 = debt30AtBeta(0)
 
@@ -483,7 +494,7 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
       titreClair: 'Effet économique d\'une hausse de l\'impôt sur le revenu',
       ceQueCest: 'Selon la sensibilité retenue pour l\'offre de travail, une hausse de l\'impôt sur le revenu peut soit rapporter des recettes à long terme, soit freiner suffisamment l\'activité pour peser sur le solde.',
       valeurRetenue: `Sensibilité travail ${fmt(eL.value, 2)} (fourchette ${fmt(eL.low, 2)} à ${fmt(eL.high, 2)})`,
-      impactLabel: `À 30 ans pour +1 % d'IR : ${fmt(irGapHigh, 1, { signed: true })} Md€ (cas bas, e_L = ${fmt(eL.high, 2)}) à ${fmt(irGapLow, 1, { signed: true })} Md€ (cas haut, e_L = ${fmt(eL.low, 2)}), centre ${fmt(irGapCentral, 1, { signed: true })} Md€`,
+      impactLabel: `À 30 ans pour +1 % d'IR : ${fmt(irGapHigh, 1, { signed: true })} Md€ (cas bas) à ${fmt(irGapLow, 1, { signed: true })} Md€ (cas haut), centre ${fmt(irGapCentral, 1, { signed: true })} Md€`,
       statut: 'estimé (analyse interne)',
     },
     {
