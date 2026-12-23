@@ -6,6 +6,7 @@ import { resolveParams, interpolateSeries } from './params.js'
 import { BLOCKS, LEVER_BY_ID, leversToInstruments } from './levers.js'
 import { runModule } from './modules.js'
 import { coreSupplyLines } from './supply.js'
+import { structuralRate, transitoryGap, unemploymentLines } from './unemployment.js'
 
 export const START_YEAR = 2026
 /** Première année sans la CEBGE en droit en vigueur (LFI 2026, art. 12 : fin au 31 décembre 2026 ; ref.mesures_temp.cebge). */
@@ -159,7 +160,6 @@ export function projectScenario(options = {}) {
   const spb0 = P['ref.spb_2026'] / 100
   // Mesures temporaires du solde de référence 2026 retirées en droit en vigueur (État seulement) : CEBGE à partir de 2027.
   const tempOut = (t) => (START_YEAR + t >= CEBGE_FIRST_YEAR_WITHOUT ? P['ref.mesures_temp.cebge'] / 100 : 0)
-  const ub = P['base.chomage_ref']
   const corAt = (y) => interpolateSeries(P['ref.derive.a_retraites'], y)
   const share = (kind, b) => P[`bloc.part_${kind}.${SECU[b]}`]
   // Dérive d(t) = dA + dB mesurée depuis l'année de base 2025 (note, D7) ; (a) retraites (écart COR à 2025) + santé -> sécurité sociale ;
@@ -184,6 +184,12 @@ export function projectScenario(options = {}) {
   ].filter((l) => l.yS.some((v) => v !== 0))
   const yOf = (t) => ysLines.reduce((sum, l) => sum + l.yS[t], 0)
 
+  // ---- Chômage (E12) : taux structurel u*(t), écart transitoire c(t), effets des mesures sur u* (Δu*), Okun sur yD ----
+  const uLines = unemploymentLines(instruments, P, N).map((l) => ({ id: l.id, libelle: l.libelle, du: l.cas[ysCase] }))
+  const uStarAt = (t) => structuralRate(P, START_YEAR + t)
+  const uGapAt = (t) => transitoryGap(P, START_YEAR + t)
+  const uReformsAt = (t) => uLines.reduce((sum, l) => sum + l.du[t], 0)
+
   // ---- État initial : 2025 observé ----
   let YbPrev = P['base.pib.2025']
   let YbExogPrev = P['base.pib.2025']
@@ -192,7 +198,9 @@ export function projectScenario(options = {}) {
   let iAvgPrev = P['dette.i_moy_2025'] / 100
   let ratioPrev = Dprev / YbPrev
   let ratioRef = null
-  let uPrev = ub
+  // 2025 : écart nul au taux structurel (observé 7,7 % contre u* ≈ 7,8 %), comme l'ancienne convention u(2025) = u_ref.
+  let uStarPrev = structuralRate(P, START_YEAR - 1)
+  let uPrev = uStarPrev
   let deltaPiPhilPrev = 0
   let relDefl = 1
   let relCpi = 1
@@ -214,7 +222,7 @@ export function projectScenario(options = {}) {
     let slackProb = 0
     if (demandRegime === 'recession' || demandRegime === 'elb') slackProb = 1
     else if (demandRegime === 'endogene') {
-      const z = (uPrev - ub) - P['dem.slack.z_mid']
+      const z = (uPrev - uStarPrev) - P['dem.slack.z_mid'] // écart du chômage de l'an passé à son taux structurel
       slackProb = 1 / (1 + Math.exp(-P['dem.slack.gamma'] * z))
     }
 
@@ -319,8 +327,12 @@ export function projectScenario(options = {}) {
     const D = Dprev + INT - primary
     const ratio = D / Y
 
-    // E12 : Okun, en points
-    const u = ub - kappa * 100 * gap
+    // E12 : chômage = taux structurel + écart transitoire + effets des mesures sur u* − Okun sur la demande seule (points)
+    const uStar = uStarAt(t)
+    const uGap = uGapAt(t)
+    const uReforms = uReformsAt(t)
+    const uDemand = -kappa * 100 * yD
+    const u = uStar + uGap + uReforms + uDemand
 
     for (const b of BLOCKS) {
       blocks[b].push({
@@ -339,7 +351,7 @@ export function projectScenario(options = {}) {
       balance, balanceRatio: balance / Y, primaryBalance: primary, primaryBalanceRatio: primary / Y,
       refPrimaryExog: refExogTot,
       revenue, interest: INT, interestRatio: INT / Y, avgRate: iAvg, newRate: iNew, riskPremium: premium, spreadCapped,
-      debt: D, debtRatio: ratio, unemployment: u, byInstrument: perInstrument, driftA: dA, driftB: dB, tempMeasuresOut: tempOut(t), issuanceRate: iStar,
+      debt: D, debtRatio: ratio, unemployment: u, uStar, uGap, uReforms, uDemand, byInstrument: perInstrument, driftA: dA, driftB: dB, tempMeasuresOut: tempOut(t), issuanceRate: iStar,
       slackProb, deltaPiCpi, deltaPiDefl, inflFiscal, oatiAdj,
     })
 
@@ -371,7 +383,7 @@ export function projectScenario(options = {}) {
     levels.push(lv)
 
     if (ratioRef === null) ratioRef = ratio
-    YbPrev = Yb; YbExogPrev = YbExog; Dprev2 = Dprev; Dprev = D; iAvgPrev = iAvg; ratioPrev = ratio; uPrev = u
+    YbPrev = Yb; YbExogPrev = YbExog; Dprev2 = Dprev; Dprev = D; iAvgPrev = iAvg; ratioPrev = ratio; uPrev = u; uStarPrev = uStar + uReforms
     deltaPiPhilPrev = deltaPiPhil
   }
 
@@ -379,6 +391,7 @@ export function projectScenario(options = {}) {
     horizon: horizon.id, startYear: START_YEAR, endYear: horizon.endYear, years, total, blocks, decomposition,
     demandRegime, endogenousInflation, phasingYears,
     supply: { cas: ysCase, lignes: ysLines.map(({ id, libelle, origine, statut, nomCourt, sigma, L, t0, yS }) => ({ id, libelle, origine, statut, nomCourt, cas: ysCase, sigma, L, t0, yS })) },
+    chomage: { cas: ysCase, lignes: uLines.map(({ id, libelle, du }) => ({ id, libelle, cas: ysCase, du })) },
     modules: moduleRuns.map(({ id, titre, statut, flux, explications }) => ({ id, titre, statut, flux, explications })),
     instruments: instruments.map(({ id, source }) => ({ id, source })),
   }

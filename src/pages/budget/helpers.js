@@ -4,6 +4,7 @@
 import { LEVERS, LEVER_BY_ID, BLOCKS } from '../../engine/levers.js'
 import { PARAM_BY_ID, ESTIMATED_STATUSES, isEstimated } from '../../engine/params.js'
 import { SUPPLY_BY_LEVER, impliedJobs, roundJobs, supplyForCase } from '../../engine/supply.js'
+import { UNEMPLOYMENT_EFFECTS } from '../../engine/unemployment.js'
 import { LVT_SCENARIO_BY_CODE } from '../../engine/lvt-snapshot.js'
 import { MACRO_VARIANT_BY_ID, matchesScenario, NEUTRAL_SCENARIOS } from './presets.js'
 import { STRESS_TEST_BY_ID } from './stressTests.js'
@@ -572,7 +573,8 @@ export function moduleBlockRows(result, t, moduleId) {
 
 /** Identifiants de paramètres à expliquer pour les leviers actifs, les effets d'offre, un comparateur macroéconomique ou un stress-test. */
 export function paramIdsFor(values, result, macroId = null, stressId = null) {
-  const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.beta']
+  const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.beta',
+    'base.chomage', 'emploi.u_star.2025', 'emploi.u_star.2040', 'emploi.prev.2027', 'emploi.prev.2029', 'emploi.ecart.annee_fermeture', 'emploi.ecart.persistance']
   if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) ids.push(...MACRO_VARIANT_BY_ID[macroId].paramIds)
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) ids.push(...STRESS_TEST_BY_ID[stressId].paramIds)
   for (const l of LEVERS) {
@@ -586,6 +588,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
     const reg = SUPPLY_BY_LEVER[l.id]
     if (reg) ids.push(...(reg.sigma ? [reg.sigma] : reg.sigmaParams), reg.L, reg.t0)
     if (reg?.emplois) ids.push(reg.emplois)
+    ids.push(...(UNEMPLOYMENT_EFFECTS.find((e) => e.lever === l.id)?.params ?? []))
   }
   for (const line of result?.supply?.lignes ?? []) {
     const reg = SUPPLY_BY_LEVER[line.id]

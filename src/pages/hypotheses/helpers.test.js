@@ -162,7 +162,7 @@ describe('Hypothèses : catalogue des leviers et σ', () => {
     expect(byId.age_legal.unitYieldDown).toBeCloseTo(-3.90, 6)
     expect(byId.age_legal.rampText).toContain('2028')
     expect(byId.age_legal.rampText).toContain('2029')
-    expect(byId.travail_assurance_chomage.supply.mode).toBe('décidé')
+    expect(byId.travail_assurance_chomage.supply.mode).toBe('calculé')
     expect(byId.dep_enseignement.supply.mode).toBe('décidé')
     expect(byId.dep_defense.supply).toBeNull()
 

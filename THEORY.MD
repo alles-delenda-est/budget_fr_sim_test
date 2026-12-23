@@ -1,6 +1,6 @@
 # THEORY.MD — Simulateur Budget France
 
-*Living document: rewritten as understanding changes, not appended. Last rewrite: 21 Dec 2026.*
+*Living document: rewritten as understanding changes, not appended. Last rewrite: 22 Dec 2026.*
 
 ## Problem thesis
 
@@ -23,13 +23,15 @@ calculation, and carries one of two statuses:
 A lever with no estimate yet in use is « à valider », never « estimé ». The status always describes what the
 engine actually does with the number.
 
-**Unemployment should respond by channel, not by one Okun line.** Today E12 lets every GDP effect, supply
-included, lower unemployment through Okun's law. That overstates the employment effect of supply reforms that
-work through participation (retirement age, migration) or productivity (education, corporate tax, land tax).
-The working theory: u(t) = u*(t) − κ·yD(t), with Okun applied to the demand gap only, u* converging from the
-observed 8.2 % towards a structural rate (COR long-run assumption 7 %), and shifted only by labour-market
-levers (unemployment insurance, Hartz-type packages). Participation levers move employment and the labour
-force together, leaving u roughly unchanged.
+**Unemployment responds by channel, not by one Okun line (since 22 Dec 2026).** u = u* + c + Σ Δu* − κ·yD.
+The structural rate u* drifts from 7.8 % to 7.0 % by 2040. A transitory gap c follows the Banque de France
+forecast and closes by 2032; it is not called "cyclical", because weak policy expectations may explain it as
+much as weak demand. Okun applies to demand only. Reforms move u* through named channels: labour-tax wedge,
+unemployment insurance, and a temporary waiting effect of the retirement age. Letting every supply effect lower
+unemployment was wrong for reforms that work through participation or productivity. Where a lever's GDP and
+unemployment effects describe the same people returning to work, both must come from one employment change, or the
+two numbers contradict each other (they did, by a factor of about 2.7, for unemployment insurance). Labour taxes and
+the retirement age are different: supply and wage bargaining, or work and waiting, are separate channels.
 
 **Demand effects of transfers are asymmetric.** A pension cut reaches households with a higher propensity to
 spend than a pension rise does (liquidity-constrained retirees), so a single multiplier for both directions is
@@ -43,7 +45,7 @@ already removed must be netted.
 
 Change the meaning of the labels first, then switch the numbers on, one concern at a time, because each σ or
 u* change moves headline results and needs the owner's review of the economics, not only the code. The
-unemployment model comes before the levers that route through it. Each calculation change ships with a worked
+unemployment model came first, because later levers route through it. Each calculation change ships with a worked
 example table (inputs → σ or u → GDP, unemployment, balance in 2030 and 2040) that an economist can check by
 hand, and with tests that pin the central values.
 
@@ -57,10 +59,12 @@ hand, and with tests that pin the central values.
 
 ## Open questions
 
-- How large is the tax clawback on high pensions (38 % in the catalogue, 32 % in our review, 22–25 % at IPP)?
-  A `policyengine-fr` run should settle it before the pension cap is re-enabled.
-- Retirement age and unemployment: the transitional "waiting room" effect on seniors is plausible but
-  its size (≈ +0.15 pt per year of age, fading) is not yet sourced.
+- How large is the tax clawback on high pensions? Our `policyengine-fr` run gives about 40 % on the slice above
+  2 000 €/month, but it over-represents rich pensioner couples; other evidence points to 22–32 %.
+- Labour-tax cuts: our central effect on unemployment is under half of the Mésange model's. Which is closer?
+- The retirement-age effect on unemployment (+0.15 pt per year of age, peaking after 5 years) has no published
+  source for its size or its fading.
+- Unemployment does not feed the budget: a lower u* path saves no benefits and adds no GDP in the reference.
 - Education reforms act with very long lags (primary reforms reach the labour market after ~17 years);
   most of their effect falls beyond 2060, so their budget relevance inside the horizon is small even when
   the effect is large.

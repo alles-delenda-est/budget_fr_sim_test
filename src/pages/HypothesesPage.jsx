@@ -285,8 +285,8 @@ export default function HypothesesPage() {
         <p className="sb-help">
           Les effets d'offre <code>σ</code> des impôts (cotisations, CSG, TVA, IR, IS) sont <strong>calculés</strong> dans{' '}
           <code>supply.js</code> à partir de <code>offre.e_L</code> ({fmt(P['offre.e_L'], 2)}) et du coût d'usage du capital
-          (IS). Ceux de l'âge légal, de l'assurance chômage et de l'enseignement sont <strong>décidés</strong> d'après la
-          revue de preuves.
+          (IS). Celui de l'assurance chômage est calculé à partir de son effet sur le chômage structurel (E12). Ceux de
+          l'âge légal et de l'enseignement sont <strong>décidés</strong> d'après la revue de preuves.
         </p>
         <div className="hyp-table-wrap">
           <table className="hyp-table">

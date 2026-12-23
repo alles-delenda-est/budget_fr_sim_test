@@ -1,5 +1,7 @@
 # Vérification primaire des paramètres « de mémoire » et « à collecter » (Day 0 — 24 nov. 2026)
 
+> **Mise à jour du 22 déc. 2026 :** `emploi.kappa` passe de 0,4 (0,3–0,5) à 0,35 (0,30–0,45) et ne porte plus que sur la demande (`docs/model-note.md`, E12).
+
 > **Objet :** Faire passer l'ensemble des **17 paramètres `de mémoire`** et **8 paramètres `à collecter`** initiaux de `src/engine/params.js` par des sources primaires officielles ou de la littérature publiée (exigence de `docs/model-note.md` §4 avant le 10 décembre), **sans modifier aucune valeur centrale macroéconomique** sans décision explicite de Patrick (zéro dérive sur la trajectoire de référence, les comparateurs et les fixtures LVT Day 0).
 >
 > Chaque chiffre est étiqueté **`read`** (PDF / API officielle téléchargés et inspectés directement), **`secondary`** (synthèse ou résumé académique), ou **`assumed`** (choix de modélisation).
