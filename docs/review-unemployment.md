@@ -1,6 +1,6 @@
 # Revue des sources : chômage structurel et effets des réformes (déc. 2026)
 
-> Rapport de recherche (en anglais) rédigé par un agent Claude le 20 déc. 2026, reproduit tel quel ci-dessous. Les valeurs **retenues par Patrick** les 21 et 22 déc. 2026 figurent dans `docs/model-note.md` (E12) et priment sur les propositions du rapport : départ à 7,8 % en 2025 (et non 8,2 %), écart transitoire refermé en 2032, assurance chômage exprimée en % de la dépense.
+> Rapport de recherche (en anglais) rédigé par un agent Claude le 20 déc. 2026, reproduit tel quel ci-dessous. Les valeurs **retenues par Patrick** les 21 et 22 déc. 2026 figurent dans `docs/model-note.md` (E12) et priment sur les propositions du rapport : départ à 7,8 % en 2025 (et non 8,2 %), écart transitoire refermé en 2032, assurance chômage exprimée en % de la dépense. Le §4, point 1, dit les emplois des cotisations « already inside σ » : ce n'est pas le cas de notre σ, tiré d'une élasticité d'offre de travail (recoupement Mésange dans E12).
 
 ---
 

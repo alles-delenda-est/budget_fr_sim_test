@@ -31,7 +31,10 @@ unemployment insurance, and a temporary waiting effect of the retirement age. Le
 unemployment was wrong for reforms that work through participation or productivity. Where a lever's GDP and
 unemployment effects describe the same people returning to work, both must come from one employment change, or the
 two numbers contradict each other (they did, by a factor of about 2.7, for unemployment insurance). Labour taxes and
-the retirement age are different: supply and wage bargaining, or work and waiting, are separate channels.
+the retirement age are different: supply and wage bargaining, or work and waiting, are separate channels. The jobs a
+labour-tax cut creates through wage bargaining therefore add their own output and benefit savings to the ledger.
+With them, our employer-contribution effect matches the Insee/Treasury Mésange model and the CSG effect comes close (0.39 %
+against 0.45 % of GDP); without, they were about half.
 
 **Demand effects of transfers are asymmetric.** A pension cut reaches households with a higher propensity to
 spend than a pension rise does (liquidity-constrained retirees), so a single multiplier for both directions is
@@ -57,14 +60,19 @@ hand, and with tests that pin the central values.
 - The IR supply effect is the only computed σ that carried an « estimé » flag; the other fiscal σ are computed
   from the same labour-supply elasticity and are labelled through their parameters.
 
+- Tax clawback on pension cuts: IPP note 129 (administrative pension records) gives 21 % for all pensions, 26 % for
+  pensioners above 2 000 €/month and 32 % above 3 000 €. Our own microsimulation runs 10 points higher because its
+  synthetic population puts too many high pensions in rich couples. Use IPP until that is recalibrated.
+
 ## Open questions
 
-- How large is the tax clawback on high pensions? Our `policyengine-fr` run gives about 40 % on the slice above
-  2 000 €/month, but it over-represents rich pensioner couples; other evidence points to 22–32 %.
-- Labour-tax cuts: our central effect on unemployment is under half of the Mésange model's. Which is closer?
+- Income tax: our GDP effect is about twice Mésange's, so a cut slightly pays for itself. Is the progressive-rate
+  argument strong enough to justify that, or should σ for income tax come down?
+- Several large reforms together push unemployment below anything the evidence covers. Cap the total (−1.5 pt)?
 - The retirement-age effect on unemployment (+0.15 pt per year of age, peaking after 5 years) has no published
   source for its size or its fading.
-- Unemployment does not feed the budget: a lower u* path saves no benefits and adds no GDP in the reference.
+- In the reference path, falling unemployment saves no benefits and adds no GDP (growth is exogenous). Only the
+  effects of reforms reach the budget.
 - Education reforms act with very long lags (primary reforms reach the labour market after ~17 years);
   most of their effect falls beyond 2060, so their budget relevance inside the horizon is small even when
   the effect is large.

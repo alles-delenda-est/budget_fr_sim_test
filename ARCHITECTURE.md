@@ -112,7 +112,7 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 - **E9 — Taux à l'émission** : `i*` est la moyenne pondérée BTF / OAT 2–8 ans / OAT 10 ans+ (≈ `4,38 %`). Prime de risque linéaire `β * (ratio(t-1) − ratio(2026)) * 100` (`β = 3 pb/pt`, fourchette `1–5`), bornée à `[0, 25 %]`.
 - **E10 — Taux moyen du stock** : `i_moy(t) = (1 − φ) i_moy(t-1) + φ i_new(t)` avec `φ = min(1, 1/M + max(0, D(t-1) − D(t-2)) / D(t-1))`, `M = 8,45 ans`.
 - **E11 — Intérêts et dette** : `INT(t) = i_moy(t) * D(t-1)` (ventilé par bloc via `bloc.part_interets.*`) et `D(t) = D(t-1) + INT(t) − primary(t)`.
-- **E12 — Chômage** (`src/engine/unemployment.js`) : `u(t) = u*(t) + c(t) + Σ Δu*_j(t) − κ × 100 × yD(t)`. `u*` : taux structurel (7,8 % en 2025 → 7,0 % en 2040) ; `c` : écart transitoire (prévision Banque de France jusqu'en 2029, refermé en 2032) ; `Δu*_j` : effet des mesures (coin fiscal, assurance chômage, âge légal) ; Okun sur la demande seule (`κ = 0,35`). `u` n'entre pas dans le solde ; il n'agit sur les montants que par le régime de demande `endogene`.
+- **E12 — Chômage** (`src/engine/unemployment.js`) : `u(t) = u*(t) + c(t) + Σ Δu*_j(t) − κ × 100 × yD(t)`. `u*` : taux structurel (7,8 % en 2025 → 7,0 % en 2040) ; `c` : écart transitoire (prévision Banque de France jusqu'en 2029, refermé en 2032) ; `Δu*_j` : effet des mesures (coin fiscal, assurance chômage, âge légal) ; Okun sur la demande seule (`κ = 0,35`). Les emplois dus aux impôts sur le travail ont leur ligne d'offre (`<levier>:emploi`, `wedgeEmploymentLines`) : PIB et allocations chômage économisées. Le reste de `u` n'agit sur les montants que par le régime de demande `endogene`.
 
 ### 3.3 Catalogue des leviers et modules
 - **15 leviers actifs (`LEVERS`)** :

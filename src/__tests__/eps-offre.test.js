@@ -67,8 +67,8 @@ describe('fisc.eps_offre (D13)', () => {
       const demande = d.lines.find((l) => l.kind === 'demande').montant
       expect(demande).toBeCloseTo(P['fisc.eps'] * r.total[t].yD * r.total[t].gdpBase, 6)
       for (const l of d.lines.filter((x) => x.kind === 'offre')) {
-        const src = r.supply.lignes.find((s) => s.id === l.leverId)
-        expect(l.montant).toBeCloseTo(P['fisc.eps_offre'] * src.yS[t] * r.total[t].gdpBase, 6)
+        const src = r.supply.lignes.find((s) => `offre:${s.id}` === l.key)
+        expect(l.montant).toBeCloseTo((P['fisc.eps_offre'] * src.yS[t] + (src.alloc?.[t] ?? 0)) * r.total[t].gdpBase, 6)
       }
     }
   })

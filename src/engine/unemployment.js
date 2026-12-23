@@ -6,7 +6,7 @@
 // κ     : loi d'Okun, sur l'écart de DEMANDE seulement (les effets d'offre passent par Δu*).
 import { LEVER_BY_ID } from './levers.js'
 import { PARAM_BY_ID } from './params.js'
-import { supplyPhase } from './supply.js'
+import { supplyPhase, partReelle } from './supply.js'
 
 const finite = (v) => Number.isFinite(v)
 const U_STAR_FROM = 2025
@@ -52,7 +52,9 @@ export function ageProfile(tau, pic, fin) {
 // Leviers fiscaux sur le travail : part du rendement qui pèse sur le coin fiscal (1 = entièrement).
 const WEDGE_LEVERS = {
   cotis_patronales: { part: null, libelle: 'Cotisations patronales : coin fiscal et chômage structurel' },
-  csg: { part: 'offre.csg.part_actifs', libelle: 'CSG : coin fiscal et chômage structurel' },
+  // CSG : une part est déductible de l'IR ; le coin fiscal ne bouge que du montant net (même base que σ, supply.js)
+  csg: { part: 'offre.csg.part_actifs', netParams: ['offre.csg.part_deductible', 'offre.csg.tmi_salarie'],
+    net: (P) => 1 - P['offre.csg.part_deductible'] * P['offre.csg.tmi_salarie'] / 100, libelle: 'CSG : coin fiscal et chômage structurel' },
   ir: { part: 'offre.ir.part_actifs', libelle: 'Impôt sur le revenu : coin fiscal et chômage structurel' },
   tva_normal: { part: 'emploi.coin.part_travail.tva', libelle: 'TVA (taux normal) : coin fiscal et chômage structurel' },
   tva_tous_taux: { part: 'emploi.coin.part_travail.tva', libelle: 'TVA (tous taux) : coin fiscal et chômage structurel' },
@@ -61,7 +63,8 @@ const WEDGE_LEVERS = {
 /** Registre des effets sur le chômage structurel : levier => canal et paramètres lus. */
 export const UNEMPLOYMENT_EFFECTS = [
   ...Object.entries(WEDGE_LEVERS).map(([lever, w]) => ({ lever, libelle: w.libelle, canal: 'coin',
-    params: ['emploi.u.coin', 'emploi.remuneration_salaries.2025', 'emploi.u.lag.coin', ...(w.part ? [w.part] : [])] })),
+    params: ['emploi.u.coin', 'emploi.remuneration_salaries.2025', 'emploi.u.lag.coin', ...(w.part ? [w.part] : []), ...(w.netParams ?? []),
+      'emploi.productivite_retour', 'base.unedic.allocations', 'comp.offset.prestations'] })),
   { lever: 'travail_assurance_chomage', libelle: 'Assurance chômage : retour à l\'emploi et chômage structurel', canal: 'assurance_chomage',
     params: ['emploi.u.assurance_chomage', 'offre.lag.assurance_chomage', 'offre.t0.assurance_chomage'] },
   { lever: 'age_legal', libelle: 'Âge légal : attente des seniors sur le marché du travail (temporaire)', canal: 'age_legal',
@@ -79,8 +82,7 @@ function leverDeltaU(effect, inst, P, ranges, k, t) {
   if (!finite(size) || size === 0) return 0
   const pick = (id) => ranges[id][k]
   if (effect.canal === 'coin') {
-    const lever = LEVER_BY_ID[effect.lever]
-    const rend = lever.rendement(P)
+    const rend = LEVER_BY_ID[effect.lever].rendement(P) * (WEDGE_LEVERS[effect.lever].net?.(P) ?? 1)
     const part = WEDGE_LEVERS[effect.lever].part ? pick(WEDGE_LEVERS[effect.lever].part) : 1
     const d1 = P['emploi.remuneration_salaries.2025']
     if (!finite(rend) || !(d1 > 0)) return 0
@@ -115,7 +117,57 @@ export function unemploymentLines(instruments, P, nYears) {
       cas.bas.push(Math.max(...v)); cas.central.push(v[1]); cas.haut.push(Math.min(...v))
     }
     if (['bas', 'central', 'haut'].every((c) => cas[c].every((v) => v === 0))) continue
-    lines.push({ id: inst.id, libelle: effect.libelle, cas })
+    lines.push({ id: inst.id, libelle: effect.libelle, canal: effect.canal, cas })
   }
   return lines
+}
+
+/**
+ * Effet budgétaire des emplois créés ou détruits par un impôt sur le travail (demande de Patrick du 23 déc. 2026), tiré des lignes Δu* :
+ *   yS(t)    = −Δu*(t) / 100 / (1 − u) × productivité relative : production, passée au solde par ε_offre (E7) ;
+ *   alloc(t) = −Δu*(t) / u × allocations chômage / PIB × (1 − décalage prestations) : allocations nettes économisées.
+ * u : chômage observé (base.chomage, 2026) ; avec le taux de 2025 (7,7 %), l'économie d'allocations serait 6 % plus forte : choix prudent. S'ajoute à σ : e_L mesure les heures et la participation, pas le chômage.
+ * Assurance chômage : σ est déjà calculé depuis Δu* et l'économie d'allocations est la mesure elle-même. Âge légal : l'emploi est
+ * dans σ, les allocations dans comp.offset.age_legal. Ces deux leviers n'ont donc pas de ligne ici.
+ * Un σ explicite (options.sigma) remplace tout l'effet du levier sur le PIB : pas de ligne non plus.
+ */
+export function wedgeEmploymentLines(uLines, P, ysCase, explicit) {
+  const u = P['base.chomage'] / 100
+  const parPoint = P['emploi.productivite_retour'] / 100 / (1 - u)
+  const allocParPoint = P['base.unedic.allocations'] / P['base.pib.2025'] / P['base.chomage'] * (1 - P['comp.offset.prestations'])
+  if (!finite(parPoint) || !finite(allocParPoint)) return []
+  return uLines.filter((l) => l.canal === 'coin' && typeof (explicit?.[l.id] ?? undefined) !== 'object').map((l) => ({
+    id: `${l.id}:emploi`, leverId: l.id, libelle: `${LEVER_BY_ID[l.id].titre} : emplois liés au coût du travail (production et allocations chômage)`,
+    origine: 'emploi', statut: 'estimé (analyse interne)', nomCourt: `${LEVER_BY_ID[l.id].titre} : effet sur l'emploi`,
+    yS: l.cas[ysCase].map((du) => (du === 0 ? 0 : -du * parPoint)),
+    alloc: l.cas[ysCase].map((du) => (du === 0 ? 0 : -du * allocParPoint)),
+  })).filter((l) => l.yS.some((v) => v !== 0) || l.alloc.some((v) => v !== 0))
+}
+
+/**
+ * θ des cotisations patronales (comp.theta.cotis) mesure le rendement perdu « via l'emploi et les salaires » : la part due aux emplois
+ * de `wedgeEmploymentLines` est déjà comptée par E7, on la retire de θ (même règle que θ_réel pour σ, supply.js). Les θ de la CSG et
+ * de l'IR sont des élasticités du revenu déclaré des personnes en emploi : rien à retirer.
+ */
+export function thetaNetOfEmployment(inst, line, P) {
+  if (inst.id !== 'cotis_patronales' || !line) return inst.theta
+  const rend = LEVER_BY_ID[inst.id].rendement(P)
+  return inst.theta.map((th, t) => {
+    const size = inst.sizeByYear[t]
+    return size ? Math.max(0, th - partReelle(inst.id, (100 * line.yS[t]) / size, rend, P)) : th
+  })
+}
+
+/** Vrai si le levier est un impôt sur le travail, dont les emplois entrent dans le PIB et le solde. */
+export const hasWedgeChannel = (leverId) => Object.hasOwn(WEDGE_LEVERS, leverId)
+
+/** Effet sur le PIB (% par unité de levier, à plein effet) des emplois d'un impôt sur le travail : { low, value, high } ou null (affichage). */
+export function wedgeEmploymentPerUnit(leverId, P) {
+  if (!hasWedgeChannel(leverId)) return null
+  const tau = Math.ceil(P['emploi.u.lag.coin']) + 1
+  const inst = { id: leverId, source: 'levier', x: 1, start: 0, sizeByYear: Array(tau + 1).fill(1) }
+  const lines = unemploymentLines([inst], P, tau)
+  const at = (ysCase) => 100 * (wedgeEmploymentLines(lines, P, ysCase)[0]?.yS[tau] ?? 0)
+  // même convention que σ : low / high = petite / grande ampleur
+  return { low: at('haut'), value: at('central'), high: at('bas') }
 }

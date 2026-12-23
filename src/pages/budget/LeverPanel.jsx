@@ -2,6 +2,7 @@ import { useId, memo } from 'react'
 import { staticYield, effectiveRampFor, STRUCTURAL_LEVERS, QUALITATIVE_NOTES } from '../../engine/levers.js'
 import { START_YEAR } from '../../engine/project.js'
 import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
+import { hasWedgeChannel } from '../../engine/unemployment.js'
 import { PARAM_BY_ID, isEstimated } from '../../engine/params.js'
 import { fmt, groupedLevers, sliderStep } from './helpers'
 import { InfoPopover, StatusBadge, ParamInfo } from './InfoPopover'
@@ -36,6 +37,7 @@ const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCas
         {isEstimated(SUPPLY_BY_LEVER[lever.id]?.statut) && (
           <span className="sb-badge sb-badge-flag">{SUPPLY_BY_LEVER[lever.id].nomCourt} : {SUPPLY_BY_LEVER[lever.id].statut}</span>
         )}
+        {hasWedgeChannel(lever.id) && <span className="sb-badge sb-badge-flag">Effet sur l&apos;emploi : estimé (analyse interne)</span>}
         <InfoPopover label={lever.titre}>
           <span className="sb-info-line">{lever.aide}</span>
           <span className="sb-info-line">{unitLine}</span>

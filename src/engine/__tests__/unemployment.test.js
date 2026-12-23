@@ -34,7 +34,7 @@ describe('effets des mesures sur le chômage structurel (exemples chiffrés)', (
   // [mesure, bas (moins favorable), central, haut (plus favorable)] à plein effet, en points
   it.each([
     ['cotis_patronales', -1, -0.0674, -0.1349, -0.2698],
-    ['csg', -1, -0.1066, -0.2181, -0.4382],
+    ['csg', -1, -0.0830, -0.1698, -0.3411],
     ['ir', -10, -0.0597, -0.1257, -0.2591],
     ['tva_normal', -1, 0, 0, -0.0820],
     ['travail_assurance_chomage', -10, -0.18, -0.35, -0.53],
@@ -55,10 +55,53 @@ describe('effets des mesures sur le chômage structurel (exemples chiffrés)', (
   it('sans canal chômage : IS et enseignement ne déplacent pas u*', () => {
     for (const levers of [{ is: -5 }, { dep_enseignement: 20 }]) expect(run(levers).total.every((x) => x.uReforms === 0)).toBe(true)
   })
-  it('impôts et âge légal : Δu* ne modifie ni le PIB ni le solde ni la dette (pas de double compte avec σ)', () => {
-    const levers = { csg: -1, cotis_patronales: -1, ir: -10, age_legal: 1 }
+  it('impôts sur le travail : les emplois créés entrent dans le PIB et le solde (cotisations −1 point, exemple chiffré)', () => {
+    const levers = { cotis_patronales: -1 }
+    const r = run(levers)
+    const t = 2045 - 2026
+    const l = r.supply.lignes.find((x) => x.id === 'cotis_patronales:emploi')
+    const pts = 0.28 * (7.4 / 1536.2) * 100 // 0,135 point : élasticité × coin fiscal
+    expect(l.yS[t]).toBeCloseTo((pts / 0.918) * 0.85 / 100, 10) // +0,125 % du PIB
+    expect(l.alloc[t]).toBeCloseTo((pts / 8.2) * (37.2 / P['base.pib.2025']) * 0.8, 9) // ≈ 0,49 Md€ de 2025
+    expect(at(r, 2045).uReforms).toBeCloseTo(-pts, 10)
+    // repère : Mésange, ≈ 0,3 % du PIB à 10 ans pour 1 point
+    expect(100 * at(r, 2045).yS).toBeCloseTo(0.308, 2)
+    // l'effet passe au solde, allocations à la sécurité sociale
+    const sans = run(levers, { overrides: { 'emploi.u.coin': 0 } })
+    expect(at(r, 2045).primaryBalance).toBeGreaterThan(at(sans, 2045).primaryBalance)
+    const sansAlloc = run(levers, { overrides: { 'comp.offset.prestations': 1 } })
+    const d = (b) => r.blocks[b][t].stabilisers - sansAlloc.blocks[b][t].stabilisers
+    expect(d('securiteSociale')).toBeCloseTo(l.alloc[t] * at(r, 2045).gdpBase, 6)
+    expect(d('centrales')).toBeCloseTo(0, 9)
+  })
+  it('cotisations : la part de θ due à l\'emploi est retirée (pas de double compte) ; CSG et IR : θ inchangé', () => {
+    const leak = (id, o) => { const v = at(run({ [id]: -1 }, o), 2045).byInstrument[id]; return 1 - v.exPost / v.exAnte }
+    const sans = { overrides: { 'emploi.u.coin': 0 } }
+    expect(leak('cotis_patronales') - leak('cotis_patronales', sans)).toBeCloseTo(-(0.1249 * 36.4) / 100, 3)
+    for (const id of ['csg', 'ir']) expect(leak(id)).toBeCloseTo(leak(id, sans), 12)
+  })
+  it('IR et TVA : ligne emploi chiffrée ; TVA seulement dans un cas extrême (haut pour une baisse, bas pour une hausse)', () => {
+    const ligne = (id, x, ysCase) => run({ [id]: x }, { ysCase }).supply.lignes.find((l) => l.id === `${id}:emploi`)
+    const part = P['offre.ir.part_actifs']
+    expect(ligne('ir', -10, 'central').yS.at(-1)).toBeCloseTo((0.28 * 10 * part / 1536.2 * 100) / 0.918 * 0.85 / 100, 10)
+    expect(ligne('tva_normal', -1, 'central')).toBeUndefined()
+    expect(ligne('tva_normal', -1, 'bas')).toBeUndefined()
+    expect(ligne('tva_normal', -1, 'haut').yS.at(-1)).toBeGreaterThan(0)
+    expect(ligne('tva_normal', 1, 'haut')).toBeUndefined()
+    expect(ligne('tva_normal', 1, 'bas').yS.at(-1)).toBeLessThan(0)
+  })
+  it('cas ordonnés : bas ≤ central ≤ haut pour le PIB ; un σ explicite remplace aussi la ligne emploi', () => {
+    for (const x of [-1, 1]) {
+      const [b, c, h] = ['bas', 'central', 'haut'].map((ysCase) => run({ csg: x }, { ysCase }).supply.lignes.find((l) => l.id === 'csg:emploi').yS.at(-1))
+      expect(b).toBeLessThan(c)
+      expect(c).toBeLessThan(h)
+    }
+    expect(run({ csg: 1 }, { sigma: { csg: { sigma: 0, L: 5 } } }).supply.lignes).toEqual([])
+  })
+  it('âge légal : l\'attente des seniors ne modifie ni le PIB ni le solde (déjà dans σ et le report social)', () => {
+    const levers = { age_legal: 1 }
     const a = run(levers)
-    const b = run(levers, { overrides: { 'emploi.u.coin': 0, 'emploi.u.age_legal': 0 } })
+    const b = run(levers, { overrides: { 'emploi.u.age_legal': 0 } })
     a.total.forEach((x, t) => ['gdp', 'balance', 'debt'].forEach((k) => expect(x[k]).toBe(b.total[t][k])))
   })
   it('assurance chômage : σ suit Δu* (une seule variation d\'emploi), y compris quand le paramètre est remplacé', () => {

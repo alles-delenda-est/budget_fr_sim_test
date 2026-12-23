@@ -6,7 +6,7 @@ import { resolveParams, interpolateSeries } from './params.js'
 import { BLOCKS, LEVER_BY_ID, leversToInstruments } from './levers.js'
 import { runModule } from './modules.js'
 import { coreSupplyLines } from './supply.js'
-import { structuralRate, transitoryGap, unemploymentLines } from './unemployment.js'
+import { structuralRate, transitoryGap, unemploymentLines, wedgeEmploymentLines, thetaNetOfEmployment } from './unemployment.js'
 
 export const START_YEAR = 2026
 /** Première année sans la CEBGE en droit en vigueur (LFI 2026, art. 12 : fin au 31 décembre 2026 ; ref.mesures_temp.cebge). */
@@ -177,15 +177,21 @@ export function projectScenario(options = {}) {
 
   // ---- Effets d'offre (E5) : une ligne distincte et étiquetée par mesure, avec son cas (bas / central / haut) ----
   // Mesures du cœur (paramètres offre.*), modules (yS fourni par le module) et chemin externe : trois sources, mêmes lignes.
+  // Effets des mesures sur le chômage structurel (E12), puis emplois créés par les impôts sur le travail (PIB et allocations, E5 et E7).
+  const uCases = unemploymentLines(instruments, P, N)
+  const jobLines = wedgeEmploymentLines(uCases, P, ysCase, options.sigma)
+  for (const inst of instruments) if (inst.source === 'levier') inst.theta = thetaNetOfEmployment(inst, jobLines.find((l) => l.leverId === inst.id), P)
   const ysLines = [
     ...coreSupplyLines(instruments, P, N, options.sigma).map((l) => ({ id: l.id, libelle: l.libelle, origine: 'levier', statut: l.statut, nomCourt: l.nomCourt, sigma: l.sigma, L: l.L, t0: l.t0, yS: l.cas[ysCase] })),
+    ...jobLines,
     ...moduleRuns.filter((inst) => inst.yS).map((inst) => ({ id: inst.id, libelle: inst.titre, origine: 'module', yS: inst.yS[ysCase] })),
     { id: 'externe', libelle: 'Chemin yS externe', origine: 'externe', yS: years.map((_, t) => (Number.isFinite(options.yS?.[t]) ? options.yS[t] : 0)) },
-  ].filter((l) => l.yS.some((v) => v !== 0))
+  ].filter((l) => l.yS.some((v) => v !== 0) || l.alloc?.some((v) => v !== 0))
+  const allocOf = (t) => ysLines.reduce((sum, l) => sum + (l.alloc?.[t] ?? 0), 0)
   const yOf = (t) => ysLines.reduce((sum, l) => sum + l.yS[t], 0)
 
   // ---- Chômage (E12) : taux structurel u*(t), écart transitoire c(t), effets des mesures sur u* (Δu*), Okun sur yD ----
-  const uLines = unemploymentLines(instruments, P, N).map((l) => ({ id: l.id, libelle: l.libelle, du: l.cas[ysCase] }))
+  const uLines = uCases.map((l) => ({ id: l.id, libelle: l.libelle, du: l.cas[ysCase] }))
   const uStarAt = (t) => structuralRate(P, START_YEAR + t)
   const uGapAt = (t) => transitoryGap(P, START_YEAR + t)
   const uReformsAt = (t) => uLines.reduce((sum, l) => sum + l.du[t], 0)
@@ -305,7 +311,8 @@ export function projectScenario(options = {}) {
         perInstrument[inst.id].exPost += (1 - th) * a
       })
       // E7 : la demande passe au solde par ε (stabilisateurs), l'offre par le taux de prélèvements obligatoires (D13).
-      const stab = (eps * yD + epsOffre * yS) * share('recettes', b) * Yb
+      // Les allocations chômage économisées par les emplois créés (jobLines) vont à la sécurité sociale (Unédic).
+      const stab = ((eps * yD + epsOffre * yS) * share('recettes', b) + (b === 'securiteSociale' ? allocOf(t) : 0)) * Yb
       const inflBlk = b === 'securiteSociale' ? inflFiscal : 0
       const primary = ref + exAnte + behav + stab + inflBlk
       const interest = INT * share('interets', b)
@@ -357,7 +364,7 @@ export function projectScenario(options = {}) {
 
     // Décomposition de la variation du solde (Md€) : exacte par construction.
     // E7 : la demande passe par ε, chaque effet d'offre par ε_offre : on isole la part due à chaque effet d'offre.
-    const offreLvl = ysLines.map((l) => epsOffre * l.yS[t] * Yb)
+    const offreLvl = ysLines.map((l) => (epsOffre * l.yS[t] + (l.alloc?.[t] ?? 0)) * Yb)
     const lv = { Yb, ref: refTot, exAnte: exAnteTot, behav: behavTot, stab: stabTot, inflFiscal, offre: offreLvl, iAvg, INT, balance, Dprev, Dprev2, dA, dB }
     if (t > 0) {
       const q = levels[t - 1]
@@ -390,7 +397,7 @@ export function projectScenario(options = {}) {
   return {
     horizon: horizon.id, startYear: START_YEAR, endYear: horizon.endYear, years, total, blocks, decomposition,
     demandRegime, endogenousInflation, phasingYears,
-    supply: { cas: ysCase, lignes: ysLines.map(({ id, libelle, origine, statut, nomCourt, sigma, L, t0, yS }) => ({ id, libelle, origine, statut, nomCourt, cas: ysCase, sigma, L, t0, yS })) },
+    supply: { cas: ysCase, lignes: ysLines.map(({ id, leverId, libelle, origine, statut, nomCourt, sigma, L, t0, yS, alloc }) => ({ id, ...(leverId ? { leverId, alloc } : {}), libelle, origine, statut, nomCourt, cas: ysCase, sigma, L, t0, yS })) },
     chomage: { cas: ysCase, lignes: uLines.map(({ id, libelle, du }) => ({ id, libelle, cas: ysCase, du })) },
     modules: moduleRuns.map(({ id, titre, statut, flux, explications }) => ({ id, titre, statut, flux, explications })),
     instruments: instruments.map(({ id, source }) => ({ id, source })),

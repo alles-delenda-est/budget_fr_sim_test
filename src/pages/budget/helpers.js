@@ -281,8 +281,8 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     const lB = bSupplyById[sid]
     const lA = aSupplyById[sid]
     const meta = lB ?? lA
-    const mB = lB ? epsOffre * lB.yS[t] * tot.gdpBase : 0
-    const mA = lA ? epsOffre * lA.yS[t] * refTot.gdpBase : 0
+    const mB = lB ? (epsOffre * lB.yS[t] + (lB.alloc?.[t] ?? 0)) * tot.gdpBase : 0
+    const mA = lA ? (epsOffre * lA.yS[t] + (lA.alloc?.[t] ?? 0)) * refTot.gdpBase : 0
     offreTotalB += mB
     offreTotalA += mA
     const ySDelta = (lB ? lB.yS[t] : 0) - (lA ? lA.yS[t] : 0)
@@ -290,7 +290,7 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     const titre = LEVER_BY_ID[meta.id]?.titre ?? meta.libelle
     // Effet d'offre estimé (IR) : le libellé donne le statut et donc l'origine de l'estimation (littérature ou analyse interne).
     const label = isEstimated(meta.statut) ? `${meta.nomCourt ?? 'Effet d\'offre'} (${casText}) : ${meta.statut}` : `Effet d'offre (${casText}) : ${titre}`
-    return { key: `offre:${meta.id}`, kind: 'offre', leverId: meta.id, label, detail: meta.libelle, gdpPct: ySDelta * 100, montant: mB - mA }
+    return { key: `offre:${meta.id}`, kind: 'offre', leverId: meta.leverId ?? meta.id, label, detail: meta.libelle, gdpPct: ySDelta * 100, montant: mB - mA }
   })
   const stabB = BLOCKS.reduce((s, b) => s + result.blocks[b][t].stabilisers, 0)
   const stabA = BLOCKS.reduce((s, b) => s + reference.blocks[b][t].stabilisers, 0)

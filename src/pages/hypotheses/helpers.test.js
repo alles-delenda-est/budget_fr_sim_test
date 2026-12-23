@@ -19,7 +19,7 @@ import {
   buildInternalDerivations,
   buildPlainAssumptionsGuide,
   irPrimaryGap30,
-  irBreakEvenEL,
+  irBreakEvenEL, irPrimaryGap10,
   macroGrowthSourceLabel,
 } from './helpers.js'
 
@@ -90,10 +90,10 @@ describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le
     const be = irBreakEvenEL()
     expect(Math.abs(irPrimaryGap30(be))).toBeLessThan(1e-3)
     expect(q1.resume).toContain(`e_L ≈ ${fmt(be, 2)}`)
-    // θ_réel de l'IR pondéré par offre.ir.part_actifs = 68,9 % (DGFiP Stat n° 53) : seuil de rentabilité ≈ 0,364, au-dessus du centre e_L = 0,25 et sous le haut 0,40 (décision du 3 déc. 2026)
-    expect(be).toBeGreaterThan(0.33)
-    expect(be).toBeLessThan(0.39)
-    expect(be).toBeCloseTo(0.364, 2)
+    // θ_réel de l'IR pondéré par offre.ir.part_actifs = 68,9 % (DGFiP Stat n° 53) : seuil de rentabilité ≈ 0,27 depuis que les emplois liés au coût du travail
+    // entrent dans le PIB et le solde (23 déc. 2026 ; 0,364 avant), juste au-dessus du centre e_L = 0,25
+    expect(be).toBeGreaterThan(q('offre.e_L').value)
+    expect(be).toBeCloseTo(0.27, 2)
     expect(irPrimaryGap30(q('offre.e_L').value)).toBeGreaterThan(0)
     expect(irPrimaryGap30(q('offre.e_L').low)).toBeGreaterThan(0)
     expect(irPrimaryGap30(q('offre.e_L').high)).toBeLessThan(0)
@@ -101,9 +101,10 @@ describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le
     expect(q1.resume).toContain(`θ_réel = ${fmt(irMs.theta_real_micro.central, 2)}`)
     expect(q1.resume).toContain(`θ_ETI = ${fmt(irMs.theta_eti_micro.central, 2)}`)
     expect(q1.resume).toContain(`θ_total = ${fmt(irMs.theta_total_with_emigration.central, 2)}`)
-    expect(q1.statut).toContain('Day 2b')
-    expect(q1.statut).toContain('actif par défaut')
-    expect(q1.statut).toContain('policyengine-fr')
+    // 23 déc. 2026 : à dix ans, +10 % d'IR dégrade le solde primaire au cas central (mode par défaut)
+    expect(irPrimaryGap10().gap).toBeLessThan(0)
+    expect(q1.resume).toContain(`dégrade le solde primaire de ${fmt(-irPrimaryGap10().gap, 2)} Md€ en 2036`)
+    expect(q1.statut).toContain('Rouvert')
   })
 
   it('question 2 : ε_offre (central, bas et haut), ε lus dans PARAMS et recommandations de littérature', () => {

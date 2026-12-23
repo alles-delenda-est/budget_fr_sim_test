@@ -20,7 +20,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 | `src/engine/ir-tranches.js` | Barème de l'IR par tranche (`IR_TRANCHES`, `irTranches`, `coinMarginal`, `irDeltaLnNet`, `thetaIrTranches`) : revenus par tranche estimés (DGFiP, revenus 2024), coin marginal complet, données communes à σ de l'IR et à la dérivation de θ (`docs/review-day0-parameters.md` §9). |
 | `src/engine/internal-derivations.js` | Dérivations internes documentées (`deriveBAutres` sur Eurostat 1995–2024 → `0,03` pt/an ; `deriveMPrestations` par équivalence cumulée 4 ans FR-BDF dans E4 et recoupements *Mésange* → `0,45`), lues par la vue avancée de `HypothesesPage.jsx`. |
 | `src/engine/supply.js` | Effets d'offre E5 (`SUPPLY_EFFECTS`, `coreSupplyLines`, `supplyPhase`), `σ` calculé pour les 5 familles fiscales (cotisations, CSG, TVA, IR, IS) et `θ_non_réel` (`partReelle`, `thetaNonReel`) pour éviter tout double compte avec E5 + E7. |
-| `src/engine/unemployment.js` | Chômage E12 : `structuralRate` (u*), `transitoryGap` (c), `unemploymentLines` (Δu* par mesure, cas bas / central / haut ; haut = moins de chômage), `UNEMPLOYMENT_EFFECTS`. |
+| `src/engine/unemployment.js` | Chômage E12 : `structuralRate` (u*), `transitoryGap` (c), `unemploymentLines` (Δu* par mesure, cas bas / central / haut ; haut = moins de chômage), `wedgeEmploymentLines` (emplois des impôts sur le travail : PIB et allocations), `thetaNetOfEmployment`, `UNEMPLOYMENT_EFFECTS`. |
 | `src/engine/modules.js` | Contrat de module autonome (`validateModuleDefinition`, `moduleLeverValues`, `runModule`, `TEST_MODULE`). Un module n'écrit **jamais** dans la dette ni dans les intérêts et reçoit un `contexte` profondément gelé (`deepFreeze`). |
 | `src/engine/ndc-module.js` | `NDC_MODULE` (`comptes_notionnels_ndc`, `statut: 'estimé (analyse interne)'`, décision D8) : forme réduite stabilisant sur 15 cohortes (dès janvier 2028, `NDC_START_T = 2`, `NDC_RAMP_YEARS = 15`) la dérive post-2025 de `ref.derive.a_retraites` (COR juin 2026), avec `yS = 0` et respect de `comp.offset.prestations`. |
 | `src/engine/lvt-module.js` | `LVT_MODULE` (`taxe_valeur_sol`, `statut: 'estimé (analyse interne)'`, décisions D11 et D12) : taxe sur la valeur du sol à rendement égal (S1, S2, S3, IFI en option), dès 2027 ; transfert sécurité sociale → État (D11), capitalisation nette (plein effet dès 2027, plancher à 0) répartie par niveau, `a(locales)` et `a(centrales)` (D12), `flux[]` par bloc, `yS` central 0 (borne OCDE en haut, option désactivée par défaut). Inactif par défaut sur la page Budget. |
@@ -37,12 +37,12 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 - **E4** : Effet de demande en niveau, qui s'estompe (`λ = 0,7`), par catégorie de multiplicateur `dem.m.*`.
 - **E5** : Effets d'offre permanents sur le niveau du PIB (`yS`), isolés ligne par ligne avec cas `bas` / `central` / `haut` ordonnés par résultat PIB.
 - **E6** : PIB réalisé `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.
-- **E7 (D13)** : Passage au solde par deux coefficients distincts : `ε = 0,6` (`fisc.eps`) pour la demande `yD`, `ε_offre = 0,436` (`fisc.eps_offre`, fourchette révisée `0,34–0,47`, taux de prélèvements obligatoires 2025) pour l'offre `yS`.
+- **E7 (D13)** : Passage au solde par deux coefficients distincts : `ε = 0,6` (`fisc.eps`) pour la demande `yD`, `ε_offre = 0,436` (`fisc.eps_offre`, fourchette révisée `0,34–0,47`, taux de prélèvements obligatoires 2025) pour l'offre `yS`. S'y ajoutent les allocations chômage économisées par les emplois des impôts sur le travail (E12), au crédit de `securiteSociale`.
 - **E8** : Solde primaire par bloc = référence (`spb0` moins dérive `dA + dB`) + mesures ex post + stabilisateurs.
 - **E9** : Taux à l'émission `i_new = clamp(i* + min(SPREAD_MAX, β * (ratioPrev - ratioRef) * 100), 0, 25 %)`, avec `i*` pondéré BTF / OAT 2–8 ans / OAT 10 ans+ (≈ 4,38 %), `SPREAD_MAX = +400 pb` (`0,04`), et `β = 3 pb/pt` (fourchette 1–5) ancré sur 2026.
 - **E10** : Inertie du taux moyen du stock `φ = min(1, 1/M + max(0, ΔD)/D)`, `M = 8,45 ans`.
 - **E11** : Intérêts `INT = i_moy * D(t-1)` et dette `D(t) = D(t-1) + INT - primary` (ajustements stock-flux nuls).
-- **E12** : Chômage `u(t) = u*(t) + c(t) + Σ Δu*_j(t) − κ × 100 × yD(t)` : taux structurel, écart transitoire, effets des mesures sur le taux structurel, Okun (`κ = 0,35`) sur la demande seule. Un levier qui a à la fois σ et Δu* doit tirer les deux de la même variation d'emploi (exception documentée : impôts sur le travail et âge légal, où σ et Δu* décrivent des canaux distincts).
+- **E12** : Chômage `u(t) = u*(t) + c(t) + Σ Δu*_j(t) − κ × 100 × yD(t)` : taux structurel, écart transitoire, effets des mesures sur le taux structurel, Okun (`κ = 0,35`) sur la demande seule. Un levier qui a à la fois σ et Δu* doit tirer les deux de la même variation d'emploi (exception documentée : impôts sur le travail et âge légal, où σ et Δu* décrivent des canaux distincts). Pour les impôts sur le travail, les emplois tirés de Δu* ont leur propre ligne (`<levier>:emploi`) dans le PIB et le solde.
 
 ## 3. Interface utilisateur (`src/pages/` et `src/components/`)
 
@@ -55,7 +55,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 ## 4. Suite de tests (`npm test`)
 
 - `src/engine/__tests__/engine.test.js` : tests unitaires et d'invariants du moteur v2 (paramètres, leviers, θ, offre, E1–E12, modules, balayage aléatoire).
-- `src/engine/__tests__/unemployment.test.js` : chômage E12 (référence, exemples chiffrés par mesure, décomposition, absence d'effet sur le PIB et le solde, bornes).
+- `src/engine/__tests__/unemployment.test.js` : chômage E12 (référence, exemples chiffrés par mesure, décomposition, emplois des impôts sur le travail dans le PIB et le solde, bornes).
 - `src/engine/__tests__/benchmarks.test.js` : comparaisons à périmètre homogène contre RESF 2027, Commission européenne (printemps 2026 et DSM 2025) et Cour des comptes (juin 2026).
 - `src/engine/__tests__/ndc-module.test.js` : contrat de module, rampe 15 ans dès 2028, ancrage COR 2026 sur 3 variantes, `yS = 0`, préréglage complet et décomposition exacte.
 - `src/engine/__tests__/lvt-module.test.js` : rendements et paramètres (gardes `toBe`), contrat, D11 par bloc, flux, capitalisation D12, `yS`, intégration au moteur sur tous les horizons.

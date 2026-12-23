@@ -330,6 +330,11 @@ export default function HypothesesPage() {
                         <div className="hyp-sub">
                           σ {l.supply.mode} · L = {fmt(l.supply.L, 0)} ans{l.supply.t0 > 0 ? `, t0 = ${fmt(l.supply.t0, 0)} ${l.supply.t0 > 1 ? 'ans' : 'an'}` : ''}
                         </div>
+                        {l.emploi && (
+                          <div className="hyp-sub">
+                            + emplois (E12) : {fmt(l.emploi.value, 3, { signed: true })} % (bas {fmt(l.emploi.low, 3, { signed: true })} / haut {fmt(l.emploi.high, 3, { signed: true })}) · L = {fmt(P['emploi.u.lag.coin'], 0)} ans
+                          </div>
+                        )}
                         {isEstimated(l.supply.statut) && (
                           <div className="hyp-flag-note"><StatusBadge status={l.supply.statut} /></div>
                         )}

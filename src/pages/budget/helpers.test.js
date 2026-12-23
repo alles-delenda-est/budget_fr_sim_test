@@ -107,21 +107,23 @@ describe('décomposition par cause', () => {
   it('étiquette l\'effet d\'offre de la TVA : gain d\'une baisse, au cas haut comme au cas bas (σ non nul dans les trois cas)', () => {
     const haut = run({ tva_normal: -3 }, 'haut')
     const offre = visibleLines(decomposeAtYear(haut.r, haut.ref, 8, EPS, EPS_OFFRE).lines).filter((l) => l.kind === 'offre')
-    expect(offre.length).toBe(1)
+    expect(offre.length).toBe(2) // effet d'offre σ, puis emplois liés au coût du travail
     expect(offre[0].label).toBe('Effet d\'offre (cas haut) : TVA, taux normal')
     expect(offre[0].montant).toBeGreaterThan(0)
   })
   it('une hausse de TVA montre sa perte d\'offre au cas bas', () => {
     const { r, ref } = run({ tva_normal: 3 }, 'bas')
     const offre = visibleLines(decomposeAtYear(r, ref, 8, EPS, EPS_OFFRE).lines).filter((l) => l.kind === 'offre')
-    expect(offre.length).toBe(1)
+    expect(offre.length).toBe(2) // effet d'offre σ, puis emplois liés au coût du travail
     expect(offre[0].montant).toBeLessThan(0)
   })
   it('IR : l\'effet d\'offre est étiqueté « estimé (analyse interne) » dans la décomposition', () => {
     const { r, ref } = run({ ir: 10 }, 'central', 'trenteAns')
     const offre = decomposeAtYear(r, ref, 25, EPS, EPS_OFFRE).lines.filter((l) => l.kind === 'offre')
-    expect(offre.length).toBe(1)
+    expect(offre.length).toBe(2) // effet d'offre σ, puis emplois liés au coût du travail
     expect(offre[0].label).toBe('Effet d\'offre de l\'IR (cas central) : estimé (analyse interne)')
+    expect(offre[1].label).toBe('Impôt sur le revenu : effet sur l\'emploi (cas central) : estimé (analyse interne)')
+    expect(offre[1].montant).toBeLessThan(0)
     expect(r.supply.lignes[0].statut).toBe('estimé (analyse interne)')
   })
   it('sans levier : aucune ligne visible', () => {
@@ -429,7 +431,8 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     const evOld = evaluateFiscalTargets(projectScenario({ levers: transLevers, horizon: 'trenteAns' }), P0)
     expect(evOld.debtStabilization.status).toBe('unreached')
     const rTrans = projectScenario({
-      levers: { ...transLevers, csg: 3 },
+      // 23 déc. 2026 : les emplois perdus par la hausse de CSG entrent dans le solde ; il faut aussi ONDAM −7 % (au lieu de −5 %).
+      levers: { ...transLevers, csg: 3, ondam: -7 },
       horizon: 'trenteAns',
     })
     const evTrans = evaluateFiscalTargets(rTrans, P0)
