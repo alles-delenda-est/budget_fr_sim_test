@@ -64,11 +64,15 @@ hand, and with tests that pin the central values.
   pensioners above 2 000 €/month and 32 % above 3 000 €. Our own microsimulation runs 10 points higher because its
   synthetic population puts too many high pensions in rich couples. Use IPP until that is recalibrated.
 
+- Income-tax σ was about 28 % too strong: taxable income was treated as gross pay, and a total labour response (0.25)
+  was applied where hours matter most. Comparing with an official model exposed it; do so for every fiscal σ.
+- No cap on the total unemployment effect (owner's decision): scenarios go beyond past practice, so results outside
+  the historical range are expected and should be read as such.
+
 ## Open questions
 
-- Income tax: our GDP effect is about twice Mésange's, so a cut slightly pays for itself. Is the progressive-rate
-  argument strong enough to justify that, or should σ for income tax come down?
-- Several large reforms together push unemployment below anything the evidence covers. Cap the total (−1.5 pt)?
+- Income tax sits near break-even: a cut recovers about 90 % of its cost, and the sign flips within the range. The
+  effect stays above Mésange's because our lever raises marginal rates, not one flat average rate.
 - The retirement-age effect on unemployment (+0.15 pt per year of age, peaking after 5 years) has no published
   source for its size or its fading.
 - In the reference path, falling unemployment saves no benefits and adds no GDP (growth is exogenous). Only the

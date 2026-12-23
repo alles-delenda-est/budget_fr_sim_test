@@ -5,7 +5,7 @@ import { projectScenario, HORIZONS, issuanceRate, deepFreeze, effectiveMultiplie
 import { TEST_MODULE, validateModuleDefinition, runModule } from '../modules.js'
 import { NDC_MODULE } from '../ndc-module.js'
 import { LVT_MODULE } from '../lvt-module.js'
-import { irTranches, irDeltaLnNet, thetaIrTranches, thetaReelIr, facteurCsgDeductible, coinMarginal } from '../ir-tranches.js'
+import { irTranches, sigmaIr, baseSalaireBrut, deltaLnNetTranche, elasticiteReelle, thetaIrTranches, thetaReelIr, facteurCsgDeductible, coinMarginal } from '../ir-tranches.js'
 import { deriveBAutres, deriveMPrestations } from '../internal-derivations.js'
 import { supplyPhase, sigmaFiscal, sigmaFiscalCase, partReelle, supplyForCase, coutUsageParPoint, impliedJobs, roundJobs, SUPPLY_BY_LEVER } from '../supply.js'
 
@@ -684,11 +684,18 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(sigmaFiscal('is', P).low).toBeCloseTo(-100 * 0.16 * 0.25 * dc, 10)
     expect(sigmaFiscal('is', P).high).toBeCloseTo(-100 * 0.21 * 1.0 * dc, 10)
     expect(sigmaFiscal('is', P).high).toBeCloseTo(-0.09, 2)
-    // IR : e_L × part_actifs × Σ_i (Z_i / Z) × 0,01 × τ_i × (1 − 6,8 %) / (1 − w_i), par 1 % du produit (barème par tranche, ir-tranches.js)
-    expect(sigmaFiscalCase('ir', P)).toBeCloseTo(-100 * 0.25 * irDeltaLnNet(P), 10)
-    expect(sigmaFiscal('ir', P).value).toBeCloseTo(-0.053, 3)
-    expect(sigmaFiscal('ir', P).low).toBeCloseTo(-0.032, 3)
-    expect(sigmaFiscal('ir', P).high).toBeCloseTo(-0.084, 3)
+    // IR (révisé le 23 déc. 2026) : part_actifs × Σ_i (Z_i / Z) × e_i × 0,01 × τ_i × 0,738 / net_i ; calcul à la main
+    const cot = (0.43 - 0.097 * 0.9825 - 0.27 * (1 - 0.068 * 0.9825)) / 0.73
+    expect(baseSalaireBrut(P).horsIr).toBeCloseTo(cot + 0.097 * 0.9825, 10)
+    expect(baseSalaireBrut(P).imposable).toBeCloseTo(0.9 * (1 - cot - 0.068 * 0.9825), 10)
+    expect(deltaLnNetTranche(P, 30)).toBeCloseTo(0.003 * baseSalaireBrut(P).imposable / 0.57, 10) // net = 57 % (OCDE) à 30 %
+    expect([11, 30, 41, 45].map((t) => elasticiteReelle(P, t))).toEqual([0.20, 0.20, 0.25, 0.20])
+    const d = irTranches(P)
+    const attendu = d.tranches.reduce((a, r) => a + r.revenu / d.total * { 11: 0.20, 30: 0.20, 41: 0.25, 45: 0.20 }[r.taux] * deltaLnNetTranche(P, r.taux), 0)
+    expect(sigmaIr(P)).toBeCloseTo(-100 * (1017 / 1475) * attendu, 10)
+    expect(sigmaFiscal('ir', P).value).toBeCloseTo(-0.0378, 4)
+    expect(sigmaFiscal('ir', P).low).toBeCloseTo(-0.0149, 4)
+    expect(sigmaFiscal('ir', P).high).toBeCloseTo(-0.0693, 4)
   })
   it('plafond de l\'IS (Gemini n° 4) : 0,15 par point en valeur absolue, sans effet au centre ; pas de plafond pour le travail', () => {
     expect(Math.abs(sigmaFiscal('is', P).high)).toBeLessThan(P['offre.is.plafond'])
@@ -1133,12 +1140,12 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
   it('θ_réel de l\'IR cohérent avec θ et pondéré par offre.ir.part_actifs = 1 017 / 1 475 (DGFiP Stat n° 53)', () => {
     const l = LEVER_BY_ID.ir
     const sigma = sigmaFiscalCase('ir', P)
-    const eL = P['offre.e_L']
     const partActifs = P['offre.ir.part_actifs']
     expect(partActifs).toBeCloseTo(1017 / 1475, 10)
-    const uniforme = resolveParams(Object.fromEntries([11, 30, 41, 45].map((t) => [`offre.ir.tranche.${t}.eti`, eL * partActifs])))
-    expect(partReelle('ir', sigma, l.rendement(P, 1), P)).toBeCloseTo(thetaIrTranches(uniforme, 'proportionnel'), 10)
-    expect(thetaReelIr(P, sigma)).toBeCloseTo(1.4956 * eL * partActifs, 4)
+    const reelles = resolveParams(Object.fromEntries([11, 30, 41, 45].map((t) => [`offre.ir.tranche.${t}.eti`, elasticiteReelle(P, t) * partActifs])))
+    expect(partReelle('ir', sigma, l.rendement(P, 1), P)).toBeCloseTo(thetaIrTranches(reelles, 'proportionnel'), 10)
+    // la part réelle ne dépasse jamais la réponse totale
+    expect(thetaReelIr(P, sigma)).toBeLessThan(thetaIrTranches(P, 'proportionnel'))
     // linéaire en e_L (via σ), nul si σ = 0 ou non fini, jamais négatif
     expect(thetaReelIr(P, sigma / 2)).toBeCloseTo(thetaReelIr(P, sigma) / 2, 10)
     expect(thetaReelIr(P, 0)).toBe(0)
@@ -1147,18 +1154,18 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
     // ne dépend plus de la recette propre base.ir.2025
     expect(partReelle('ir', sigma, l.rendement(P, 1), resolveParams({ 'base.ir.2025': 1 }))).toBeCloseTo(partReelle('ir', sigma, l.rendement(P, 1), P), 12)
   })
-  it('σ de l\'IR et θ_non_réel (avec offre.ir.part_actifs = 68,9 %, DGFiP Stat n° 53) : part réelle 0,258 au centre, 0,412 au bas, 0,155 au haut', () => {
+  it('σ de l\'IR et θ_non_réel (avec offre.ir.part_actifs = 68,9 %, DGFiP Stat n° 53) : part réelle 0,217 au centre, 0,397 au bas, 0,086 au haut', () => {
     const l = LEVER_BY_ID.ir
     const th = leverTheta(l, 1, P)
     const reel = (c) => partReelle('ir', supplyForCase('ir', 1, P, undefined, c).sigma, l.rendement(P, 1), P)
     const nonReel = (c) => Math.max(0, th - reel(c))
     expect(th).toBeCloseTo(0.3544, 4)
-    expect(reel('central')).toBeCloseTo(0.2578, 4)
-    expect(reel('bas')).toBeCloseTo(0.4125, 4)
-    expect(reel('haut')).toBeCloseTo(0.1547, 4)
-    expect(nonReel('central')).toBeCloseTo(0.0966, 4)
+    expect(reel('central')).toBeCloseTo(0.2166, 4)
+    expect(reel('bas')).toBeCloseTo(0.3971, 4)
+    expect(reel('haut')).toBeCloseTo(0.0856, 4)
+    expect(nonReel('central')).toBeCloseTo(0.1379, 4)
     expect(nonReel('bas')).toBe(0)
-    expect(nonReel('haut')).toBeCloseTo(0.1998, 4)
+    expect(nonReel('haut')).toBeCloseTo(0.2689, 4)
   })
   it('sous_indexation_ciblee (D-P6) : +1,65 Md€ brut/pt, retour fiscal 38 % hautes pensions, bloc ASSO seul', () => {
     const l = LEVER_BY_ID.sous_indexation_ciblee
@@ -1186,6 +1193,20 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
         }
       }
     }
+  })
+  it('base du salaire brut invalide : σ = 0 pour tout le levier, jamais un σ explosif ou de mauvais signe', () => {
+    for (const o of [{ 'comp.coin.part_nette': 0 }, { 'comp.coin.part_nette': 0.9 }, { 'offre.ir.abattement': 150 }, { 'offre.ir.abattement': -20 }]) {
+      const Q = resolveParams(o)
+      expect(baseSalaireBrut(Q), JSON.stringify(o)).toBeNull()
+      expect(Math.abs(sigmaIr(Q))).toBe(0)
+      expect(thetaReelIr(Q, -0.04)).toBe(0)
+    }
+  })
+  it('σ explicite avec e_L = 0 : la part réelle reste retirée de θ (élasticité uniforme)', () => {
+    const nul = thetaReelIr(resolveParams({ 'offre.e_L': 0 }), -0.04)
+    const uniforme = thetaReelIr(resolveParams({ 'offre.e_L': 1e-6 }), -0.04)
+    expect(nul).toBeGreaterThan(0.15)
+    expect(nul).toBeCloseTo(uniforme, 6)
   })
   it('jamais de NaN : données incohérentes => irTranches null, σ et θ nuls', () => {
     const bad = resolveParams({ 'offre.ir.tranche.30.impot': -500 }) // revenu estimé négatif

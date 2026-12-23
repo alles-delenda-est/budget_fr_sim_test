@@ -25,7 +25,7 @@ describe('Part récupérée κ de l\'IR (externalité fiscale)', () => {
     const P = resolveParams()
     // θ_total 0,6423 ; θ_ETI 0,6387 ; θ_réel 0,3274 → 0,6423 − 0,20 × 0,3113 = 0,58004
     expect(recoveredTheta(IR, 0.6423, 0.6387, 0.3274, P)).toBeCloseTo(0.58004, 10)
-    // Mode Day 1 : θ 0,354, θ_réel 0,258 → 0,354 − 0,20 × 0,096 = 0,3348
+    // Mode Day 1 : θ 0,354, θ_réel 0,217 → 0,354 − 0,20 × 0,138 = 0,327
     expect(recoveredTheta(IR, 0.354, 0.354, 0.258, P)).toBeCloseTo(0.3348, 10)
   })
 

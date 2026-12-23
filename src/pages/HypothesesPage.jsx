@@ -284,7 +284,7 @@ export default function HypothesesPage() {
         <h2>3. Catalogue des leviers et effets d'offre (σ)</h2>
         <p className="sb-help">
           Les effets d'offre <code>σ</code> des impôts (cotisations, CSG, TVA, IR, IS) sont <strong>calculés</strong> dans{' '}
-          <code>supply.js</code> à partir de <code>offre.e_L</code> ({fmt(P['offre.e_L'], 2)}) et du coût d'usage du capital
+          <code>supply.js</code> à partir de <code>offre.e_L</code> ({fmt(P['offre.e_L'], 2)} ; pour l'IR, plafonné par tranche) et du coût d'usage du capital
           (IS). Celui de l'assurance chômage est calculé à partir de son effet sur le chômage structurel (E12). Ceux de
           l'âge légal et de l'enseignement sont <strong>décidés</strong> d'après la revue de preuves.
         </p>
@@ -696,7 +696,8 @@ export default function HypothesesPage() {
                 en tranche {fmt(derivations.irTranches.topTranchePct, 0)} %). Ce socle commun produit{' '}
                 <strong>θ proportionnel = {fmt(derivations.irTranches.thetaProp, 3)}</strong> (arrondi à{' '}
                 <strong>{fmt(derivations.irTranches.paramTheta.value, 2)}</strong> ; +1 pt sur chaque taux :{' '}
-                {fmt(derivations.irTranches.thetaPoint, 3)}) ainsi que l'effet d'offre σ de l'IR, pondéré par la part des
+                {fmt(derivations.irTranches.thetaPoint, 3)}). L'effet d'offre σ de l'IR utilise les mêmes revenus, mais part du salaire
+                brut (cotisations salariales et abattement de 10 % compris) et d'une élasticité réelle plafonnée par tranche ; il est pondéré par la part des
                 revenus d'activité au barème{' '}
                 <code>offre.ir.part_actifs = {fmt(derivations.irTranches.paramPartActifs.value * 100, 1)} %</code>{' '}
                 (1 017 / 1 475 Md€, DGFiP Stat n° 53 Tab. 1 ; la CSG utilise sa propre part active{' '}
@@ -707,7 +708,7 @@ export default function HypothesesPage() {
                 <table className="hyp-table">
                   <thead>
                     <tr>
-                      <th scope="col">Sensibilité IR (audit DGFiP Stat 53 &amp; <span className="hyp-math">e_L</span>)</th>
+                      <th scope="col">Sensibilité IR (audit DGFiP Stat 53 et élasticités)</th>
                       <th scope="col" className="hyp-num">Assiette totale (Md€)</th>
                       <th scope="col" className="hyp-num"><span className="hyp-math">θ</span> prop.</th>
                       <th scope="col" className="hyp-num"><span className="hyp-math">θ</span>_réel</th>

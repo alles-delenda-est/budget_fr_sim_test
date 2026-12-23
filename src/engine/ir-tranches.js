@@ -58,16 +58,58 @@ export function irTranches(P, c = 'value') {
 export const facteurCsgDeductible = (P) => 1 - (P['comp.tau0.csg'] / 100) * P['offre.csg.part_deductible']
 
 /**
- * Δ ln(1 − T) moyen pour +1 % du produit de l'IR (levier proportionnel), pondéré par les revenus de toutes les tranches (0 % compris)
- * et par la part des revenus d'activité au barème IR (offre.ir.part_actifs, DGFiP Stat n° 53 : pensions et capital hors offre de travail) :
- * part_actifs × Σ_i (Z_i / Z_total) × 0,01 × τ_i × (1 − CSG déductible) / (1 − w_i).
+ * Prélèvements d'un euro de salaire brut en plus, hors IR, et part imposable de cet euro (décision de Patrick du 23 déc. 2026 : même base
+ * que la CSG, supply.js). Les cotisations salariales sont déduites du salaire net marginal de l'OCDE (comp.coin.part_nette, salaire moyen,
+ * tranche offre.csg.tmi_salarie) : 1 − part_nette = cot + (CSG + CRDS) × assiette + TMI × (1 − abattement) × (1 − cot − CSG déductible × assiette).
+ * Renvoie null si le résultat n'est pas un partage plausible du salaire (cotisations négatives, abattement hors bornes, net nul) : σ vaut alors 0.
  */
-export function irDeltaLnNet(P) {
+export function baseSalaireBrut(P) {
+  const assiette = P['offre.csg.assiette']
+  const social = (P['comp.tau0.csg'] / 100 + P['offre.ir.coin.crds'] / 100) * assiette
+  const deductible = (P['comp.tau0.csg'] / 100) * P['offre.csg.part_deductible'] * assiette
+  const ab = 1 - P['offre.ir.abattement'] / 100
+  const tmi = P['offre.csg.tmi_salarie'] / 100
+  const cot = (1 - P['comp.coin.part_nette'] - social - tmi * ab * (1 - deductible)) / (1 - tmi * ab)
+  const horsIr = cot + social
+  const imposable = ab * (1 - cot - deductible)
+  const cehr = P['offre.ir.coin.cehr'] / 100
+  const netMin = 1 - horsIr - 0.45 * imposable - cehr // tranche la plus taxée
+  const ok = [horsIr, imposable, netMin].every(finite) && cot >= 0 && social >= 0 && cehr >= 0 && imposable > 0 && imposable <= 1 && netMin > 0.01
+  return ok ? { horsIr, imposable } : null
+}
+
+/** Δ ln(salaire net marginal) dans la tranche t (%) pour +1 % du produit de l'IR (chaque taux × 1,01) ; 0 si la base n'est pas valide.
+ * CEHR : appliquée à tout le brut (légère surestimation à 45 %, sans effet visible sur σ). */
+export function deltaLnNetTranche(P, t) {
+  const base = baseSalaireBrut(P)
+  if (!base) return 0
+  const { horsIr, imposable } = base
+  const taux = (t / 100) * imposable
+  const net = 1 - horsIr - taux - (t === 45 ? P['offre.ir.coin.cehr'] / 100 : 0)
+  return finite(net) && net > 0 ? (0.01 * taux) / net : 0
+}
+
+/**
+ * Élasticité réelle (offre de travail) de la tranche t : e_L, sans dépasser l'élasticité du revenu imposable de la tranche, ni, à 45 %,
+ * la part réelle maximale de Piketty, Saez et Stantcheva (2014).
+ */
+export function elasticiteReelle(P, t, c = 'value') {
+  const bornes = [pc(P, 'offre.e_L', c), pc(P, `offre.ir.tranche.${t}.eti`, c)]
+  if (t === 45) bornes.push(pc(P, 'offre.ir.tranche.45.plafond_reel', c))
+  return Math.min(...bornes)
+}
+
+/**
+ * σ de l'IR (% du PIB pour +1 % du produit, négatif) : −100 × part_actifs × Σ_i (Z_i / Z_total) × e_i × Δ ln(net)_i, revenus à 0 % compris
+ * dans Z_total. part_actifs (DGFiP Stat n° 53) : pensions et capital sont hors offre de travail.
+ */
+export const sigmaIr = (P, c = 'value') => sigmaPour(P, (t) => elasticiteReelle(P, t, c))
+
+/** σ de l'IR pour une élasticité réelle par tranche donnée par `eOf(taux)`. */
+function sigmaPour(P, eOf) {
   const d = irTranches(P)
-  if (!d) return 0
-  const f = facteurCsgDeductible(P)
-  const partActifs = P['offre.ir.part_actifs'] ?? 1
-  return partActifs * d.tranches.reduce((a, r) => a + (r.revenu / d.total) * (0.01 * (r.taux / 100) * f) / (1 - r.coin), 0)
+  if (!d) return -0
+  return -100 * (P['offre.ir.part_actifs'] ?? 1) * d.tranches.reduce((a, r) => a + (r.revenu / d.total) * eOf(r.taux) * deltaLnNetTranche(P, r.taux), 0)
 }
 
 /** Σ_i poids_i × e_i × w_i / (1 − w_i) × (1 − CSG déductible), e_i donné par `eOf(taux)` ; 0 si les données sont incohérentes. */
@@ -95,14 +137,18 @@ export function thetaIrTranches(P, mode = 'point', c = 'value') {
 
 /**
  * Part réelle de θ pour le levier IR proportionnel, cohérente avec θ (mêmes poids τ_i Z_i / T, mêmes coins w_i / (1 − w_i), même facteur
- * de CSG déductible), l'élasticité de chaque tranche étant remplacée par l'élasticité réelle e_L déduite de σ :
- *   e_L = −σ / (100 × irDeltaLnNet), θ_réel = e_L × Σ_i (τ_i Z_i / T) × w_i / (1 − w_i) × (1 − CSG déductible).
+ * de CSG déductible), avec l'élasticité réelle de chaque tranche (`elasticiteReelle`), à l'échelle du σ retenu :
+ *   θ_réel = σ / σ_central × part_actifs × Σ_i (τ_i Z_i / T) × e_i × w_i / (1 − w_i) × (1 − CSG déductible).
+ * Aux cas bas et haut, les poids restent ceux du cas central (approximation : 0,397 au lieu de 0,387 au cas bas, 0,086 au lieu de 0,097 au
+ * cas haut). Si σ_central est nul (e_L = 0) mais σ imposé par l'option `sigma`, l'élasticité est supposée uniforme.
  * σ en % du PIB par unité de levier (négatif pour une hausse). Vaut 0 si σ ≥ 0, si σ n'est pas fini ou si les données sont incohérentes.
  */
 export function thetaReelIr(P, sigma) {
-  const dln = irDeltaLnNet(P)
-  if (!finite(sigma) || !(dln > 0)) return 0
-  const partActifs = P['offre.ir.part_actifs'] ?? 1
-  const r = (-sigma / (100 * dln)) * partActifs * sommeTheta(P, 'proportionnel', 'value', () => 1)
+  if (!finite(sigma)) return 0
+  const nul = !(sigmaIr(P) < 0)
+  const eOf = nul ? () => 1 : (t) => elasticiteReelle(P, t)
+  const central = sigmaPour(P, eOf)
+  if (!(central < 0)) return 0
+  const r = (sigma / central) * (P['offre.ir.part_actifs'] ?? 1) * sommeTheta(P, 'proportionnel', 'value', eOf)
   return finite(r) ? Math.max(0, r) : 0
 }
