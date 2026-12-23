@@ -35,7 +35,8 @@ describe('formats', () => {
     expect(deltaTone(NaN, true)).toBe('neutre')
   })
   it('signale les statuts non sourcés', () => {
-    expect(['de mémoire', 'à collecter', 'estimé'].every(isFlagged)).toBe(true)
+    expect(['de mémoire', 'à collecter', 'estimé (littérature)', 'estimé (analyse interne)', 'à valider'].every(isFlagged)).toBe(true)
+    expect(isFlagged('estimé')).toBe(false) // ancien statut unique, retiré le 21 déc. 2026
     expect(isFlagged('sourcé')).toBe(false)
     expect(paramRange(PARAM_BY_ID['fisc.eps'])).not.toMatch(/NaN/)
   })
@@ -116,12 +117,12 @@ describe('décomposition par cause', () => {
     expect(offre.length).toBe(1)
     expect(offre[0].montant).toBeLessThan(0)
   })
-  it('IR : l\'effet d\'offre est étiqueté « estimé — avis demandé » dans la décomposition', () => {
+  it('IR : l\'effet d\'offre est étiqueté « estimé (analyse interne) » dans la décomposition', () => {
     const { r, ref } = run({ ir: 10 }, 'central', 'trenteAns')
     const offre = decomposeAtYear(r, ref, 25, EPS, EPS_OFFRE).lines.filter((l) => l.kind === 'offre')
     expect(offre.length).toBe(1)
-    expect(offre[0].label).toBe('Effet d\'offre de l\'IR (cas central) : estimé — avis demandé')
-    expect(r.supply.lignes[0].statut).toBe('estimé')
+    expect(offre[0].label).toBe('Effet d\'offre de l\'IR (cas central) : estimé (analyse interne)')
+    expect(r.supply.lignes[0].statut).toBe('estimé (analyse interne)')
   })
   it('sans levier : aucune ligne visible', () => {
     const { r, ref } = run({})
@@ -448,7 +449,7 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
 
   it('reconstitue le proxy de dépense primaire nette UE 2026–2029 avec symétrie recettes/dépenses, lissage 3 ans et exclusion LVT', () => {
     const refEv = evaluateFiscalTargets(projectScenario({ horizon: 'dixAns' }), P0)
-    expect(refEv.euNetExpenditure.status).toBe('estimé')
+    expect(refEv.euNetExpenditure.status).toBe('estimé (analyse interne)')
     expect(refEv.euNetExpenditure.avgCeilingPct).toBeCloseTo(1.17, 2)
     expect(refEv.euNetExpenditure.cumCeilingPct).toBeCloseTo(3.54, 2)
     expect(refEv.euNetExpenditure.avgGrowthPct).toBeCloseTo(3.22, 2) // macro OCDE EO 120, santé + dépendance, COR annuel, et fin de la CEBGE en 2027 comptée comme baisse de recette (+0,15 pt)

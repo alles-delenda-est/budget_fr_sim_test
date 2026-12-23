@@ -2,7 +2,7 @@ import { useId, memo } from 'react'
 import { staticYield, effectiveRampFor, STRUCTURAL_LEVERS, QUALITATIVE_NOTES } from '../../engine/levers.js'
 import { START_YEAR } from '../../engine/project.js'
 import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
-import { PARAM_BY_ID } from '../../engine/params.js'
+import { PARAM_BY_ID, isEstimated } from '../../engine/params.js'
 import { fmt, groupedLevers, sliderStep } from './helpers'
 import { InfoPopover, StatusBadge, ParamInfo } from './InfoPopover'
 import JobsNote from './JobsNote'
@@ -33,8 +33,8 @@ const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCas
       <div className="sb-lever-head">
         <label htmlFor={id}>{lever.titre}</label>
         <StatusBadge status={lever.statut} />
-        {SUPPLY_BY_LEVER[lever.id]?.statut === 'estimé' && (
-          <span className="sb-badge sb-badge-flag">{SUPPLY_BY_LEVER[lever.id].nomCourt} : estimé — avis demandé</span>
+        {isEstimated(SUPPLY_BY_LEVER[lever.id]?.statut) && (
+          <span className="sb-badge sb-badge-flag">{SUPPLY_BY_LEVER[lever.id].nomCourt} : {SUPPLY_BY_LEVER[lever.id].statut}</span>
         )}
         <InfoPopover label={lever.titre}>
           <span className="sb-info-line">{lever.aide}</span>
@@ -79,12 +79,12 @@ export default function LeverPanel({ values, onChange, onReset, onExtreme, P, ys
       ))}
       <fieldset className="sb-group sb-group-disabled">
         <legend>Réformes structurelles</legend>
-        <p className="sb-help">Estimé — avis demandé. Ces leviers n'ont encore aucun effet budgétaire (σ = 0 en attendant la revue de preuves).</p>
+        <p className="sb-help">À valider. Ces leviers n'ont encore aucun effet budgétaire (σ = 0 en attendant la décision sur les estimations).</p>
         {STRUCTURAL_LEVERS.map((l) => (
           <div key={l.id} className="sb-lever sb-lever-disabled">
             <div className="sb-lever-head">
               <span>{l.titre}</span>
-              <span className="sb-badge sb-badge-flag">Estimé — avis demandé</span>
+              <StatusBadge status={l.statut} />
               <InfoPopover label={l.titre}><span className="sb-info-line">{l.aide}</span></InfoPopover>
             </div>
             <input type="range" className="sb-slider" min={l.min} max={l.max} step={0.1} value={l.defaut} disabled aria-label={l.titre} readOnly />

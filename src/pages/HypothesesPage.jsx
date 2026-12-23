@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { PARAMS, PARAM_BY_ID, resolveParams } from '../engine/params.js'
+import { PARAMS, PARAM_BY_ID, resolveParams, isEstimated } from '../engine/params.js'
 import { STRUCTURAL_LEVERS, QUALITATIVE_NOTES } from '../engine/levers.js'
 import { issuanceRate } from '../engine/project.js'
 import { MICROSIM_SNAPSHOT, MICROSIM_SOURCE } from '../engine/microsim-snapshot.js'
@@ -330,8 +330,8 @@ export default function HypothesesPage() {
                         <div className="hyp-sub">
                           σ {l.supply.mode} · L = {fmt(l.supply.L, 0)} ans{l.supply.t0 > 0 ? `, t0 = ${fmt(l.supply.t0, 0)} ${l.supply.t0 > 1 ? 'ans' : 'an'}` : ''}
                         </div>
-                        {l.supply.statut === 'estimé' && (
-                          <div className="hyp-flag-note"><StatusBadge status="estimé" /> avis demandé</div>
+                        {isEstimated(l.supply.statut) && (
+                          <div className="hyp-flag-note"><StatusBadge status={l.supply.statut} /></div>
                         )}
                       </>
                     ) : (
@@ -362,7 +362,7 @@ export default function HypothesesPage() {
             <ul>
               {STRUCTURAL_LEVERS.map((s) => (
                 <li key={s.id}>
-                  <strong>{s.titre}</strong> (<code>{s.id}</code>) — <StatusBadge status={s.statut} /> : avis demandé, aucun
+                  <strong>{s.titre}</strong> (<code>{s.id}</code>) — <StatusBadge status={s.statut} /> : aucun
                   effet budgétaire à ce stade.
                 </li>
               ))}

@@ -2,7 +2,7 @@
 // décomposition par cause, filtrage des lignes nulles, paramètres à expliquer. Testées dans helpers.test.js.
 
 import { LEVERS, LEVER_BY_ID, BLOCKS } from '../../engine/levers.js'
-import { PARAM_BY_ID } from '../../engine/params.js'
+import { PARAM_BY_ID, ESTIMATED_STATUSES, isEstimated } from '../../engine/params.js'
 import { SUPPLY_BY_LEVER, impliedJobs, roundJobs, supplyForCase } from '../../engine/supply.js'
 import { LVT_SCENARIO_BY_CODE } from '../../engine/lvt-snapshot.js'
 import { MACRO_VARIANT_BY_ID, matchesScenario, NEUTRAL_SCENARIOS } from './presets.js'
@@ -287,8 +287,8 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     const ySDelta = (lB ? lB.yS[t] : 0) - (lA ? lA.yS[t] : 0)
     const casText = lB && lA && lB.cas !== lA.cas ? `cas ${lB.cas} vs ${lA.cas}` : `cas ${meta.cas}`
     const titre = LEVER_BY_ID[meta.id]?.titre ?? meta.libelle
-    // Effet d'offre estimé (IR) : le libellé le dit, pour que le relecteur le voie dans la décomposition.
-    const label = meta.statut === 'estimé' ? `${meta.nomCourt ?? 'Effet d\'offre'} (${casText}) : estimé — avis demandé` : `Effet d'offre (${casText}) : ${titre}`
+    // Effet d'offre estimé (IR) : le libellé donne le statut et donc l'origine de l'estimation (littérature ou analyse interne).
+    const label = isEstimated(meta.statut) ? `${meta.nomCourt ?? 'Effet d\'offre'} (${casText}) : ${meta.statut}` : `Effet d'offre (${casText}) : ${titre}`
     return { key: `offre:${meta.id}`, kind: 'offre', leverId: meta.id, label, detail: meta.libelle, gdpPct: ySDelta * 100, montant: mB - mA }
   })
   const stabB = BLOCKS.reduce((s, b) => s + result.blocks[b][t].stabilisers, 0)
@@ -403,7 +403,7 @@ export function classifyTrajectoryMilestone(flagsByT, years) {
  * 1. Solde primaire stabilisant la dette en fin d'horizon (`endYearTarget`) ;
  * 2. Jalon de stabilisation du ratio dette/PIB (`debtStabilization`, protégé contre le paradoxe de relance de 2027) ;
  * 3. Jalon de retour du solde public consolidé au-dessus de −3,0 % du PIB (`deficit3Pct`, Protocole n° 12) ;
- * 4. Proxy reconstitué de la règle européenne en dépense primaire nette sur la fenêtre du PSMT 2026–2029 (`euNetExpenditure`, statut `estimé`).
+ * 4. Proxy reconstitué de la règle européenne en dépense primaire nette sur la fenêtre du PSMT 2026–2029 (`euNetExpenditure`, statut `estimé (analyse interne)`).
  */
 export function evaluateFiscalTargets(result, P) {
   if (!result?.total?.length || !P) return null
@@ -472,7 +472,7 @@ export function evaluateFiscalTargets(result, P) {
       avgGrowthPct: pct(avgGrowth),
       avgCeilingPct: pct(avgCeiling),
       withinCeiling: cumGrowth <= cumCeiling + TARGET_EPS,
-      status: 'estimé',
+      status: 'estimé (analyse interne)',
     }
   }
 
@@ -635,8 +635,8 @@ export function jobsNote(leverId, x, P, ysCase = 'central') {
   }
 }
 
-/** Statuts qui signalent une valeur non sourcée : mis en évidence pour les relecteurs. */
-export const FLAGGED_STATUSES = ['de mémoire', 'à collecter', 'estimé', 'à valider']
+/** Statuts qui signalent une valeur non sourcée directement (estimations comprises) : mis en évidence pour les relecteurs. */
+export const FLAGGED_STATUSES = ['de mémoire', 'à collecter', ...ESTIMATED_STATUSES, 'à valider']
 export const isFlagged = (status) => FLAGGED_STATUSES.includes(status)
 
 /** Valeur centrale et fourchette d'un paramètre, avec son unité. */

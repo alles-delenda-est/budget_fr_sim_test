@@ -28,7 +28,7 @@ function primaryShiftModule(shiftPctOfGdp) {
     id: 'comparaison_solde_primaire',
     titre: 'Ajustement primaire exogène (comparaison homogène)',
     sources: ['Test de comparaison homogène — isole la trajectoire de solde primaire d\'un comparateur'],
-    statut: 'estimé',
+    statut: 'estimé (analyse interne)',
     leviers: [],
     calculer: (_v, ctx) => ({
       annees: ctx.years.map((_, t) => ({

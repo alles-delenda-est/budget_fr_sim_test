@@ -130,8 +130,8 @@ const fmtPct = (v) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2,
 
 export const LVT_MODULE = {
   id: 'taxe_valeur_sol',
-  titre: 'Taxe sur la valeur du sol (estimé)',
-  statut: 'estimé',
+  titre: 'Taxe sur la valeur du sol — estimé (analyse interne)',
+  statut: 'estimé (analyse interne)',
   sources: [
     `LVTShift (${LVT_PROVENANCE.depot}), yields.json, commit ${LVT_PROVENANCE.commit} du ${LVT_PROVENANCE.commitDate} (as_of ${LVT_PROVENANCE.asOf}), importé le ${LVT_PROVENANCE.importeLe} : rendements à remplacer par scénario et par niveau (import épinglé, src/engine/data/lvt-yields.json) : ${LVT_PROVENANCE.url}`,
     'Revue du module taxe sur la valeur du sol, 17 novembre 2026 (docs/review-lvt-module.md) [S26] : blocs, clé des prélèvements sociaux (§2.3), borne OCDE (§4.3), capitalisation (§4.4)',
@@ -151,7 +151,7 @@ export const LVT_MODULE = {
       unite: 'booléen (0 ou 1)',
       bornes: [0, 1],
       defaut: 0,
-      aide: 'Inclut (1) la borne haute de l\'OCDE dans le cas « haut » des effets d\'offre (S2 et S3 seulement). Estimé ; désactivé par défaut (D2). Bas et central restent nuls.',
+      aide: 'Inclut (1) la borne haute de l\'OCDE dans le cas « haut » des effets d\'offre (S2 et S3 seulement). Estimé (littérature) ; désactivé par défaut. Bas et central restent nuls.',
     },
   ],
   calculer({ scenario, offre_ocde }, contexte) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { PARAMS, PARAM_BY_ID, STATUSES, resolveParams, interpolateSeries } from '../params.js'
+import { PARAMS, PARAM_BY_ID, STATUSES, ESTIMATED_STATUSES, isEstimated, resolveParams, interpolateSeries } from '../params.js'
 import { LEVERS, LEVER_BY_ID, STRUCTURAL_LEVERS, QUALITATIVE_NOTES, staticYield, thetaElasticity, thetaAtRate, leverTheta, effectiveRampFor, BLOCKS } from '../levers.js'
 import { projectScenario, HORIZONS, issuanceRate, deepFreeze, effectiveMultiplier, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS, DECOMPOSITION_LABELS, SPREAD_MAX } from '../project.js'
 import { TEST_MODULE, validateModuleDefinition, runModule } from '../modules.js'
@@ -39,6 +39,25 @@ describe('paramètres', () => {
       expect(STATUSES).toContain(q.status)
       expect(q.explanation.length).toBeGreaterThan(5)
     }
+  })
+  it('deux statuts d\'estimation qui disent la source ; l\'ancien « estimé » seul n\'existe plus (décision du 20 déc. 2026)', () => {
+    expect(ESTIMATED_STATUSES).toEqual(['estimé (littérature)', 'estimé (analyse interne)'])
+    expect(STATUSES).not.toContain('estimé')
+    expect(isEstimated('estimé')).toBe(false)
+    const statuts = [
+      ...PARAMS.map((q) => q.status),
+      ...LEVERS.map((l) => l.statut), ...STRUCTURAL_LEVERS.map((l) => l.statut),
+      ...Object.values(SUPPLY_BY_LEVER).map((e) => e.statut).filter(Boolean),
+      TEST_MODULE.statut, NDC_MODULE.statut, LVT_MODULE.statut,
+    ]
+    expect(statuts).not.toContain('estimé')
+    // Un levier sans aucune estimation utilisée (σ = 0, désactivé) ne porte pas de statut « estimé (…) ».
+    for (const l of STRUCTURAL_LEVERS) expect(isEstimated(l.statut)).toBe(false)
+    expect(PARAM_BY_ID['offre.sigma.defaut']).toBeUndefined() // paramètre D2 jamais lu, retiré
+  })
+  it('le contrat de module refuse l\'ancien statut « estimé » et accepte les deux nouveaux', () => {
+    for (const statut of ['validé', ...ESTIMATED_STATUSES]) expect(validateModuleDefinition({ ...TEST_MODULE, statut })).toEqual([])
+    expect(validateModuleDefinition({ ...TEST_MODULE, statut: 'estimé' }).join(' ')).toMatch(/statut/)
   })
   it('les valeurs provisoires sont étiquetées comme telles', () => {
     for (const q of PARAMS.filter((x) => x.status === 'à collecter')) expect(q.explanation).toMatch(/provisoire|placeholder/i)
@@ -534,7 +553,7 @@ describe('paramètres d\'offre décidés le 17 novembre (offre.sigma.*, offre.la
     expect(yS(r2)[6]).toBeCloseTo(-0.2 / 1.364 / 100, 6)
   })
   it('chaque effet d\'offre du registre est une ligne étiquetée avec cas et source', () => {
-    for (const id of Object.keys(P).filter((k) => k.startsWith('offre.') && !k.startsWith('offre.lag.') && !k.startsWith('offre.t0.') && k !== 'offre.sigma.defaut')) {
+    for (const id of Object.keys(P).filter((k) => k.startsWith('offre.') && !k.startsWith('offre.lag.') && !k.startsWith('offre.t0.'))) {
       const q = PARAM_BY_ID[id]
       expect(q.unit.length).toBeGreaterThan(0)
       expect(q.source.length).toBeGreaterThan(10)
@@ -623,7 +642,7 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(P['offre.is.tau_effectif']).toBe(25.8)
     expect(P['comp.tau0.is']).toBe(25) // le taux normal reste dans comp.tau0.is
     expect(t('comp.tau0.ir')).toEqual([18, 21, 23])
-    expect(PARAM_BY_ID['comp.tau0.ir'].status).toBe('estimé')
+    expect(PARAM_BY_ID['comp.tau0.ir'].status).toBe('estimé (analyse interne)')
     expect(PARAM_BY_ID['comp.tau0.ir'].unit).toBe('%')
     expect(P['offre.ir.conv_brut']).toBeUndefined() // remplacé par le barème par tranche (ir-tranches.js)
     expect(P['base.conso_menages']).toBe(1545.9)
@@ -798,7 +817,7 @@ describe('vérification primaire Day 0 : ventilation COFOG Eurostat 2024 et para
     expect(PARAM_BY_ID['comp.tau0.tva'].status).toBe('sourcé')
     expect(PARAM_BY_ID['comp.tau0.csg'].status).toBe('sourcé')
     expect(PARAM_BY_ID['offre.csg.tmi_salarie'].status).toBe('sourcé')
-    expect(PARAM_BY_ID['ref.derive.b_autres'].status).toBe('estimé')
+    expect(PARAM_BY_ID['ref.derive.b_autres'].status).toBe('estimé (analyse interne)')
     expect([PARAM_BY_ID['ref.derive.b_autres'].low, PARAM_BY_ID['ref.derive.b_autres'].value, PARAM_BY_ID['ref.derive.b_autres'].high]).toEqual([0, 0.03, 0.09])
   })
   it('plus aucun paramètre « de mémoire », « à valider » ni « à collecter » (Phase 1)', () => {
@@ -832,7 +851,7 @@ describe('suivi de l\'audit Day 0 (PR #30/#32) : corrections de sources et fourc
     expect(range('rend.cotis')).toEqual([7.0, 7.4, 10, 'sourcé (fourchette), centre choisi'])
     expect(range('rend.is')).toEqual([2.3, 2.6, 2.9, 'sourcé (calcul)'])
     expect(range('comp.theta.cotis')).toEqual([0.05, 0.15, 0.30, 'sourcé (fourchette), centre choisi'])
-    expect(range('dem.m.prestations')).toEqual([0.2, 0.45, 0.8, 'estimé'])
+    expect(range('dem.m.prestations')).toEqual([0.2, 0.45, 0.8, 'estimé (analyse interne)'])
     expect(range('dem.m.cotisations')).toEqual([0.2, 0.4, 0.7, 'sourcé (fourchette), centre choisi'])
   })
   it('sources corrigées : IS (DGFiP n° 51 : 257 Md€ à 25 %, 83,7/70,7 = IS + IR), cotisations (REPSS 7,3 / 6,9 ; 71,5 = total exonérations), prestations (FR-BDF 0,09–0,43)', () => {
@@ -1062,9 +1081,9 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
     expect([1, 2, 3, 4].map((n) => P[`offre.ir.bareme.seuil${n}`])).toEqual([11497, 29315, 83823, 180294])
     for (const t of [11, 30, 41, 45]) {
       expect(PARAM_BY_ID[`offre.ir.tranche.${t}.foyers`].status).toBe('sourcé')
-      expect(PARAM_BY_ID[`offre.ir.tranche.${t}.parts`].status).toBe('estimé')
+      expect(PARAM_BY_ID[`offre.ir.tranche.${t}.parts`].status).toBe('estimé (analyse interne)')
     }
-    expect(PARAM_BY_ID['offre.ir.tranche.0.revenu'].status).toBe('estimé')
+    expect(PARAM_BY_ID['offre.ir.tranche.0.revenu'].status).toBe('estimé (analyse interne)')
     expect(d.tranches.map((r) => Math.round(r.revenu * 10) / 10)).toEqual([476.0, 475.8, 74.0, 22.5])
     expect(d.total).toBeCloseTo(1144.3, 1)
     expect(d.assiettePoint).toBeCloseTo(519.2, 1)

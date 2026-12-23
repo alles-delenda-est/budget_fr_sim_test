@@ -31,7 +31,7 @@ Source de vérité des chiffres : src/engine/params.js (198 paramètres).
 3. SIMULATEUR BUDGÉTAIRE (#/budget) — LEVIERS & GRAPHIQUES
 ----------------------------------------------------------
 [ ] 14 leviers actifs répartis en 3 groupes : Recettes (6), Dépenses (4), Prestations (4)
-[ ] 3 leviers structurels affichés désactivés avec badge « Estimé — avis demandé » (σ = 0)
+[ ] 3 leviers structurels affichés désactivés avec badge « à valider » (σ = 0)
 [ ] Déplacer un curseur met à jour immédiatement les 3 fiches (Année 1, Année 5, Fin d'horizon),
     les graphiques, la décomposition par cause et les 3 blocs APU
 [ ] Cliquer « Tout remettre à zéro » (ou « Référence (politique inchangée) ») ramène tous les
@@ -99,10 +99,10 @@ Source de vérité des chiffres : src/engine/params.js (198 paramètres).
 [ ] Curseur Âge légal (62 à 67 ans, pas 0,5 an) : affiche étalon asymétrique (+4,95 Md€ hausse
     dès 2028–2034 / −3,90 Md€ baisse dès 2029–2033), reports sociaux 20 % et JobsNote
 [ ] Curseur Indexation des pensions (−3 à +3 pts vs inflation)
-[ ] Préréglage « Comptes notionnels (NDC, dès 2028) » : pastille « Estimé », confiance basse,
+[ ] Préréglage « Comptes notionnels (NDC, dès 2028) » : pastille « estimé (analyse interne) », confiance basse,
     active âge légal 65 ans + module NDC, signale l'hypothèse de stabilisation 14,1 % et le risque
     de double compte ; liens cliquables [S15], [S16], [S23], [S24], [S27]
-[ ] Mesure « Plafonnement des hautes pensions » affichée désactivée (« Estimé — avis demandé »)
+[ ] Mesure « Plafonnement des hautes pensions » affichée désactivée (« À valider — désactivé »)
 [ ] Les 4 graphiques, la décomposition exacte et les 3 blocs se mettent à jour sans NaN
 
 
