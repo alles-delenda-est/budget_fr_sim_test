@@ -4,6 +4,7 @@
 import { LEVERS, LEVER_BY_ID, BLOCKS } from '../../engine/levers.js'
 import { PARAM_BY_ID, ESTIMATED_STATUSES, isEstimated } from '../../engine/params.js'
 import { SUPPLY_BY_LEVER, impliedJobs, roundJobs, supplyForCase } from '../../engine/supply.js'
+import { UNEMPLOYMENT_EFFECTS } from '../../engine/unemployment.js'
 import { LVT_SCENARIO_BY_CODE } from '../../engine/lvt-snapshot.js'
 import { MACRO_VARIANT_BY_ID, matchesScenario, NEUTRAL_SCENARIOS } from './presets.js'
 import { STRESS_TEST_BY_ID } from './stressTests.js'
@@ -280,8 +281,8 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     const lB = bSupplyById[sid]
     const lA = aSupplyById[sid]
     const meta = lB ?? lA
-    const mB = lB ? epsOffre * lB.yS[t] * tot.gdpBase : 0
-    const mA = lA ? epsOffre * lA.yS[t] * refTot.gdpBase : 0
+    const mB = lB ? (epsOffre * lB.yS[t] + (lB.alloc?.[t] ?? 0)) * tot.gdpBase : 0
+    const mA = lA ? (epsOffre * lA.yS[t] + (lA.alloc?.[t] ?? 0)) * refTot.gdpBase : 0
     offreTotalB += mB
     offreTotalA += mA
     const ySDelta = (lB ? lB.yS[t] : 0) - (lA ? lA.yS[t] : 0)
@@ -289,7 +290,7 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     const titre = LEVER_BY_ID[meta.id]?.titre ?? meta.libelle
     // Effet d'offre estimé (IR) : le libellé donne le statut et donc l'origine de l'estimation (littérature ou analyse interne).
     const label = isEstimated(meta.statut) ? `${meta.nomCourt ?? 'Effet d\'offre'} (${casText}) : ${meta.statut}` : `Effet d'offre (${casText}) : ${titre}`
-    return { key: `offre:${meta.id}`, kind: 'offre', leverId: meta.id, label, detail: meta.libelle, gdpPct: ySDelta * 100, montant: mB - mA }
+    return { key: `offre:${meta.id}`, kind: 'offre', leverId: meta.leverId ?? meta.id, label, detail: meta.libelle, gdpPct: ySDelta * 100, montant: mB - mA }
   })
   const stabB = BLOCKS.reduce((s, b) => s + result.blocks[b][t].stabilisers, 0)
   const stabA = BLOCKS.reduce((s, b) => s + reference.blocks[b][t].stabilisers, 0)
@@ -572,7 +573,8 @@ export function moduleBlockRows(result, t, moduleId) {
 
 /** Identifiants de paramètres à expliquer pour les leviers actifs, les effets d'offre, un comparateur macroéconomique ou un stress-test. */
 export function paramIdsFor(values, result, macroId = null, stressId = null) {
-  const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.beta']
+  const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.beta',
+    'base.chomage', 'emploi.u_star.2025', 'emploi.u_star.2040', 'emploi.prev.2027', 'emploi.prev.2029', 'emploi.ecart.annee_fermeture', 'emploi.ecart.persistance']
   if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) ids.push(...MACRO_VARIANT_BY_ID[macroId].paramIds)
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) ids.push(...STRESS_TEST_BY_ID[stressId].paramIds)
   for (const l of LEVERS) {
@@ -586,6 +588,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
     const reg = SUPPLY_BY_LEVER[l.id]
     if (reg) ids.push(...(reg.sigma ? [reg.sigma] : reg.sigmaParams), reg.L, reg.t0)
     if (reg?.emplois) ids.push(reg.emplois)
+    ids.push(...(UNEMPLOYMENT_EFFECTS.find((e) => e.lever === l.id)?.params ?? []))
   }
   for (const line of result?.supply?.lignes ?? []) {
     const reg = SUPPLY_BY_LEVER[line.id]

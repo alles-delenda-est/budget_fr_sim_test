@@ -2,6 +2,8 @@
 
 Texte de Gemini reproduit tel quel ci-dessous, après les corrections et les décisions. La revue répond au brief `docs/brief-supply-effects.md`. Toutes les études y sont lues sur résumé ou synthèse, ce que Gemini signale.
 
+> **Mise à jour du 22 déc. 2026 :** le σ de l'assurance chômage (+0,05 / +0,12 / +0,22 par resserrement de 10 %) est remplacé par +0,17 / +0,32 / +0,49, calculé depuis l'effet sur le chômage structurel (`docs/model-note.md`, E12).
+
 ## Corrections relevées (Claude, 17–18 novembre 2026)
 
 1. **Éducation (n° 9) : la règle 3 n'est pas respectée.** Confiance « Low–Medium », mais σ central +0,80, tiré d'études américaines, alors que les évaluations françaises (ZEP, REP+) ne trouvent pas d'effet durable. Gemini indique lui-même σ = 0 pour une dépense non ciblée ; notre levier est non ciblé.

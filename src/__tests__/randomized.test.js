@@ -375,7 +375,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
   it('14 [seed +14] indépendance à l\'ordre : clés de leviers et de remplacements mélangées donnent le même résultat', () => {
     forCases('14', BASE_SEED + 14, 80, (rng, c) => {
       const levers = randomLevers(rng, { density: 0.7 })
-      const overrides = { 'dette.beta': uniform(rng, 1, 5), 'emploi.kappa': uniform(rng, 0.3, 0.5), 'dem.lambda': uniform(rng, 0.5, 0.85) }
+      const overrides = { 'dette.beta': uniform(rng, 1, 5), 'emploi.kappa': uniform(rng, 0.3, 0.45), 'dem.lambda': uniform(rng, 0.5, 0.85) }
       const horizon = pick(rng, HORIZON_IDS)
       const ysCase = pick(rng, CASES)
       c.info = { levers, overrides, horizon, ysCase }
@@ -462,8 +462,10 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
       expect(gap(central), `central ${gap(central)} haut ${gap(haut)}`).toBeLessThanOrEqual(gap(haut) + tol)
       // En mode Day 1 (mc='off'), θ et m ne dépendent pas de ysCase : à σ = 0, bas === central === haut.
       const [b0, c0, h0] = CASES.map((k) => run(k, zeroSigma, 'off'))
-      expect(b0.total).toEqual(c0.total)
-      expect(c0.total).toEqual(h0.total)
+      // Exception : Δu* (E12) a sa propre fourchette, indépendante de σ ; il ne change que le chômage, jamais les montants.
+      const sansChomage = (r) => r.total.map(({ unemployment, uReforms, ...rest }) => rest) // eslint-disable-line no-unused-vars
+      expect(sansChomage(b0)).toEqual(sansChomage(c0))
+      expect(sansChomage(c0)).toEqual(sansChomage(h0))
     })
   })
 

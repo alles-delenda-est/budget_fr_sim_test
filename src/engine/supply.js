@@ -56,7 +56,8 @@ export const SUPPLY_EFFECTS = [
     sigmaParams: ['offre.e_L', 'rend.tva_tous_taux', 'base.conso_menages', 'comp.coin.part_nette'], L: 'offre.lag.tva', t0: 'offre.t0.tva',
     sigmaFn: 'tva_tous_taux', propre: (P) => P['base.tva.2025'] },
   { lever: 'travail_assurance_chomage', libelle: 'Assurance chômage : retour à l\'emploi',
-    sigma: 'offre.sigma.assurance_chomage', L: 'offre.lag.assurance_chomage', t0: 'offre.t0.assurance_chomage' },
+    nomCourt: 'Effet d\'offre de l\'assurance chômage', statut: 'estimé (analyse interne)',
+    sigmaParams: ['emploi.u.assurance_chomage', 'emploi.productivite_retour', 'base.chomage'], sigmaFn: 'travail_assurance_chomage', L: 'offre.lag.assurance_chomage', t0: 'offre.t0.assurance_chomage' },
   { lever: 'age_legal', libelle: 'Âge légal de départ en retraite : emploi des seniors',
     sigma: 'offre.sigma.age_legal', L: 'offre.lag.age_legal', t0: 'offre.t0.age_legal',
     emplois: 'offre.emplois_par_pt_pib.age_legal',
@@ -105,7 +106,8 @@ export const coutUsageParPoint = (P) => {
 }
 
 /**
- * σ d'un levier fiscal pour 1 unité de levier, en % du PIB (négatif : relever l'impôt baisse le PIB), pour un cas.
+ * σ calculé d'un levier (fiscal ou assurance chômage) pour 1 unité de levier, en % du PIB (négatif : relever l'impôt baisse le PIB), pour un cas.
+ * Assurance chômage : même variation d'emploi que Δu* (E12) : −Δu* / (1 − u) × productivité relative du retour à l'emploi.
  * Travail : −100 × e_L × Δ ln(1 − T). IS : −100 × α × ε_K × Δc/c, plafonné en valeur absolue.
  * @param {'low'|'value'|'high'} c  cas : paramètres bas / centraux (avec remplacements) / hauts
  */
@@ -113,6 +115,10 @@ export function sigmaFiscalCase(leverId, P, c = 'value') {
   if (leverId === 'is') {
     const s = 100 * pc(P, 'offre.is.alpha', c) * pc(P, 'offre.is.eps_k', c) * coutUsageParPoint(P)
     return -Math.min(P['offre.is.plafond'], s)
+  }
+  if (leverId === 'travail_assurance_chomage') {
+    // Δu* points d'actifs = Δu* / (1 − u) % de l'emploi (l'effectif total s'annule dans le rapport)
+    return -pc(P, 'emploi.u.assurance_chomage', c) * P['emploi.productivite_retour'] / (1 - P['base.chomage'] / 100)
   }
   const dln = DLN[leverId]
   return dln ? -100 * pc(P, 'offre.e_L', c) * dln(P) : 0

@@ -32,6 +32,9 @@ const YARDSTICKS = {
   age_legal: { x: 1, md: 4.95, t: 8 },
 }
 
+/** Effet d'offre σ seul (sans la ligne « emploi » des impôts sur le travail). */
+const ySigma = (r) => r.supply.lignes.find((l) => !l.leverId).yS
+
 describe('paramètres', () => {
   it('chaque paramètre a les champs requis et un statut valide', () => {
     for (const q of PARAMS) {
@@ -326,13 +329,13 @@ describe('modules', () => {
     const strip = (rows) => rows.map(({ byInstrument, ...rest }) => rest) // eslint-disable-line no-unused-vars
     expect(strip(r.total)).toEqual(strip(base.total))
   })
-  it('yS (bas/central/haut) alimente PIB, solde et chômage ; le cas est sélectionnable', () => {
+  it('yS (bas/central/haut) alimente PIB et solde, sans passer par Okun ; le cas est sélectionnable', () => {
     const base = projectScenario({})
     const run = (ysCase) => projectScenario({ ysCase, modules: [{ module: TEST_MODULE, levers: { effet_offre: 1 } }] })
     expect(run('central').total[3].gdp / base.total[3].gdp - 1).toBeCloseTo(0.01, 8)
     expect(run('bas').total[3].yS).toBeCloseTo(0.005, 8)
     expect(run('haut').total[3].yS).toBeCloseTo(0.02, 8)
-    expect(run('central').total[3].unemployment).toBeCloseTo(base.total[3].unemployment - 0.4, 8)
+    expect(run('central').total[3].unemployment).toBeCloseTo(base.total[3].unemployment, 8)
     expect(run('central').total[3].balance).toBeGreaterThan(base.total[3].balance)
   })
   it('chemin yS externe accepté', () => {
@@ -533,24 +536,24 @@ describe('paramètres d\'offre décidés le 17 novembre (offre.sigma.*, offre.la
     const sg = sigmaFiscal('tva_normal', P)
     expect([sg.low, sg.value, sg.high].map((v) => Number(v.toFixed(3)))).toEqual([-0.073, -0.121, -0.194])
     // 1 point relevé, L = 5 : plein effet à τ = 5 (t = 6) ; τ = 2 : 40 %
-    expect(yS(run({ tva_normal: 1 }, 'central'))[6]).toBeCloseTo(sg.value / 100, 10)
-    expect(yS(run({ tva_normal: 1 }, 'central'))[3]).toBeCloseTo((sg.value / 100) * 0.4, 10)
-    expect(yS(run({ tva_normal: 1 }, 'bas'))[6]).toBeCloseTo(sg.high / 100, 10) // « bas » = PIB le plus bas = σ haut en valeur absolue
-    expect(yS(run({ tva_normal: 1 }, 'haut'))[6]).toBeCloseTo(sg.low / 100, 10)
-    expect(yS(run({ tva_tous_taux: 1 }, 'central'))[6]).toBeCloseTo(sg.value / 100 * (P['rend.tva_tous_taux'] / P['rend.tva_normal']), 10)
+    expect(ySigma(run({ tva_normal: 1 }, 'central'))[6]).toBeCloseTo(sg.value / 100, 10)
+    expect(ySigma(run({ tva_normal: 1 }, 'central'))[3]).toBeCloseTo((sg.value / 100) * 0.4, 10)
+    expect(ySigma(run({ tva_normal: 1 }, 'bas'))[6]).toBeCloseTo(sg.high / 100, 10) // « bas » = PIB le plus bas = σ haut en valeur absolue
+    expect(ySigma(run({ tva_normal: 1 }, 'haut'))[6]).toBeCloseTo(sg.low / 100, 10)
+    expect(ySigma(run({ tva_tous_taux: 1 }, 'central'))[6]).toBeCloseTo(sg.value / 100 * (P['rend.tva_tous_taux'] / P['rend.tva_normal']), 10)
     // baisse du taux : gain symétrique
-    expect(yS(run({ tva_normal: -1 }, 'central'))[6]).toBeCloseTo(-sg.value / 100, 10)
-    expect(yS(run({ tva_normal: -1 }, 'haut'))[6]).toBeCloseTo(-sg.high / 100, 10)
+    expect(ySigma(run({ tva_normal: -1 }, 'central'))[6]).toBeCloseTo(-sg.value / 100, 10)
+    expect(ySigma(run({ tva_normal: -1 }, 'haut'))[6]).toBeCloseTo(-sg.high / 100, 10)
   })
-  it('leviers fiscaux : une ligne d\'offre par levier, remplaçable par l\'option sigma ; e_L remplacé suit', () => {
+  it('leviers fiscaux : une ligne d\'offre par levier (plus une ligne emploi pour les impôts sur le travail), remplaçable par l\'option sigma ; e_L remplacé suit', () => {
     for (const [id, x] of [['ir', 5], ['is', -2], ['cotis_patronales', 1], ['csg', 1]]) {
-      expect(projectScenario({ levers: { [id]: x } }).supply.lignes.map((l) => l.id)).toEqual([id])
+      expect(projectScenario({ levers: { [id]: x } }).supply.lignes.map((l) => l.id)).toEqual(id === 'is' ? ['is'] : [id, `${id}:emploi`])
     }
     const r = projectScenario({ levers: { is: -2 }, sigma: { is: { sigma: -0.15, L: 7, t0: 1 } } })
     expect(yS(r)[8]).toBeCloseTo((-0.15 * -2) / 100, 10) // L = 7, t0 = 1 : τ = 7 -> plein effet
     expect(yS(r)[2]).toBe(0) // τ = 1 = t0
     const r2 = projectScenario({ levers: { cotis_patronales: 1 }, overrides: { 'offre.e_L': 0.2 } })
-    expect(yS(r2)[6]).toBeCloseTo(-0.2 / 1.364 / 100, 6)
+    expect(ySigma(r2)[6]).toBeCloseTo(-0.2 / 1.364 / 100, 6)
   })
   it('chaque effet d\'offre du registre est une ligne étiquetée avec cas et source', () => {
     for (const id of Object.keys(P).filter((k) => k.startsWith('offre.') && !k.startsWith('offre.lag.') && !k.startsWith('offre.t0.'))) {
@@ -584,17 +587,19 @@ describe('assurance chômage : levier de dépense actif', () => {
     expect(less.total[3].balance).toBeGreaterThan(projectScenario({ overrides: { 'fisc.eps': 0, 'fisc.eps_offre': 0 } }).total[3].balance)
     expect(base.supply.lignes).toEqual([])
   })
-  it('effet d\'offre : un resserrement de 10 % donne +0,05 / +0,12 / +0,22 % du PIB après 3 ans ; plus de générosité, l\'inverse', () => {
+  it('effet d\'offre : un resserrement de 10 % donne +0,17 / +0,32 / +0,49 % du PIB après 3 ans ; plus de générosité, l\'inverse', () => {
     const run = (x, ysCase) => projectScenario({ levers: { travail_assurance_chomage: x }, ysCase })
+    // σ × 10 % ÷ 100 = Δu* × productivité 0,85 ÷ (1 − 8,2 %) ÷ 10, pour Δu* = 0,018 / 0,035 / 0,053
+    const [bas, central, haut] = [0.018, 0.035, 0.053].map((u) => (u * 0.85) / 0.918 / 10)
     // en vigueur en 2027 (t = 1), L = 3 : plein effet à t = 4
-    expect(yS(run(-10, 'bas'))[4]).toBeCloseTo(0.0005, 10)
-    expect(yS(run(-10, 'central'))[4]).toBeCloseTo(0.0012, 10)
-    expect(yS(run(-10, 'haut'))[4]).toBeCloseTo(0.0022, 10)
-    expect(yS(run(-10, 'central'))[2]).toBeCloseTo(0.0012 / 3, 10) // τ = 1
+    expect(yS(run(-10, 'bas'))[4]).toBeCloseTo(bas, 10)
+    expect(yS(run(-10, 'central'))[4]).toBeCloseTo(central, 10)
+    expect(yS(run(-10, 'haut'))[4]).toBeCloseTo(haut, 10)
+    expect(yS(run(-10, 'central'))[2]).toBeCloseTo(central / 3, 10) // τ = 1
     expect(yS(run(-10, 'central'))[1]).toBe(0)
-    expect(yS(run(10, 'central'))[4]).toBeCloseTo(-0.0012, 10)
-    expect(yS(run(10, 'bas'))[4]).toBeCloseTo(-0.0022, 10) // « bas » = PIB le plus bas
-    expect(yS(run(10, 'haut'))[4]).toBeCloseTo(-0.0005, 10)
+    expect(yS(run(10, 'central'))[4]).toBeCloseTo(-central, 10)
+    expect(yS(run(10, 'bas'))[4]).toBeCloseTo(-haut, 10) // « bas » = PIB le plus bas
+    expect(yS(run(10, 'haut'))[4]).toBeCloseTo(-bas, 10)
     const r = run(-10, 'central')
     expect(r.supply.lignes.map((l) => l.id)).toEqual(['travail_assurance_chomage'])
     expect(r.supply.lignes[0].cas).toBe('central')
@@ -694,7 +699,7 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
   it('le moteur applique le σ calculé : hausse = baisse du PIB, baisse = gain symétrique, L = 5 (IS : L = 7, t0 = 1)', () => {
     const up = projectScenario({ levers: { cotis_patronales: 1 } })
     const down = projectScenario({ levers: { cotis_patronales: -1 } })
-    expect(yS(up)[6]).toBeCloseTo(sigmaFiscal('cotis_patronales', P).value / 100, 10)
+    expect(ySigma(up)[6]).toBeCloseTo(sigmaFiscal('cotis_patronales', P).value / 100, 10)
     expect(yS(up)[6]).toBeLessThan(0)
     expect(yS(down)[6]).toBeCloseTo(-yS(up)[6], 12)
     expect(yS(up)[1]).toBe(0)
@@ -745,7 +750,9 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     const row = r.total[t]
     const a = row.byInstrument.cotis_patronales.exAnte
     const theta = leverTheta(LEVER_BY_ID.cotis_patronales, 1, P)
-    const reel = partReelle('cotis_patronales', sigmaFiscal('cotis_patronales', P).value, LEVER_BY_ID.cotis_patronales.rendement(P), P)
+    // part réelle : effet d'offre σ et emplois liés au coût du travail (E12), tous deux dans yS
+    const reel = partReelle('cotis_patronales', 100 * row.yS, LEVER_BY_ID.cotis_patronales.rendement(P), P)
+    expect(100 * row.yS).toBeLessThan(sigmaFiscal('cotis_patronales', P).value)
     const ownRev = (P['comp.tau0.cotis'] * P['rend.cotis'] / Y0) * row.gdpBase // cotisations patronales propres, Md€, qui suivent le PIB
     const perteTheta = a - row.byInstrument.cotis_patronales.exPost // θ non réel × statique
     const perteGdp = -row.yS * ownRev // perte de la recette propre due au PIB d'offre (σ)
@@ -1295,7 +1302,10 @@ describe('Phase 3 (opt-in) : multiplicateurs de récession et inflation endogèn
     expect(elb.total[1].yD).toBeLessThan(rec.total[1].yD)
     // En régime endogène, un fort choc d'austérité élève u_{t-1} et active la transition logistique F_t > 0
     const endo = projectScenario({ levers: { dep_affaires_eco: -30, dep_enseignement: -30, dep_defense: -30 }, demandRegime: 'endogene' })
-    expect(endo.total[2].slackProb).toBeGreaterThan(endo.total[0].slackProb)
+    const ref = projectScenario({ demandRegime: 'endogene' })
+    expect(endo.total[2].slackProb).toBeGreaterThan(ref.total[2].slackProb + 0.3)
+    expect(ref.total[0].slackProb).toBeCloseTo(1 / (1 + Math.exp(3)), 10) // écart nul en 2025
+    expect(ref.total[2].slackProb).toBeCloseTo(1 / (1 + Math.exp(-2 * (ref.total[1].uGap - 1.5))), 10)
   })
   it('inflation endogène : hausse de TVA provoque une poussée IPC (~80 % pass-through), une hausse OATi et un décalage pensions t−1 ; identités de blocs et décomposition exactes', () => {
     const base = projectScenario({ levers: { tva_tous_taux: 3 }, endogenousInflation: false })
