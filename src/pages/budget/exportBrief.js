@@ -102,12 +102,14 @@ function measureCalendarWithPhasing(lever, x, phasingYears) {
   return 'Dès 2027'
 }
 
-function formatMilestoneTitle(t, N, year, endYear = year) {
+/** Titre d'une ligne ; `crisisNote` : « restructuration » du scénario ou de la trajectoire sans mesure, l'année où elle a lieu. */
+function formatMilestoneTitle(t, N, year, crisisNote = '') {
+  if (crisisNote) return `${year} (${crisisNote})`
   if (t === 0) return `${year} (base)`
   if (t === 1) return `${year} (An 1)`
   if (t === 5) return `${year} (An 5)`
   if (t === 10 && N > 10) return `${year} (10 ans)`
-  if (t === N) return `${year} (${year < endYear ? 'restructuration' : 'Fin'})`
+  if (t === N) return `${year} (Fin)`
   return `${year}`
 }
 
@@ -367,7 +369,13 @@ export function buildBriefData({
 
   // Section 2 : Trajectoire
   const endYear = result.years.at(-1)
-  const idxs = milestoneIndices(lastRowIdx)
+  const crisisT = result.restructuring?.t ?? null
+  const refCrisisT = reference.restructuring?.t ?? null
+  const crisisNote = (idx) => [
+    ...(idx === crisisT ? ['restructuration'] : []),
+    ...(idx === refCrisisT && refCrisisT !== crisisT ? ['restructuration sans mesure'] : []),
+  ].join(' ; ')
+  const idxs = [...new Set([...milestoneIndices(lastRowIdx), ...[crisisT, refCrisisT].filter((t) => t !== null)])].sort((x, y) => x - y)
   const trajectory = idxs.map((idx) => {
     const r = rowAt(result, idx)
     const b = rowAt(reference, idx)
@@ -376,7 +384,7 @@ export function buildBriefData({
     return {
       idx,
       year,
-      label: formatMilestoneTitle(idx, lastRowIdx, year, endYear),
+      label: formatMilestoneTitle(idx, lastRowIdx, year, crisisNote(idx)),
       debtPct: r.debtRatio * 100,
       debtRefPct: b.debtRatio * 100,
       debtDeltaPp: (r.debtRatio - b.debtRatio) * 100,
@@ -500,6 +508,7 @@ export function buildBriefData({
     decomposition: {
       y5Year: result.years[y5Idx],
       endYear: result.years[N],
+      endCut: N < result.years.length - 1,
       y5: decompY5,
       end: decompEnd,
     },
@@ -614,7 +623,7 @@ export function formatBriefMarkdown(data) {
   const byKey5 = Object.fromEntries(decomposition.y5.lines.map((l) => [l.key, l]))
   const byKeyEnd = Object.fromEntries(decomposition.end.lines.map((l) => [l.key, l]))
   const orderedKeys = [...new Set([...decomposition.end.lines.map((l) => l.key), ...decomposition.y5.lines.map((l) => l.key)])]
-  lines.push(`| Composante | ${decomposition.y5Year} (An 5) | ${decomposition.endYear} (Fin) |`)
+  lines.push(`| Composante | ${decomposition.y5Year} (An 5) | ${decomposition.endYear}${decomposition.endCut ? ' (dernière année comparable)' : ' (Fin)'} |`)
   lines.push(`|---|---:|---:|`)
   for (const k of orderedKeys) {
     const lEnd = byKeyEnd[k]

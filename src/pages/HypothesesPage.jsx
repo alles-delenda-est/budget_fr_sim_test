@@ -272,7 +272,7 @@ export default function HypothesesPage() {
             </li>
             <li>
               <strong>Panique des marchés (option) :</strong> au-delà de {fmt(P['dette.panique.seuil'], 0)} %, la prime passe à{' '}
-              {fmt(P['dette.panique.beta'], 0)} points de base par point ({fmt(P['dette.panique.beta_credible'], 0)} pour une réforme crédible).
+              {fmt(P['dette.panique.beta'], 0)} points de base par point au-delà de ce niveau ({fmt(P['dette.panique.beta_credible'], 0)} pour une réforme crédible).
             </li>
             <li>
               <strong>Restructuration forcée :</strong> dette au-delà de <strong>{fmt(P['dette.restructuration.dette'], 0)} % du PIB</strong>,{' '}
@@ -285,7 +285,9 @@ export default function HypothesesPage() {
             </li>
           </ul>
           <p>
-            Ces seuils sont des <strong>choix de modélisation</strong>, les mêmes que dans CapiModel, et non des estimations. Seule la
+            Ces seuils sont des <strong>choix de modélisation</strong>, les mêmes que dans CapiModel, et non des
+            estimations (statut « estimé (analyse interne) » : valeur choisie par nous). La prime allégée joue peu : il faut que la dette
+            ait déjà cessé d'augmenter. Seule la
             pente de {fmt(P['dette.beta'], 0)} points de base vient d'études publiées.
           </p>
         </div>

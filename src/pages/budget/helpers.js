@@ -192,6 +192,7 @@ export function snapshotAt(result, reference, t, resultA = null) {
     crisisYear: beforeCrisis(result, t) ? null : result.restructuring.year,
     refCrisisYear: beforeCrisis(reference, t) ? null : reference.restructuring.year,
     debtRatio: pct(r.debtRatio), debtRatioRef: pct(b.debtRatio), debtDelta: pct(d(r.debtRatio, b.debtRatio)),
+    ...(resultA && !beforeCrisis(resultA, t) ? { aCrisisYear: resultA.restructuring.year } : {}),
     ...(a ? { debtDeltaVsA: pct(d(r.debtRatio, a.debtRatio)) } : {}),
     balanceRatio: pct(r.balanceRatio), balanceRatioRef: pct(b.balanceRatio), balanceDelta: pct(d(r.balanceRatio, b.balanceRatio)),
     ...(a ? { balanceDeltaVsA: pct(d(r.balanceRatio, a.balanceRatio)) } : {}),

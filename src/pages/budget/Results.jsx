@@ -114,8 +114,11 @@ export function CrisisOutlook({ crisis }) {
 /** Notes d'une fiche dont l'année suit une restructuration forcée (scénario, puis référence). */
 export function CrisisNotes({ snap }) {
   if (snap.crisisYear) return <p className="sb-snap-note sb-snap-crisis">Restructuration forcée vers {snap.crisisYear} : le simulateur ne donne plus de chiffres ensuite.</p>
-  if (snap.refCrisisYear) return <p className="sb-snap-note">Pas d&apos;écart affiché : sans mesure, la restructuration serait forcée vers {snap.refCrisisYear}.</p>
-  return null
+  const missing = [
+    ...(snap.refCrisisYear ? [`sans mesure, la restructuration serait forcée vers ${snap.refCrisisYear}`] : []),
+    ...(snap.aCrisisYear ? [`le scénario A est restructuré vers ${snap.aCrisisYear}`] : []),
+  ]
+  return missing.length > 0 ? <p className="sb-snap-note">Écart non affiché : {missing.join(' ; ')}.</p> : null
 }
 
 function SnapshotCard({ titre, snap, explainParadox = false }) {

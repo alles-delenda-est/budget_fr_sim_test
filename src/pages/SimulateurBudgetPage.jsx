@@ -35,7 +35,7 @@ const DEFAULT_YEAR_IDX = 5
 const CRISIS_YEARS = HORIZONS.trenteAns.endYear - START_YEAR
 const BRIEF_DATE_ISO = new Date().toISOString().slice(0, 10)
 
-function StressBanner({ stressTest, result, reference, unshockedResult, centralReference, onClear }) {
+function StressBanner({ stressTest, result, reference, unshockedResult, centralReference, crisis, onClear }) {
   if (!stressTest || !result || !reference || !unshockedResult || !centralReference) return null
   const N = lastValidIdx(result, reference, unshockedResult, centralReference) // avant toute restructuration forcée
   const endYear = result.years[N]
@@ -48,12 +48,19 @@ function StressBanner({ stressTest, result, reference, unshockedResult, centralR
   const refRisePp = (refS.debtRatio - c.debtRatio) * 100
   const protectPp = (r.debtRatio - refS.debtRatio) * 100
   const intDeltaMd = refS.interest - c.interest
+  // La panique n'agit qu'au-delà d'un seuil de dette, atteint après 2036 : à 10 ans, dire pourquoi l'écart est nul.
+  const panicNotYet = stressTest.id === 'panique' && Math.abs(costDebtPp) < 0.05 && Math.abs(refRisePp) < 0.05
 
   return (
     <div className="sb-stress-banner sb-screen-only" role="status">
       <div className="sb-macro-banner-text">
         <strong>Choc macroéconomique actif : {stressTest.titre}</strong>
-        {hasLevers ? (
+        {panicNotYet ? (
+          <p>
+            Aucun effet d&apos;ici {endYear} : la panique ne joue qu&apos;au-delà de {fmt(P['dette.panique.seuil'], 0)} % du PIB de dette, et le taux ne
+            réagit que l&apos;année suivante. Ensuite, {hasLevers ? 'avec vos mesures' : 'sans mesure nouvelle'} : {crisisPhrase(crisis.scenario)}.
+          </p>
+        ) : hasLevers ? (
           <p>
             En {endYear}, ce choc porte la dette de votre plan de <strong>{fmt(u.debtRatio * 100, 1)} %</strong> à{' '}
             <strong>{fmt(r.debtRatio * 100, 1)} %</strong> ({fmt(costDebtPp, 1, { signed: true })} pt de dette ; solde{' '}
@@ -324,7 +331,7 @@ export default function SimulateurBudgetPage() {
     effectiveRegime, endogenousInflation, targets, incidence, warnings, crisis, paramIds, overrides, activeP, shareScenarioState,
   ])
 
-  const crisisLabel = `${crisis.reference ? 'Scénario : ' : ''}${crisisPhrase(crisis.scenario)}${crisis.reference ? ` ; sans mesure : ${crisisPhrase(crisis.reference)}` : ''} ; cellules vides après la restructuration`
+  const crisisLabel = `${crisis.reference ? 'Scénario : ' : ''}${crisisPhrase(crisis.scenario)}${crisis.reference ? ` ; sans mesure : ${crisisPhrase(crisis.reference)}` : ''}${result.restructuring || reference.restructuring ? ' ; cellules vides après la restructuration' : ''}`
   const exportCsv = () => {
     const csv = buildCsv({
       stamp: versionStamp(), url: scenarioUrl(window.location, shareScenarioState),
@@ -582,6 +589,7 @@ export default function SimulateurBudgetPage() {
             reference={reference}
             unshockedResult={unshockedResult}
             centralReference={centralReference}
+            crisis={crisis}
             onClear={() => setStressId(null)}
           />
           <div className="sb-screen-only">

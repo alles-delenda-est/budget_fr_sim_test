@@ -121,7 +121,8 @@ export default function IntroPage({ navigateTo }) {
             <p>
               Une dette nouvelle coûte <code>i* = {fmt(iStarPct, 2)} %</code> avant la prime de risque. Au-delà de {fmt(P['dette.seuil_prime'], 0)} % du PIB de dette, une prime de{' '}
               <code>β = {fmt(P['dette.beta'], 0)} pb/pt</code> (fourchette {fmt(betaLow, 0)}–{fmt(betaHigh, 0)}) s'ajoute, ou de{' '}
-              {fmt(P['dette.beta_credible'], 0)} pb/pt pour une réforme jugée crédible ; le taux total est plafonné à {fmt(P['dette.taux_max'], 0)} %.
+              {fmt(P['dette.beta_credible'], 0)} pb/pt pour une réforme jugée crédible, tant que la dette
+              ne monte plus ; le taux total est plafonné à {fmt(P['dette.taux_max'], 0)} %.
               Le stock de dette se renouvelle progressivement selon sa maturité moyenne (
               <code>M = {fmt(P['dette.M'], 2)} ans</code>) augmentée de la dette nouvelle.
             </p>

@@ -555,7 +555,9 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(last.balanceBand[0]).toBeCloseTo(last.balanceBas, 9)
     expect(last.balanceBand[1]).toBeCloseTo(last.balanceHaut, 9)
 
+    expect(snapshotAt(central, ref, 30, resA).aCrisisYear).toBe(resA.restructuring.year)
     const snap = snapshotAt(central, ref, 10, resA)
+    expect(snap.aCrisisYear).toBeUndefined()
     expect(snap.debtDeltaVsA).toBeCloseTo((central.total[10].debtRatio - resA.total[10].debtRatio) * 100, 9)
     const blk = blocksAt(central, ref, 10, resA)
     expect(blk.reduce((s, b) => s + b.deltaVsA, 0)).toBeCloseTo(central.total[10].balance - resA.total[10].balance, 9)

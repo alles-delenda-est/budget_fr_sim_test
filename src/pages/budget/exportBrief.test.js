@@ -62,10 +62,21 @@ describe('export « Note de synthèse » (exportBrief.js)', () => {
     // Exactitude mathématique de la décomposition conservée dans les données
     const sumEnd = data.decomposition.end.lines.reduce((s, l) => s + l.montant, 0)
     expect(sumEnd).toBeCloseTo(data.decomposition.end.ecart, 8)
-    const lastYear = 2026 + Math.max(lastValidIdx(res), lastValidIdx(ref)) // le tableau s'arrête à la restructuration forcée la plus tardive
-    expect(data.decomposition.end.year ?? 2049).toBe(2026 + lastValidIdx(res, ref))
-    expect(lastYear).toBeLessThan(2056)
-    expect(data.trajectory.map((r) => r.year)).toEqual([2026, 2027, 2031, 2036, lastYear])
+    // Le tableau s'arrête à la restructuration la plus tardive et montre l'année de chacune ; la décomposition s'arrête à la première.
+    expect(data.decomposition.endYear).toBe(2026 + lastValidIdx(res, ref))
+    expect(data.trajectory.map((r) => r.year)).toEqual([2026, 2027, 2031, 2036, ref.restructuring.year, res.restructuring.year])
+    expect(data.trajectory.at(-1).label).toContain('(restructuration')
+
+    // Scénario restructuré avant l'absence de mesures : une ligne pour chacune des deux années, dites de qui elles sont.
+    const pire = { ir: -30, csg: -3, ondam: 10 }
+    const resPire = projectScenario({ levers: pire, horizon: 'trenteAns' })
+    expect(resPire.restructuring.year).toBeLessThan(ref.restructuring.year)
+    const rows = buildBriefData({
+      result: resPire, reference: ref, values: pire, horizon: 'trenteAns', ysCase: 'central', phasingYears: 1, targets: evaluateFiscalTargets(resPire, P),
+      warnings: evaluateWarnings(resPire), paramIds: paramIdsFor(pire, resPire), P, eps: EPS, epsOffre: EPS_OFFRE, incidence: computeIncidenceAtYear(resPire, 10, P, {}),
+    }).trajectory
+    expect(rows.find((r) => r.year === resPire.restructuring.year).label).toBe(`${resPire.restructuring.year} (restructuration)`)
+    expect(rows.at(-1).label).toBe(`${ref.restructuring.year} (restructuration sans mesure)`)
 
     const md = formatBriefMarkdown(data)
     expect(md).toContain('# Note de synthèse — Simulation budgétaire')

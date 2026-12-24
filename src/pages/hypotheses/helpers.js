@@ -76,7 +76,7 @@ export function buildEquations(P) {
     { id: 'E6', titre: 'PIB effectif', formule: 'Y(t) = Yb(t) × (1 + yD(t) + yS(t))', detail: 'Combinaison de la trajectoire tendancielle, de l\'écart de demande et des effets d\'offre.' },
     { id: 'E7', titre: 'Passage au solde (D13)', formule: 'Δsolde_PIB(t) = ε × yD(t) + ε_offre × yS(t) + allocations chômage économisées (E12)', detail: `La demande passe par les stabilisateurs cycliques (ε = ${fmt(P['fisc.eps'], 1)}) ; l'offre passe par le taux de prélèvements obligatoires (ε_offre = ${fmt(P['fisc.eps_offre'] * 100, 1)} %), sans dépense cyclique induite.` },
     { id: 'E8', titre: 'Solde primaire par bloc', formule: 'sp(t) = spb(t) + Σ_j (1 − θ_j) a(j,t) + ε yD(t) + ε_offre yS(t) + allocations économisées (E12) − pensions et prestations indexées', detail: `Une hausse de TVA relève l'année suivante les pensions et prestations indexées sur les prix : comp.offset.tva_indexation = ${fmt(P['comp.offset.tva_indexation'] * 100, 0)} % du rendement, versés par la sécurité sociale (sauf si l'inflation endogène est activée, qui calcule cet effet pour les pensions). Solde de référence spb(t) : jusqu'en 2028, celui qui donne les déficits prévus par la Commission européenne, mesures du projet de budget 2027 comprises (${fmt(-P['cmp.ce.solde.2026'], 1)}, ${fmt(-P['cmp.ce.solde.2027'], 1)} et ${fmt(-P['cmp.ce.solde.2028'], 1)} % du PIB, ref.spb) ; ensuite, spb(t) = spb(2028) − (d(t) − d(2028)). Dérive de référence d(t) = dA(t) (vieillissement COR retraites + santé Commission 2024, bloc ASSO) + dB(t) (autres dépenses : ${fmt(P['ref.derive.b_autres'], 2)} pt/an, estimation interne Eurostat 1995–2024).` },
-    { id: 'E9', titre: 'Taux à l\'émission, prime de risque et restructuration', formule: `i_new(t) = clamp(i* + β × max(0, dette/PIB(t−1) − ${fmt(P['dette.seuil_prime'], 0)} %), 0 %, ${fmt(P['dette.taux_max'], 0)} %)`, detail: `Taux de base i* = ${fmt(P['dette.taux_base'], 1)} % avant la prime (dette.taux_base, fourchette ${fmt(PARAM_BY_ID['dette.taux_base'].low, 2)}–${fmt(PARAM_BY_ID['dette.taux_base'].high, 1)} %). β = ${fmt(P['dette.beta'], 0)} pb/pt (fourchette ${fmt(betaLo, 0)}–${fmt(betaHi, 0)}), ou ${fmt(P['dette.beta_credible'], 0)} pour une réforme crédible (dette moyenne abaissée d'au moins ${fmt(P['dette.credit.baisse_min'], 0)} points d'ici ${HORIZONS.trenteAns.endYear}, dette qui n'augmente pas et reste sous ${fmt(P['dette.credit.dette_max'], 0)} %). Option panique : ${fmt(P['dette.panique.beta'], 0)} pb/pt au-delà de ${fmt(P['dette.panique.seuil'], 0)} % (${fmt(P['dette.panique.beta_credible'], 0)} si crédible), jamais moins que la prime ordinaire. Restructuration forcée quand dette/PIB > ${fmt(P['dette.restructuration.dette'], 0)} % ou i_new ≥ ${fmt(P['dette.restructuration.taux'], 1)} %. Même règle que CapiModel.` },
+    { id: 'E9', titre: 'Taux à l\'émission, prime de risque et restructuration', formule: `i_new(t) = clamp(i* + β × max(0, dette/PIB(t−1) − ${fmt(P['dette.seuil_prime'], 0)} %), 0 %, ${fmt(P['dette.taux_max'], 0)} %)`, detail: `Taux de base i* = ${fmt(P['dette.taux_base'], 1)} % avant la prime (dette.taux_base, fourchette ${fmt(PARAM_BY_ID['dette.taux_base'].low, 2)}–${fmt(PARAM_BY_ID['dette.taux_base'].high, 1)} %). β = ${fmt(P['dette.beta'], 0)} pb/pt (fourchette ${fmt(betaLo, 0)}–${fmt(betaHi, 0)}), ou ${fmt(P['dette.beta_credible'], 0)} pour une réforme crédible (dette moyenne abaissée d'au moins ${fmt(P['dette.credit.baisse_min'], 0)} points d'ici ${HORIZONS.trenteAns.endYear}, dette qui n'augmente pas et reste sous ${fmt(P['dette.credit.dette_max'], 0)} %). Option panique : ${fmt(P['dette.panique.beta'], 0)} pb/pt au-delà de ${fmt(P['dette.panique.seuil'], 0)} % (${fmt(P['dette.panique.beta_credible'], 0)} si crédible), jamais moins que la prime ordinaire. Restructuration forcée quand dette/PIB > ${fmt(P['dette.restructuration.dette'], 0)} % ou i_new ≥ ${fmt(P['dette.restructuration.taux'], 1)} %. Même règle que CapiModel, à une différence près : la dette est comparée au seuil en fin d'année, et non en début d'année.` },
     { id: 'E10', titre: 'Taux moyen du stock de dette', formule: 'i_moy(t) = (1 − φ(t)) i_moy(t−1) + φ(t) i_new(t) ; φ = min(1, 1/M + max(0, ΔD)/D)', detail: `Inertie de la maturité moyenne M = ${fmt(P['dette.M'], 2)} ans plus part de dette nouvelle émise dans l'année.` },
     { id: 'E11', titre: 'Charge d\'intérêts et dette', formule: 'INT(t) = i_moy(t) × D(t−1) ; D(t) = D(t−1) + INT(t) − sp(t) × Yb(t)', detail: 'Ajustements stock-flux nuls ; charge d\'intérêts répartie entre les trois blocs selon leur part observée en 2025.' },
     { id: 'E12', titre: 'Chômage (taux structurel, écart transitoire et loi d\'Okun)', formule: 'u(t) = u*(t) + c(t) + Σ Δu*(t) − κ × 100 × yD(t)', detail: `Taux structurel u* : de ${fmt(P['emploi.u_star.2025'], 1)} % en 2025 à ${fmt(P['emploi.u_star.2040'], 1)} % en 2040. L'écart transitoire c suit la prévision de la Banque de France jusqu'en 2029 et se referme en ${P['emploi.ecart.annee_fermeture']}. Les mesures déplacent u* par trois canaux : impôts sur le travail, assurance chômage et, temporairement, âge légal. La loi d'Okun ne porte que sur la demande : 1 % de PIB de demande en moins relève le chômage de κ = ${fmt(P['emploi.kappa'], 2)} point. Un effet d'offre sur le PIB ne réduit donc plus le chômage à lui seul. À l'inverse, les emplois créés ou détruits par les impôts sur le travail entrent dans le PIB (E6) et dans le solde (E7), sur une ligne à part.` },
@@ -233,8 +233,6 @@ export function paramStatusCounts(params = PARAMS) {
 }
 
 const lastRow = (r) => r.total[r.total.length - 1]
-
-/** Dette/PIB (%) en fin d'horizon 30 ans pour une pente β donnée (référence sans levier). */
 
 /** Remplacements donnant la même élasticité réelle e à toutes les tranches de l'IR (lève les plafonds par tranche). */
 export const elasticiteUniforme = (e) => ({ 'offre.e_L': e, 'offre.ir.tranche.45.plafond_reel': e, ...Object.fromEntries(IR_TRANCHES.map((t) => [`offre.ir.tranche.${t}.eti`, e])) })
@@ -443,7 +441,7 @@ const PLAIN_DRIVERS_SPEC = [
   {
     id: 'dette.taux_base',
     titreClair: 'Taux d\'intérêt de la dette nouvelle, avant la prime de risque',
-    ceQueCest: 'Ce que la France paie pour emprunter tant que la dette ne dépasse pas son niveau de 2026. Il ne touche que la dette nouvelle ou renouvelée (en moyenne tous les 8,5 ans environ).',
+    ceQueCest: 'Ce que la France paie pour emprunter tant que la dette ne dépasse pas 119 % du PIB. Il ne touche que la dette nouvelle ou renouvelée (en moyenne tous les 8,5 ans environ).',
   },
   {
     id: 'macro.g.potentielle',
@@ -465,8 +463,6 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
     const q = PARAM_BY_ID[spec.id]
     const rLo10 = lastRow(projectScenario({ horizon: 'dixAns', overrides: { [spec.id]: q.low } })).debtRatio * 100
     const rHi10 = lastRow(projectScenario({ horizon: 'dixAns', overrides: { [spec.id]: q.high } })).debtRatio * 100
-    const rLo30 = lastRow(projectScenario({ horizon: 'trenteAns', overrides: { [spec.id]: q.low } })).debtRatio * 100
-    const rHi30 = lastRow(projectScenario({ horizon: 'trenteAns', overrides: { [spec.id]: q.high } })).debtRatio * 100
     return {
       id: spec.id,
       titreClair: spec.titreClair,
@@ -476,7 +472,6 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
       lo10Pct: Math.min(rLo10, rHi10),
       hi10Pct: Math.max(rLo10, rHi10),
       impact2036Pp: Math.abs(rHi10 - rLo10),
-      impact2056Pp: Math.abs(rHi30 - rLo30),
       statut: q.status,
     }
   }).sort((a, b) => b.impact2036Pp - a.impact2036Pp)

@@ -6,22 +6,22 @@ Ce guide résume, sans jargon ni symbole grec, les **254 paramètres** du simula
 
 ## Priorité 1 — Les 5 chiffres qui déplacent le plus les courbes
 
-Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la quasi-totalité de la fourchette à 10 ans (en points de PIB de dette en 2036) :
+Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la quasi-totalité de la fourchette à 10 ans (en points de PIB de dette en 2036). Au-delà, elles déplacent surtout l'année où la dette devrait être restructurée (2049 au centre) :
 
 1. **L'inflation de long terme (`macro.pi.long` — retenu : 1,85 %/an, fourchette 1,3 % à 2,3 %)**
-   - *Effet 2036 :* **~12,8 points de PIB d'écart** entre le bas (156,9 %) et le haut (144,1 %) ; **~124 points à 30 ans**.
+   - *Effet 2036 :* **~12,8 points de PIB d'écart** entre le bas (156,8 %) et le haut (144,0 %) ; restructuration en **2047 ou 2052**.
    - *Pourquoi ça joue autant :* une inflation plus élevée fait monter le PIB en euros courants plus vite que le stock d'ancienne dette émis à taux fixe ; une inflation trop basse pèse mécaniquement sur le ratio dette/PIB.
 2. **Le taux d'intérêt de la dette nouvelle, avant la prime de risque (`dette.taux_base` — retenu : 4,0 %, fourchette 3,75 % à 4,4 %)**
-   - *Effet 2036 :* **~6,3 points de PIB** (147,4 % à 153,6 %) ; **~72 points à 30 ans**.
+   - *Effet 2036 :* **~6,3 points de PIB** (147,2 % à 153,5 %) ; restructuration en **2051 ou 2048**.
    - *Origine :* décision du 24 décembre 2026, entre la moyenne des émissions de 2026 (3,61 %) et les taux de marché de la mi-décembre (environ 4,2 %). C'est un taux, pas une marge : la prime de risque s'y ajoute.
 3. **La croissance de fond de l'économie hors inflation (`macro.g.potentielle` — retenu : 1,05 %/an, fourchette 0,85 % à 1,15 %)**
-   - *Effet 2036 :* **~3,8 points de PIB** (148,5 % à 152,3 %) ; **~37 points à 30 ans**.
+   - *Effet 2036 :* **~3,8 points de PIB** (148,3 % à 152,2 %) ; restructuration en **2050 ou 2049**.
    - *Origine :* médiane d'automne 2026 du FMI, de l'OCDE, de la Banque de France et de la Commission européenne.
 4. **La tendance spontanée des dépenses hors retraites et santé (`ref.derive.b_autres` — retenu : +0,03 pt de PIB/an, fourchette 0 à +0,09)**
-   - *Effet 2036 :* **~3,5 points de PIB d'écart** (148,6 % à 152,1 %) ; **~69 points à 30 ans**.
+   - *Effet 2036 :* **~3,4 points de PIB d'écart** (148,5 % à 151,9 %) ; restructuration en **2050 ou 2048**.
    - *Pourquoi ça joue autant :* estime de combien les « autres dépenses » (État, collectivités, aides, investissement) augmentent sans mesure nouvelle. Le chiffre est calculé directement sur les séries Eurostat 1995–2024 (médiane à 0,03 pt/an, marquée *estimé (analyse interne)*). Il s'applique à partir de 2029 : jusqu'en 2028, le déficit suit la Commission européenne.
 5. **La réaction des taux d'intérêt quand la dette augmente (`dette.beta` — retenu : 3 points de base par point de dette, fourchette 1 à 5)**
-   - *Effet 2036 :* **~2,9 points de PIB** (148,3 % à 151,2 %) ; **~136 points à 30 ans** entre la borne basse et la borne haute !
+   - *Effet 2036 :* **~2,6 points de PIB** (148,3 % à 151,0 %) ; restructuration en **2053 ou 2047**
    - *Pourquoi ça joue autant :* si la dette monte fortement et que les marchés exigent une prime de risque plus élevée, l'effet « boule de neige » des intérêts domine tout à long terme.
 
 *Point de départ commun (24 décembre 2026) :* sans réforme, le déficit suit jusqu'en 2028 la prévision de la Commission européenne (5,5, 5,4 et 5,7 % du PIB ; 2027 compte déjà les mesures du projet de budget, environ 0,8 % du PIB), comme dans `france-2040-sim`.
@@ -46,7 +46,7 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
 - **D'où viennent les 254 paramètres (24 déc. 2026, décompte par statut, vérifiable dans l'onglet Hypothèses) :**
   - **146** reposent sur un chiffre officiel ou un texte de loi lu à la source, ou sur un calcul direct à partir de ce chiffre (statuts « sourcé » et « sourcé (calcul) » : comptes de l'Insee, lois de finances, DGFiP, CCSS, AFT, COR, Commission européenne, Banque de France, FMI, OCDE, Unédic, codes et traités). Exceptions signalées dans les sources : deux rendements repris de FIPECO (IR, CSG) ;
   - **72** sont des coefficients de comportement ou des hypothèses dont la fourchette vient de la littérature économique, y compris des documents de travail de la Banque de France, de l'Insee ou de la Commission, et dont le centre est un choix documenté (« sourcé (fourchette), centre choisi ») ;
-  - **23** sont des estimations, utilisées dans le calcul, dont le statut dit l'origine (décision du 20 déc. 2026) : **19** « estimé (analyse interne) » (valeur calculée ou choisie par nous, méthode décrite dans la source : effets de l'assurance chômage et de l'âge légal sur le chômage, fermeture de l'écart transitoire, multiplicateur des prestations, dérive des autres dépenses, revenus et parts par tranche de l'IR, taux marginal moyen de l'IR, taux d'actualisation foncière) et **4** « estimé (littérature) » (borne haute de l'OCDE pour la taxe sur la valeur du sol, taux de chômage structurel de 2025 et de 2040, effet du coin fiscal sur le chômage) ;
+  - **33** sont des estimations ou des valeurs choisies par nous, utilisées dans le calcul, dont le statut dit l'origine (décision du 20 déc. 2026) : **29** « estimé (analyse interne) » (valeur calculée ou choisie par nous, méthode décrite dans la source : effets de l'assurance chômage et de l'âge légal sur le chômage, fermeture de l'écart transitoire, multiplicateur des prestations, dérive des autres dépenses, revenus et parts par tranche de l'IR, taux marginal moyen de l'IR, taux d'actualisation foncière, et les dix réglages de la crise de la dette, qui sont des choix) et **4** « estimé (littérature) » (borne haute de l'OCDE pour la taxe sur la valeur du sol, taux de chômage structurel de 2025 et de 2040, effet du coin fiscal sur le chômage) ;
   - **3** reposent sur une source secondaire (« sourcé (secondaire) » : les deux rendements de la TVA, relayés par Vie-publique faute de document primaire publié, et un paramètre de demande).
 - **0 paramètre** en statut *« de mémoire »*, *« à collecter »* ou *« à valider »*.
 - **Exactitude comptable vérifiée :** la décomposition du solde par cause et la ventilation par bloc APU / groupe payeur (`G1`–`G5`) bouclent à moins de `10⁻⁶ Md€` sur l'ensemble des horizons et des combinaisons testées.
