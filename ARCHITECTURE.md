@@ -21,7 +21,7 @@ src/
 │   ├── Navigation.jsx/.css     # Barre d'onglets
 │   └── ReviewBanner.jsx/.css   # Bandeau « Version de relecture »
 ├── engine/                     # Moteur de projection v2 (pur JavaScript, sans dépendance React)
-│   ├── params.js               # Catalogue unique des 244 paramètres (PARAMS, PARAM_BY_ID, resolveParams, interpolateSeries)
+│   ├── params.js               # Catalogue unique des 254 paramètres (PARAMS, PARAM_BY_ID, resolveParams, interpolateSeries)
 │   ├── levers.js               # 15 leviers actifs (LEVERS) + 2 leviers structurels désactivés (STRUCTURAL_LEVERS)
 │   ├── supply.js               # Effets d'offre E5 (σ calculé fiscal + σ décidé) et θ_non_réel
 │   ├── unemployment.js         # Chômage E12 : taux structurel, écart transitoire, effets des mesures
@@ -91,7 +91,7 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 ## 3. Flux de calcul du moteur (`projectScenario`)
 
 ### 3.1 Résolution des paramètres et instruments
-1. `resolveParams(overrides)` résout les 244 paramètres de `PARAMS` en validant les identifiants et la finitude des valeurs.
+1. `resolveParams(overrides)` résout les 254 paramètres de `PARAMS` en validant les identifiants et la finitude des valeurs.
 2. `leversToInstruments(levers, P, N, ramp, { sigma, ysCase })` convertit les 15 leviers actifs (`LEVERS`) en séries annuelles par bloc `aBlocks[bloc][t]` (fraction du PIB de référence) et `theta[t]`.
 3. Chaque module passé dans `options.modules` est exécuté par `runModule(mod, values, context)` avec un `context` profondément gelé (`deepFreeze`). Le contrat impose qu'un module ne renvoie que `{ annees, flux, explications }`, ne touche jamais à la dette ni aux intérêts, et fournisse `a` par bloc, `theta ∈ [0, 1]`, `categorie` ou `m`, et un `yS` optionnel `{ bas, central, haut }`.
 4. `coreSupplyLines` calcule les séries d'effets d'offre E5 des leviers natifs pour les trois cas (`bas`, `central`, `haut`), auxquelles s'ajoutent celles des modules et d'un éventuel chemin `options.yS` externe.
@@ -110,7 +110,7 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 - **E6 — PIB réalisé** : `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.
 - **E7 — Stabilisateurs et retour fiscal (D13)** : `stab = (ε * yD + ε_offre * yS) * Yb`, avec `ε = 0,6` (cyclique) et `ε_offre = 0,436` (taux de prélèvements obligatoires 2025, sans dépense cyclique).
 - **E8 — Solde primaire par bloc** : `sp(b, t) = ref(b, t) + exAnte(b, t) + behav(b, t) + stab(b, t)`. `ref` suit `ref.spb` jusqu'en 2028 (déficits de la Commission européenne, D14), puis le solde de 2028 moins la dérive depuis 2028. Pour la TVA, `behav(securiteSociale)` contient aussi les pensions et prestations qui suivent les prix : `−comp.offset.tva_indexation × a(TVA, t − 1)` (`0,20`, IPP 2025 ; désactivé avec l'inflation endogène). La dérive de référence combine le vieillissement `dA` (écart COR retraites à 2025 + dérive santé Commission européenne, affecté à `securiteSociale`) et `dB` (`ref.derive.b_autres = 0,03` pt/an, estimation interne Eurostat 1995–2024 hors santé et vieillesse, réparti au prorata des dépenses), retranchés en variation depuis 2028 : les trois premières années de `ref.spb` contiennent déjà la dérive.
-- **E9 — Taux à l'émission** : `i*` est le taux de base avant la prime, `dette.taux_base` = `4,0 %` (fourchette `3,75–4,4`, décision D14 ; la courbe d'octobre 2026, `4,39 %`, est un repère affiché). Prime de risque linéaire `β * (ratio(t-1) − ratio(2026)) * 100` (`β = 3 pb/pt`, fourchette `1–5`), bornée à `[0, 25 %]`.
+- **E9 — Taux à l'émission** : `i*` est le taux de base avant la prime, `dette.taux_base` = `4,0 %` (fourchette `3,75–4,4`, décision D14 ; la courbe d'octobre 2026, `4,39 %`, est un repère affiché). Prime de risque (`riskPremium`) `β * max(0, ratio(t-1) − 119 %) * 100` (`β = 3 pb/pt`, fourchette `1–5`), taux total borné à `[0, 15 %]`. Pente de `1 pb` pour une réforme crédible (jugée dans `isCredibleReform` : deux projections sans prime, avec et sans la réforme, faites seulement si besoin). Option `panic` : `25 pb/pt` au-delà de `150 %`. `result.restructuring` donne la première année où la dette dépasse `250 %` du PIB ou le taux atteint `14,5 %` ; `crisisYears()` la cherche jusqu'en 2056 avec et sans panique. Règle commune à CapiModel.
 - **E10 — Taux moyen du stock** : `i_moy(t) = (1 − φ) i_moy(t-1) + φ i_new(t)` avec `φ = min(1, 1/M + max(0, D(t-1) − D(t-2)) / D(t-1))`, `M = 8,45 ans`.
 - **E11 — Intérêts et dette** : `INT(t) = i_moy(t) * D(t-1)` (ventilé par bloc via `bloc.part_interets.*`) et `D(t) = D(t-1) + INT(t) − primary(t)`.
 - **E12 — Chômage** (`src/engine/unemployment.js`) : `u(t) = u*(t) + c(t) + Σ Δu*_j(t) − κ × 100 × yD(t)`. `u*` : taux structurel (7,8 % en 2025 → 7,0 % en 2040) ; `c` : écart transitoire (prévision Banque de France jusqu'en 2029, refermé en 2032) ; `Δu*_j` : effet des mesures (coin fiscal, assurance chômage, âge légal) ; Okun sur la demande seule (`κ = 0,35`). Les emplois dus aux impôts sur le travail ont leur ligne d'offre (`<levier>:emploi`, `wedgeEmploymentLines`) : PIB et allocations chômage économisées. Le reste de `u` n'agit sur les montants que par le régime de demande `endogene`.
@@ -141,9 +141,10 @@ Pour toute année `t`, `decomposeAtYear(result, reference, t, eps, epsOffre)` d�
 - `offre` (une ligne distincte par effet d'offre actif dans le cas retenu, portant `ε_offre * yS_j * Yb`) ;
 - `interets` (écart de charge d'intérêts : taux et stock cumulé).
 
-### 4.2 Avertissements « hors expérience historique » (`src/config.js`, `src/pages/budget/warnings.js`)
-- **Palier 1 (`tier1DebtPct = 260 %`)** : dette dépassant le record historique des économies avancées (Japon `258 %` en 2020, FMI). Bandeau de vigilance et ligne repère orangée.
-- **Palier 2 (`tier2DebtPct = 500 %`, `tier2InterestShareRevenuePct = 50 %`, `tier2GdpFigurePct = 500 %`)** : trajectoire hors de toute expérience historique. Bandeau d'alerte, zone grisée sur les graphiques (`splitSeriesAtYear`) et axe vertical calibré sur la seule zone réaliste (`visibleDomain`).
+### 4.2 Crise de la dette et avertissements (`src/engine/project.js`, `src/pages/budget/warnings.js`)
+- **Restructuration forcée (`result.restructuring`)** : bandeau d'alerte, ligne rouge sur les graphiques. Les années suivantes restent dans `result.total`, mais les pages passent par `rowAt` / `blockAt` (`budget/helpers.js`), qui rendent des valeurs vides après cette année : courbes, fiches, note de synthèse et CSV s'arrêtent là. Une nouvelle vue doit utiliser ces fonctions, pas `result.total` directement.
+- **Année de crise d'ici 2056 (`CrisisOutlook`)** : affichée à tous les horizons, pour le scénario et l'absence de mesures, avec et sans panique.
+- **Dette hors du domaine étudié (`betaOutOfSampleDebtPct = 180 %`, `src/config.js`)** : message de prudence.
 
 ### 4.3 Partage, export et scénarios neutres
 - **Scénarios types neutres (`src/pages/budget/presets.js`)** : 6 points de départ non partisans (`reference`, `previsions_gouv` comparateur RESF 2027, `equilibre`, `depenses`, `recettes`, `tva_sociale`).
@@ -167,5 +168,5 @@ Commandes de vérification (toutes requises sans erreur ni avertissement) :
 1. **Modèle déterministe** : l'incertitude est explorée via les 3 cas d'offre (`bas`/`central`/`haut`) et les fourchettes de `PARAMS`, sans bande probabiliste.
 2. **Inflation exogène** : pas de boucle prix-salaires ni de réponse endogène de l'inflation.
 3. **Multiplicateurs d'expansion** : pas de basculement automatique en régime de récession.
-4. **Boucle dette–taux linéaire** : prolongement de `β` jusqu'au plafond de 25 %, d'où l'encadrement visuel par les paliers 1 et 2 et la question ouverte aux relecteurs sur le calibrage de `β` en zone euro.
+4. **Crise de la dette réduite à des seuils** : `β` est prolongé au-delà des niveaux étudiés, jusqu'à une restructuration à des seuils choisis ; pas d'effet sur le PIB ni sur les banques, pas d'aide de la BCE. Le calibrage de `β` en zone euro reste une question ouverte aux relecteurs.
 5. **Modules en attente** : le module LVT (taxe sur la valeur du sol, `docs/review-lvt-module.md`, décisions D11–D12) est disponible en forme minimale `estimé (analyse interne)`, inactif par défaut (capitalisation centrale 0,80 retenue ; module retenu pour le Day 0) ; le plafonnement des pensions reste hors activation jusqu'à validation ; le module `NDC_MODULE` reste en forme réduite `estimé (analyse interne)` (confiance basse).

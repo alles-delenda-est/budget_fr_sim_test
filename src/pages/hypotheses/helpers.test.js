@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { PARAMS, PARAM_BY_ID, resolveParams } from '../../engine/params.js'
-import { projectScenario, RATE_MAX, SPREAD_MAX } from '../../engine/project.js'
+import { crisisYears } from '../../engine/project.js'
 import { sigmaFiscalCase } from '../../engine/supply.js'
 import { LEVERS } from '../../engine/levers.js'
 import { MICROSIM_SNAPSHOT } from '../../engine/microsim-snapshot.js'
@@ -62,8 +62,8 @@ describe('Hypothèses : comptes 2025, COFOG et équations', () => {
     expect(qs[3].resume).toContain('≈ 0,23') // ETI uniforme équivalente à θ_IR (0,35 / 1,496)
     expect(qs[3].resume).toContain('θ_réel ≈ 0,22') // pondéré par offre.ir.part_actifs = 68,9 % (DGFiP Stat n° 53)
     expect(qs[3].resume).toContain('reste en deçà') // e_L = 0,25 : θ_réel (0,22) < θ_IR (0,35), décision du 3 déc. 2026
-    expect(eqs.find((e) => e.id === 'E9').formule).toContain(`+${fmt(SPREAD_MAX * 10000, 0)} pb`)
-    expect(eqs.find((e) => e.id === 'E9').formule).toContain(`${fmt(RATE_MAX * 100, 0)} %)`)
+    expect(eqs.find((e) => e.id === 'E9').formule).toContain(`${fmt(P['dette.seuil_prime'], 0)} %`)
+    expect(eqs.find((e) => e.id === 'E9').formule).toContain(`${fmt(P['dette.taux_max'], 0)} %)`)
     expect(eqs.find((e) => e.id === 'E1').detail).toContain(macroGrowthSourceLabel())
   })
 })
@@ -117,17 +117,15 @@ describe('Hypothèses : questions aux relecteurs construites depuis PARAMS et le
     expect(q2.statut).toContain('Fourchette révisée')
   })
 
-  it('question 3 : β, dette à 30 ans recalculée par le moteur, plafonnement SPREAD_MAX et alerte > 180 %', () => {
+  it('question 3 : β, année de restructuration recalculée par le moteur et alerte > 180 %', () => {
     const b = q('dette.beta')
     expect(q3.titre).toContain(`β = ${fmt(b.value, 0)} pb/pt (fourchette ${fmt(b.low, 0)}–${fmt(b.high, 0)})`)
     for (const beta of [b.low, b.value, b.high, 0]) {
-      const r = projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': beta } })
-      const d = r.total[r.total.length - 1].debtRatio * 100
-      expect(q3.resume).toContain(`${fmt(d, 0)} % à β = ${fmt(beta, 0)}`)
+      const { calm } = crisisYears({ overrides: { 'dette.beta': beta } })
+      expect(q3.resume).toContain(`vers ${calm} à β = ${fmt(beta, 0)}`)
     }
-    expect(q3.resume).toContain(`+${fmt(SPREAD_MAX * 10000, 0)} pb`)
     expect(q3.resume).toContain('180 %')
-    expect(q3.statut).toContain('Prime plafonnée')
+    expect(q3.statut).toContain('Règle de crise commune à CapiModel')
     expect(q3.statut).toContain(b.status)
   })
 

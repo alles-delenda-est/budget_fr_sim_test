@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { PARAMS, PARAM_BY_ID, resolveParams, isEstimated } from '../engine/params.js'
 import { STRUCTURAL_LEVERS, QUALITATIVE_NOTES } from '../engine/levers.js'
-import { issuanceRate, octoberCurvePct } from '../engine/project.js'
+import { issuanceRate, octoberCurvePct, HORIZONS } from '../engine/project.js'
 import { MICROSIM_SNAPSHOT, MICROSIM_SOURCE } from '../engine/microsim-snapshot.js'
 import { WARNING_THRESHOLDS as W } from '../config.js'
 import { fmt, FLAGGED_STATUSES } from './budget/helpers'
@@ -261,24 +261,33 @@ export default function HypothesesPage() {
         </div>
 
         <div className="hyp-thresholds">
-          <h3>Seuils d'avertissement « hors expérience historique » (<code>src/config.js</code>)</h3>
+          <h3>Crise de la dette : prime de risque, panique et restructuration forcée (paramètres <code>dette.*</code>)</h3>
           <ul>
             <li>
-              <strong>Palier 1 (vigilance) :</strong> dette brute supérieure à{' '}
-              <strong>{W.tier1DebtPct} % du PIB</strong> — au-delà du record historique d'une économie avancée (Japon :{' '}
-              {W.tier1ReferencePct} % en {W.tier1ReferenceYear}, FMI).
+              <strong>Prime de risque :</strong> nulle jusqu'à {fmt(P['dette.seuil_prime'], 0)} % du PIB de dette, puis{' '}
+              {fmt(P['dette.beta'], 0)} points de base par point de dette. Une réforme jugée crédible ne paie que{' '}
+              {fmt(P['dette.beta_credible'], 0)} point de base : elle abaisse la dette moyenne d'ici {HORIZONS.trenteAns.endYear} d'au moins{' '}
+              {fmt(P['dette.credit.baisse_min'], 0)} points, la dette n'a pas augmenté l'année précédente et elle reste sous{' '}
+              {fmt(P['dette.credit.dette_max'], 0)} %.
             </li>
             <li>
-              <strong>Palier 2 (hors expérience) :</strong> dette brute supérieure à{' '}
-              <strong>{W.tier2DebtPct} % du PIB</strong>, <em>ou</em> charge d'intérêts supérieure à{' '}
-              <strong>{W.tier2InterestShareRevenuePct} % des recettes publiques</strong>, <em>ou</em> toute grandeur en %
-              du PIB dépassant {W.tier2GdpFigurePct} %. Au-delà de ce point, les courbes sont grisées et pointillées.
-              Ces seuils sont une <strong>convention du simulateur</strong>, sans source empirique :{' '}
-              {fmt(W.tier2DebtPct / 100, 0)} fois le PIB est choisi très au-delà de tout cas enregistré (le palier 1
-              repose, lui, sur le record observé du Japon) ; la part de {W.tier2InterestShareRevenuePct} % des recettes est
-              un repère lisible, non un seuil estimé.
+              <strong>Panique des marchés (option) :</strong> au-delà de {fmt(P['dette.panique.seuil'], 0)} %, la prime passe à{' '}
+              {fmt(P['dette.panique.beta'], 0)} points de base par point ({fmt(P['dette.panique.beta_credible'], 0)} pour une réforme crédible).
+            </li>
+            <li>
+              <strong>Restructuration forcée :</strong> dette au-delà de <strong>{fmt(P['dette.restructuration.dette'], 0)} % du PIB</strong>,{' '}
+              <em>ou</em> emprunts nouveaux à <strong>{fmt(P['dette.restructuration.taux'], 1)} %</strong> (le taux est plafonné à{' '}
+              {fmt(P['dette.taux_max'], 0)} %). Les courbes et les chiffres s'arrêtent cette année-là.
+            </li>
+            <li>
+              <strong>Dette hors du domaine étudié :</strong> un message s'affiche au-delà de {W.betaOutOfSampleDebtPct} % du PIB, plus
+              haut niveau couvert par les études sur les taux.
             </li>
           </ul>
+          <p>
+            Ces seuils sont des <strong>choix de modélisation</strong>, les mêmes que dans CapiModel, et non des estimations. Seule la
+            pente de {fmt(P['dette.beta'], 0)} points de base vient d'études publiées.
+          </p>
         </div>
       </section>
 
@@ -848,8 +857,8 @@ export default function HypothesesPage() {
           Deux des quatre fiches ci-dessous (questions 1 et 4, couvrant les points 1, 4, 5 et 6 de{' '}
           <code>docs/model-note.md</code> §12) sont désormais résolues et actives par défaut via la microsimulation Day 2b (
           <code>policyengine-fr</code>, section 4ter) ; les questions 2 et 3 intègrent les révisions recommandées par la
-          littérature primaire (fourchette de <code>fisc.eps_offre</code> à 34–47 %, plafonnement de la prime souveraine à
-          +400 pb et alerte de rupture de régime au-delà de 180 % du PIB) :
+          littérature primaire (fourchette de <code>fisc.eps_offre</code> à 34–47 %, crise de la dette à seuils, commune à
+          CapiModel, et signalement au-delà de 180 % du PIB) :
         </p>
         <div className="hyp-questions">
           {questions.map((q) => (

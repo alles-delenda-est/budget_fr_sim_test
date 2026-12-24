@@ -43,13 +43,13 @@ describe('Simulateur Retraites : variantes COR 2026 & santé Commission 2024', (
             const series = buildPensionSeries(res, ref, P)
             expect(series.length).toBe(res.years.length)
             for (const row of series) {
-              for (const v of Object.values(row)) expect(Number.isFinite(v)).toBe(true)
+              for (const v of Object.values(row)) expect(v === null || Number.isFinite(v)).toBe(true)
             }
             const snaps = buildPensionSnapshots(res, ref, P)
             expect(snaps.length).toBeGreaterThanOrEqual(2)
             for (const s of snaps) {
               for (const [k, v] of Object.entries(s)) {
-                if (k !== 'titre') expect(Number.isFinite(v)).toBe(true)
+                if (k !== 'titre') expect(v === null || Number.isFinite(v)).toBe(true)
               }
             }
           }
@@ -68,7 +68,7 @@ describe('Simulateur Retraites : variantes COR 2026 & santé Commission 2024', (
     expect(lastDebt(corBasse)).toBeGreaterThan(lastDebt(central))
     expect(lastDebt(corHaute)).toBeLessThan(lastDebt(central))
     expect(lastDebt(dependance)).toBeGreaterThan(lastDebt(central))
-    expect(evaluateWarnings(central).tier1).not.toBeNull()
+    expect(evaluateWarnings(central).restructuring.year).toBe(2049)
   })
 })
 
@@ -133,7 +133,8 @@ describe('Simulateur Retraites : âge légal, indexation et décomposition exact
 
     const sAge = buildPensionSeries(ageOnly, ref, P)
     const sNdc = buildPensionSeries(ndcPreset, ref, P)
-    const last = sNdc.length - 1
+    const last = sNdc.findLastIndex((r) => r.debt !== null)
+    expect(sNdc[last].year).toBeGreaterThanOrEqual(2049)
     expect(sNdc[last].pensionLeversPct).toBeGreaterThan(sAge[last].pensionLeversPct)
     // Effet d'offre identique (le module NDC n'ajoute pas d'effet d'offre propre)
     expect(sNdc[last].supplyGdpPct).toBeCloseTo(sAge[last].supplyGdpPct, 9)
@@ -141,7 +142,7 @@ describe('Simulateur Retraites : âge légal, indexation et décomposition exact
     const ageBas = projectScenario({ levers: { age_legal: 1 }, horizon: 'trenteAns', ysCase: 'bas', overrides })
     const ageHaut = projectScenario({ levers: { age_legal: 1 }, horizon: 'trenteAns', ysCase: 'haut', overrides })
     const sBand = buildPensionSeries(ageOnly, ref, P, { bas: ageBas, central: ageOnly, haut: ageHaut })
-    for (const r of sBand) {
+    for (const r of sBand.filter((x) => x.debtBand)) {
       expect(r.debtBand[0]).toBeLessThanOrEqual(r.debt + 1e-12)
       expect(r.debt).toBeLessThanOrEqual(r.debtBand[1] + 1e-12)
       expect(r.balanceBand[0]).toBeLessThanOrEqual(r.balance + 1e-12)

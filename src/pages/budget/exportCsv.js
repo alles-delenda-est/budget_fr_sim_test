@@ -3,7 +3,7 @@
 // UTF-8 avec BOM, fins de ligne CRLF.
 
 import { LEVERS } from '../../engine/levers.js'
-import { decomposeAtYear } from './helpers.js'
+import { decomposeAtYear, rowAt, lastValidIdx } from './helpers.js'
 
 const SEP = ';'
 const EOL = '\r\n'
@@ -46,27 +46,29 @@ export const COLUMNS_VS_A = [
   'Cause : effets d\'offre (Md€)', 'Cause : inflation endogène (Md€)', 'Cause : intérêts (Md€)',
 ]
 
-/** Lignes numériques du tableau, une par année (2026 comprise). Ratios en %, montants en Md€. */
+/** Lignes numériques du tableau, une par année (2026 comprise). Ratios en %, montants en Md€. Cellules vides après une restructuration forcée. */
 export function buildExportRows(result, reference, eps, epsOffre) {
-  return result.total.map((r, t) => {
-    const b = reference.total[t]
-    const d = decomposeAtYear(result, reference, t, eps, epsOffre)
-    const byKind = Object.fromEntries(KIND_SUM.map((k) => [k, d.lines.filter((l) => l.kind === k).reduce((s, l) => s + l.montant, 0)]))
+  const last = lastValidIdx(result, reference)
+  return result.years.map((year, t) => {
+    const r = rowAt(result, t)
+    const b = rowAt(reference, t)
+    const d = t <= last ? decomposeAtYear(result, reference, t, eps, epsOffre) : null
+    const byKind = Object.fromEntries(KIND_SUM.map((k) => [k, d ? d.lines.filter((l) => l.kind === k).reduce((s, l) => s + l.montant, 0) : null]))
     return [
-      r.year,
+      year,
       r.gdp, r.balanceRatio * 100, r.debtRatio * 100, r.interest, r.unemployment,
       b.gdp, b.balanceRatio * 100, b.debtRatio * 100, b.interest, b.unemployment,
-      d.ecart,
+      d ? d.ecart : null,
       byKind.macro, byKind.statique, byKind.comportement, byKind.demande, byKind.offre, byKind.inflation, byKind.interets,
     ]
   })
 }
 
 /**
- * Contenu complet du CSV (avec BOM) : bloc d'en-tête (version, lien, horizon, cas, variante macro éventuelle, dynamiques avancées, modules actifs, leviers),
+ * Contenu complet du CSV (avec BOM) : bloc d'en-tête (version, lien, horizon, cas, variante macro éventuelle, dynamiques avancées, crise de la dette, modules actifs, leviers),
  * ligne vide, tableau. `modules` : [[libellé du module, réglage]] des modules actifs (p. ex. taxe sur la valeur du sol).
  */
-export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, macroLabel = null, stressLabel = null, dynamicsLabel = null, pinnedMeta = null, modules = [], values, rows, columns = COLUMNS }) {
+export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, macroLabel = null, stressLabel = null, dynamicsLabel = null, crisisLabel = null, pinnedMeta = null, modules = [], values, rows, columns = COLUMNS }) {
   const headerRows = [
     [pinnedMeta ? 'Simulateur Budget France : comparaison scénario B vs scénario A' : 'Simulateur Budget France : export du scénario'],
     ['Version', stamp],
@@ -80,6 +82,7 @@ export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, m
   if (macroLabel) headerRows.push(['Hypothèses macroéconomiques', macroLabel])
   if (stressLabel) headerRows.push(['Choc macroéconomique (stress-test)', stressLabel])
   if (dynamicsLabel) headerRows.push(['Dynamiques avancées', dynamicsLabel])
+  if (crisisLabel) headerRows.push(['Crise de la dette', crisisLabel])
   if (pinnedMeta) {
     headerRows.push(['Scénario épinglé (A)', pinnedMeta.label])
     if (pinnedMeta.summary) headerRows.push(['Réglages scénario A', pinnedMeta.summary])

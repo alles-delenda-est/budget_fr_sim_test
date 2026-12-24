@@ -5,10 +5,11 @@ import { LVT_SCENARIO_BY_CODE } from '../../engine/lvt-snapshot.js'
 import { MACRO_VARIANT_BY_ID } from './presets'
 import { STRESS_TEST_BY_ID } from './stressTests'
 import { fmt, deltaTone, visibleLines, HIDE_BELOW, debtMovesAgainstBalance, YEAR1_PARADOX_TEXT } from './helpers'
-import { betaRegimeText, tier1Text, tier2Text, tier2Explanation } from './warnings'
+import { betaRegimeText, restructuringText, crisisPhrase } from './warnings'
 import { InfoPopover, StatusBadge, ParamInfo } from './InfoPopover'
 
 function Delta({ value, unit, lowerIsBetter, vsLabel = 'réf.', className = '' }) {
+  if (!Number.isFinite(value)) return null // pas d'écart après une restructuration forcée
   const tone = deltaTone(value, lowerIsBetter)
   return <span className={`sb-delta sb-delta-${tone}${className ? ` ${className}` : ''}`}>{fmt(value, 1, { signed: true })} {unit} vs {vsLabel}</span>
 }
@@ -80,16 +81,41 @@ export const ComparisonBanner = memo(function ComparisonBanner({
   )
 })
 
-/** Bandeau au-dessus des résultats : indicateur β hors échantillon (> 180 % PIB), palier 1 (> 260 %) et/ou palier 2 (hors de toute expérience). */
+/** Bandeau au-dessus des résultats : restructuration forcée et dette hors du domaine étudié (> 180 % du PIB). */
 export function WarningBanner({ warnings }) {
-  if (!warnings?.betaRegime && !warnings?.tier1 && !warnings?.tier2) return null
+  if (!warnings?.betaRegime && !warnings?.restructuring) return null
   return (
     <div className="sb-warnings">
-      {warnings.tier2 && <p className="sb-warning sb-warning-2" role="alert"><strong>Attention.</strong> {tier2Text(warnings.tier2)} <span className="sb-warning-why">{tier2Explanation()}</span></p>}
-      {warnings.tier1 && <p className="sb-warning sb-warning-1" role="status">{tier1Text(warnings.tier1)}</p>}
+      {warnings.restructuring && <p className="sb-warning sb-warning-2" role="alert"><strong>Attention.</strong> {restructuringText(warnings.restructuring)}</p>}
       {warnings.betaRegime && <p className="sb-warning sb-warning-info" role="status">{betaRegimeText(warnings.betaRegime)}</p>}
     </div>
   )
+}
+
+/**
+ * Année de restructuration forcée d'ici 2056, marchés calmes puis en panique, quel que soit l'horizon affiché.
+ * `crisis` : { scenario, reference } (voir crisisYears dans project.js) ; `reference` est omise quand le scénario ne contient aucune mesure.
+ */
+export function CrisisOutlook({ crisis }) {
+  if (!crisis?.scenario) return null
+  const debtMax = fmt(PARAM_BY_ID['dette.restructuration.dette'].value, 0)
+  const rateMax = fmt(PARAM_BY_ID['dette.restructuration.taux'].value, 1)
+  return (
+    <p className="sb-crisis">
+      <strong>Crise de la dette.</strong>{' '}
+      {crisis.reference
+        ? <>Votre scénario : {crisisPhrase(crisis.scenario)}. Sans mesure : {crisisPhrase(crisis.reference)}.</>
+        : <>Sans mesure nouvelle : {crisisPhrase(crisis.scenario)}.</>}{' '}
+      <span className="sb-muted">Seuils supposés : dette au-delà de {debtMax} % du PIB, ou emprunts nouveaux à {rateMax} %.</span>
+    </p>
+  )
+}
+
+/** Notes d'une fiche dont l'année suit une restructuration forcée (scénario, puis référence). */
+export function CrisisNotes({ snap }) {
+  if (snap.crisisYear) return <p className="sb-snap-note sb-snap-crisis">Restructuration forcée vers {snap.crisisYear} : le simulateur ne donne plus de chiffres ensuite.</p>
+  if (snap.refCrisisYear) return <p className="sb-snap-note">Pas d&apos;écart affiché : sans mesure, la restructuration serait forcée vers {snap.refCrisisYear}.</p>
+  return null
 }
 
 function SnapshotCard({ titre, snap, explainParadox = false }) {
@@ -97,7 +123,8 @@ function SnapshotCard({ titre, snap, explainParadox = false }) {
   return (
     <div className="sb-snap">
       <h3>{titre} <span className="sb-muted">({snap.year})</span></h3>
-      <dl>
+      <CrisisNotes snap={snap} />
+      {!snap.crisisYear && <dl>
         <div>
           <dt>Dette</dt>
           <dd>
@@ -122,7 +149,7 @@ function SnapshotCard({ titre, snap, explainParadox = false }) {
             {hasA && <Delta value={snap.interestDeltaVsA} unit="Md€" lowerIsBetter vsLabel="A" className="sb-delta-vs-a" />}
           </dd>
         </div>
-      </dl>
+      </dl>}
       {explainParadox && debtMovesAgainstBalance(snap) && <p className="sb-snap-note">{YEAR1_PARADOX_TEXT}</p>}
     </div>
   )
@@ -256,11 +283,12 @@ export const TargetsSummary = memo(function TargetsSummary({ targets, showEuNetE
   )
 })
 
-export const Snapshots = memo(function Snapshots({ snaps, targets = null }) {
+export const Snapshots = memo(function Snapshots({ snaps, targets = null, crisis = null }) {
   return (
     <section className="sb-section" aria-labelledby="sb-fiches">
       <h2 id="sb-fiches">Résultats clés</h2>
       <p className="sb-help">Vert : mieux que la référence ; rouge : moins bien (dette et intérêts plus bas, solde plus haut = mieux). Repères budgétaires ci-dessous à titre de comparaison (jamais des cibles internes du moteur).</p>
+      <CrisisOutlook crisis={crisis} />
       <div className="sb-snaps">
         {snaps.map((s, i) => <SnapshotCard key={s.titre} titre={s.titre} snap={s.snap} explainParadox={i === 0} />)}
       </div>

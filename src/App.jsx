@@ -67,7 +67,7 @@ function App() {
           </p>
           <p className="footer-note footer-version">{versionStamp()} — version pré-publication</p>
           <p className="footer-note">
-            Administrations publiques consolidées : État et ODAC, sécurité sociale, collectivités locales &bull; effets de demande et d'offre explicites, avertissements hors expérience historique.
+            Administrations publiques consolidées : État et ODAC, sécurité sociale, collectivités locales &bull; effets de demande et d'offre explicites, crise de la dette à seuils.
           </p>
         </footer>
       </div>

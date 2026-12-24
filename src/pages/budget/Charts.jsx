@@ -1,8 +1,11 @@
 import { memo } from 'react'
 import { ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, ReferenceArea } from 'recharts'
-import { WARNING_THRESHOLDS as W } from '../../config'
+import { PARAM_BY_ID } from '../../engine/params.js'
 import { fmt, niceAxis, FISCAL_BENCHMARKS } from './helpers'
-import { splitSeriesAtYear, chartYDomain } from './warnings'
+
+const CRISIS_DEBT_PCT = PARAM_BY_ID['dette.restructuration.dette'].value
+/** Le repère de restructuration n'est tracé que si une courbe s'en approche : sinon il écraserait l'échelle. */
+const CRISIS_LINE_FROM_PCT = 0.8 * CRISIS_DEBT_PCT
 
 const CHARTS = [
   { id: 'debt', titre: 'Dette publique', unite: '% du PIB', key: 'debt', ref: 'debtRef', centralRef: 'debtCentralRef', pin: 'debtPin', dec: 1, higherIsBetter: false },
@@ -15,23 +18,18 @@ const CHARTS = [
 /** Unité affichée dans l'infobulle : « % du PIB » tel quel, « % » pour les autres séries en pourcentage. */
 const tooltipUnit = (spec) => (spec.unite.startsWith('% du PIB') ? spec.unite : '%')
 
-/** Minimum et maximum à représenter : bornes du palier 2 si elles existent, sinon toutes les valeurs finies (avec inclusion du repère UE −3 % sur le solde public). */
-function extent(data, spec, domain, showBand = false, hasPin = false, hasStressTest = false) {
-  let base = domain
-  if (!base) {
-    const vals = data.flatMap((r) => {
-      const list = [r[spec.key], r[spec.ref]]
-      if (hasStressTest && spec.centralRef) list.push(r[spec.centralRef])
-      if (hasPin && spec.pin) list.push(r[spec.pin])
-      if (showBand && Array.isArray(r[`${spec.key}Band`])) list.push(...r[`${spec.key}Band`])
-      return list
-    }).filter(Number.isFinite)
-    base = vals.length ? [Math.min(...vals), Math.max(...vals)] : [NaN, NaN]
-  }
-  if (spec.id === 'balance' && Number.isFinite(base[0]) && Number.isFinite(base[1])) {
-    return [base[0], Math.max(base[1], FISCAL_BENCHMARKS.maastrichtDeficitPct + 0.5)]
-  }
-  return base
+/** Minimum et maximum à représenter : toutes les valeurs finies (avec inclusion du repère UE −3 % sur le solde public). */
+function extent(data, spec, showBand = false, hasPin = false, hasStressTest = false) {
+  const vals = data.flatMap((r) => {
+    const list = [r[spec.key], r[spec.ref]]
+    if (hasStressTest && spec.centralRef) list.push(r[spec.centralRef])
+    if (hasPin && spec.pin) list.push(r[spec.pin])
+    if (showBand && Array.isArray(r[`${spec.key}Band`])) list.push(...r[`${spec.key}Band`])
+    return list
+  }).filter(Number.isFinite)
+  if (vals.length === 0) return [NaN, NaN]
+  const [lo, hi] = [Math.min(...vals), Math.max(...vals)]
+  return spec.id === 'balance' ? [lo, Math.max(hi, FISCAL_BENCHMARKS.maastrichtDeficitPct + 0.5)] : [lo, hi]
 }
 
 function formatTooltipEntry(v, name, item, spec) {
@@ -64,42 +62,34 @@ const shortPinName = (lbl) => {
   return s.length > 22 ? `${s.slice(0, 21)}…` : s
 }
 
-function SimpleChart({ spec, data, tier1, tier2, showBand, bandTier2Year, pinnedLabel, tier2A, hasStressTest }) {
+function SimpleChart({ spec, data, crisisYear, showBand, pinnedLabel, hasStressTest }) {
   const tick = { fontSize: 11 }
   const hasPin = Boolean(pinnedLabel)
-  const beyond = tier2 ? `${spec.key}Beyond` : null
-  const beyondPin = hasPin && tier2A ? `${spec.pin}Beyond` : null
-  // Après le palier 2, le trait du scénario est grisé et pointillé ; l'axe vertical ignore cette partie pour ne pas écraser les autres courbes.
-  const domain = chartYDomain(data, spec, {
-    tier2Year: tier2?.year ?? null,
-    bandTier2Year: showBand ? bandTier2Year : null,
-    tier2YearA: hasPin ? (tier2A?.year ?? null) : null,
-  })
-  // Graduations rondes sur l'axe de la dette, du solde public (repère −3 % toujours visible) et sur tout graphique borné par le palier 2.
-  const nice = (domain !== null || spec.id === 'debt' || spec.id === 'balance')
-    ? niceAxis(...extent(data, spec, domain, showBand, hasPin, hasStressTest), { minStep: spec.id === 'debt' ? 10 : 1 })
+  // Graduations rondes sur l'axe de la dette et du solde public (repère −3 % toujours visible).
+  const nice = (spec.id === 'debt' || spec.id === 'balance')
+    ? niceAxis(...extent(data, spec, showBand, hasPin, hasStressTest), { minStep: spec.id === 'debt' ? 10 : 1 })
     : null
   const firstYear = data.length ? data[0].year : null
   const lastYear = data.length ? data[data.length - 1].year : null
-  const showTier2Label = tier2 && lastYear > tier2.year && firstYear !== null && (lastYear - tier2.year) / Math.max(1, lastYear - firstYear) >= 0.22
+  const crisisInside = Number.isFinite(crisisYear) && lastYear > crisisYear
+  const showCrisisLabel = crisisInside && (lastYear - crisisYear) / Math.max(1, lastYear - firstYear) >= 0.22
   const maxDebt = spec.id === 'debt' ? Math.max(...data.flatMap((r) => [r[spec.key], r[spec.ref], hasStressTest ? r[spec.centralRef] : NaN, hasPin ? r[spec.pin] : NaN]).filter(Number.isFinite), 0) : 0
   return (
     <figure className="sb-chart" aria-label={`${spec.titre} (${spec.unite})`}>
       <figcaption>{spec.titre} <span className="sb-muted">({spec.unite})</span></figcaption>
-      <ResponsiveContainer width="100%" height={tier2 || tier2A ? 255 : 230}>
+      <ResponsiveContainer width="100%" height={230}>
         <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
           <XAxis dataKey="year" tick={tick} minTickGap={24} />
-          <YAxis tick={tick} width={44} tickFormatter={(v) => fmt(v, spec.tickDec ?? (spec.dec === 1 ? 0 : 1))} domain={nice?.domain ?? domain ?? ['auto', 'auto']} ticks={nice?.ticks} allowDataOverflow={domain !== null || nice !== null} />
+          <YAxis tick={tick} width={44} tickFormatter={(v) => fmt(v, spec.tickDec ?? (spec.dec === 1 ? 0 : 1))} domain={nice?.domain ?? ['auto', 'auto']} ticks={nice?.ticks} allowDataOverflow={nice !== null} />
           <Tooltip
             formatter={(v, name, item) => formatTooltipEntry(v, name, item, spec)}
             labelFormatter={(y) => `Année ${y}`}
             contentStyle={{ whiteSpace: 'normal', maxWidth: 280, fontSize: 12 }}
           />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          {tier2 && lastYear > tier2.year && <ReferenceArea x1={tier2.year} x2={lastYear} fill="#9e9e9e" fillOpacity={0.12} stroke="none" ifOverflow="hidden" label={showTier2Label ? { value: 'Hors expérience', position: 'insideTopRight', fontSize: 10, fill: '#6b6b6b' } : undefined} />}
-          {spec.id === 'debt' && (tier1 || maxDebt >= 220) && <ReferenceLine y={W.tier1DebtPct} stroke="#bf4000" strokeDasharray="2 4" ifOverflow="hidden" label={{ value: `${W.tier1DebtPct} %`, position: 'insideBottomLeft', fontSize: 10, fill: '#bf4000' }} />}
-          {spec.id === 'debt' && tier1 && <ReferenceLine x={tier1.year} stroke="#bf4000" strokeDasharray="2 4" />}
+          {crisisInside && <ReferenceArea x1={crisisYear} x2={lastYear} fill="#9e9e9e" fillOpacity={0.12} stroke="none" ifOverflow="hidden" label={showCrisisLabel ? { value: 'Restructuration', position: 'insideTopRight', fontSize: 10, fill: '#6b6b6b' } : undefined} />}
+          {spec.id === 'debt' && maxDebt >= CRISIS_LINE_FROM_PCT && <ReferenceLine y={CRISIS_DEBT_PCT} stroke="#bf4000" strokeDasharray="2 4" ifOverflow="hidden" label={{ value: `${fmt(CRISIS_DEBT_PCT, 0)} %`, position: 'insideBottomLeft', fontSize: 10, fill: '#bf4000' }} />}
           {spec.id === 'balance' && (
             <ReferenceLine
               y={FISCAL_BENCHMARKS.maastrichtDeficitPct}
@@ -111,7 +101,7 @@ function SimpleChart({ spec, data, tier1, tier2, showBand, bandTier2Year, pinned
               label={{ value: `Seuil UE ${fmt(FISCAL_BENCHMARKS.maastrichtDeficitPct, 0)} %`, position: 'insideTopLeft', fontSize: 10, fill: '#2e7d32' }}
             />
           )}
-          {tier2 && <ReferenceLine x={tier2.year} stroke="#b71c1c" strokeWidth={1.5} />}
+          {Number.isFinite(crisisYear) && <ReferenceLine x={crisisYear} stroke="#b71c1c" strokeWidth={1.5} />}
           {showBand && (
             <Area
               type="monotone"
@@ -131,7 +121,6 @@ function SimpleChart({ spec, data, tier1, tier2, showBand, bandTier2Year, pinned
             />
           )}
           <Line type="monotone" dataKey={spec.key} name={hasPin ? 'Scénario actif (B)' : 'Scénario'} stroke="#5c6bc0" strokeWidth={2.5} legendType="plainline" dot={false} connectNulls={false} isAnimationActive={false} />
-          {beyond && <Line type="monotone" dataKey={beyond} name="Scénario (hors expérience)" stroke="#9e9e9e" strokeWidth={2} strokeDasharray="1 4" legendType="plainline" dot={false} connectNulls={false} isAnimationActive={false} />}
           {hasPin && (
             <Line
               type="monotone"
@@ -140,20 +129,6 @@ function SimpleChart({ spec, data, tier1, tier2, showBand, bandTier2Year, pinned
               stroke="#00796b"
               strokeWidth={2.25}
               strokeDasharray="8 3 2 3"
-              legendType="plainline"
-              dot={false}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-          )}
-          {beyondPin && (
-            <Line
-              type="monotone"
-              dataKey={beyondPin}
-              name="Scénario A (hors expérience)"
-              stroke="#9e9e9e"
-              strokeWidth={1.75}
-              strokeDasharray="1 4"
               legendType="plainline"
               dot={false}
               connectNulls={false}
@@ -172,16 +147,14 @@ function SimpleChart({ spec, data, tier1, tier2, showBand, bandTier2Year, pinned
 
 const Charts = memo(function Charts({
   data,
-  tier1 = null,
-  tier2 = null,
+  crisisYear = null,
   hasMacroOverride = false,
   hasStressTest = false,
   showBand = false,
-  bandTier2Year = null,
   pinnedLabel = null,
-  tier2A = null,
 }) {
-  const shown = splitSeriesAtYear(data, tier2?.year, pinnedLabel ? tier2A?.year : null)
+  const last = data.at(-1)
+  const hasCrisis = Boolean(last) && [last.debt, last.debtRef, ...(pinnedLabel ? [last.debtPin] : []), ...(hasStressTest ? [last.debtCentralRef] : [])].some((v) => v === null)
   return (
     <section className="sb-section" aria-labelledby="sb-graphiques">
       <h2 id="sb-graphiques">Trajectoires</h2>
@@ -193,21 +166,18 @@ const Charts = memo(function Charts({
         {hasStressTest && 'Pointillés fins gris clair : référence centrale hors choc. '}
         Tirets verts sur le solde public : seuil européen de {fmt(FISCAL_BENCHMARKS.maastrichtDeficitPct, 0)} % du PIB (Maastricht).
         {hasMacroOverride && ' Avec un comparateur macroéconomique actif, le graphique « Écart de PIB à la référence » isole l\'effet des seuls leviers budgétaires (yD + yS, soit 0,00 % sans levier) par rapport au PIB nominal du comparateur.'}
-        {tier1 && ` Pointillé orangé : seuil de ${W.tier1DebtPct} % de dette (record du Japon) et année où il est franchi.`}
-        {tier2 && ' Trait gris pointillé après la ligne rouge : trajectoire hors de toute expérience historique (le modèle ne décrit plus une situation réaliste) ; l\'axe vertical l\'ignore, les valeurs restent lisibles au survol et dans l\'export CSV.'}
+        {hasCrisis && ` Chaque courbe s'arrête l'année où la restructuration de la dette serait forcée (dette au-delà de ${fmt(CRISIS_DEBT_PCT, 0)} % du PIB, ou emprunts trop chers).`}
+        {Number.isFinite(crisisYear) && ' Ligne rouge : année de restructuration de votre scénario.'}
       </p>
       <div className="sb-charts">
         {CHARTS.map((c) => (
           <SimpleChart
             key={c.id}
             spec={c}
-            data={shown}
-            tier1={tier1}
-            tier2={tier2}
+            data={data}
+            crisisYear={crisisYear}
             showBand={showBand}
-            bandTier2Year={bandTier2Year}
             pinnedLabel={pinnedLabel}
-            tier2A={tier2A}
             hasStressTest={hasStressTest}
           />
         ))}

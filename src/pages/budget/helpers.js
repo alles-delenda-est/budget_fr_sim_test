@@ -121,8 +121,11 @@ export const beforeCrisis = (result, t) => !result.restructuring || t <= result.
 export const lastValidIdx = (...results) =>
   Math.min(...results.filter(Boolean).map((r) => r.restructuring?.t ?? r.years.length - 1))
 
-/** Efface les valeurs d'une ligne de série après une restructuration forcée ; l'année reste. */
-const blank = (o) => Object.fromEntries(Object.keys(o).map((k) => [k, null]))
+const NO_FIGURES = Object.freeze({})
+/** Ligne `total` de l'année t, ou ligne vide (aucun chiffre) après une restructuration forcée. */
+export const rowAt = (result, t) => (beforeCrisis(result, t) ? result.total[t] : NO_FIGURES)
+/** Même règle pour un bloc d'administrations. */
+export const blockAt = (result, block, t) => (beforeCrisis(result, t) ? result.blocks[block][t] : NO_FIGURES)
 
 /** Séries des graphiques (interrompues après une restructuration forcée) : scénario actif B, fourchette optionnelle d'offre (bas–haut), scénario épinglé optionnel A, référence et référence centrale hors choc. */
 export function buildSeries(result, reference, { envelope = null, resultA = null, centralReference = null } = {}) {
@@ -138,17 +141,18 @@ export function buildSeries(result, reference, { envelope = null, resultA = null
       haut: vh,
     }
   }
-  return result.total.map((r, t) => {
-    const b = reference.total[t]
-    const c = centralReference?.total?.[t] ?? null
-    const a = resultA?.total?.[t] ?? null
-    const debtB = bandTuple((e) => pct(e.total[t].debtRatio))
-    const balB = bandTuple((e) => pct(e.total[t].balanceRatio))
-    const intB = bandTuple((e) => pct(e.total[t].interestRatio))
-    const gdpB = bandTuple((e) => pct(e.total[t].gdpEffect))
-    const unempB = bandTuple((e) => num(e.total[t].unemployment))
+  return result.years.map((year, t) => {
+    const r = rowAt(result, t)
+    const b = rowAt(reference, t)
+    const c = centralReference ? rowAt(centralReference, t) : null
+    const a = resultA ? rowAt(resultA, t) : null
+    const debtB = bandTuple((e) => pct(rowAt(e, t).debtRatio))
+    const balB = bandTuple((e) => pct(rowAt(e, t).balanceRatio))
+    const intB = bandTuple((e) => pct(rowAt(e, t).interestRatio))
+    const gdpB = bandTuple((e) => pct(rowAt(e, t).gdpEffect))
+    const unempB = bandTuple((e) => num(rowAt(e, t).unemployment))
     return {
-      year: r.year,
+      year,
       debt: pct(r.debtRatio), debtRef: pct(b.debtRatio),
       ...(c ? { debtCentralRef: pct(c.debtRatio) } : {}),
       ...(a ? { debtPin: pct(a.debtRatio) } : {}),
@@ -174,14 +178,19 @@ export function buildSeries(result, reference, { envelope = null, resultA = null
   })
 }
 
-/** Fiche d'une année (t = 0 pour 2026) : valeurs du scénario, de la référence et écarts (inclut vs A si `resultA` est fourni). */
+/**
+ * Fiche d'une année (t = 0 pour 2026) : valeurs du scénario, de la référence et écarts (inclut vs A si `resultA` est fourni).
+ * Après une restructuration forcée, les valeurs sont nulles ; `crisisYear` et `refCrisisYear` en donnent l'année.
+ */
 export function snapshotAt(result, reference, t, resultA = null) {
-  const r = result.total[t]
-  const b = reference.total[t]
-  const a = resultA?.total?.[t] ?? null
+  const r = rowAt(result, t)
+  const b = rowAt(reference, t)
+  const a = resultA ? rowAt(resultA, t) : null
   const d = (x, y) => (num(x) === null || num(y) === null ? null : x - y)
   return {
-    year: r.year,
+    year: result.years[t],
+    crisisYear: beforeCrisis(result, t) ? null : result.restructuring.year,
+    refCrisisYear: beforeCrisis(reference, t) ? null : reference.restructuring.year,
     debtRatio: pct(r.debtRatio), debtRatioRef: pct(b.debtRatio), debtDelta: pct(d(r.debtRatio, b.debtRatio)),
     ...(a ? { debtDeltaVsA: pct(d(r.debtRatio, a.debtRatio)) } : {}),
     balanceRatio: pct(r.balanceRatio), balanceRatioRef: pct(b.balanceRatio), balanceDelta: pct(d(r.balanceRatio, b.balanceRatio)),
@@ -415,11 +424,14 @@ export function classifyTrajectoryMilestone(flagsByT, years) {
  * 1. Solde primaire stabilisant la dette en fin d'horizon (`endYearTarget`) ;
  * 2. Jalon de stabilisation du ratio dette/PIB (`debtStabilization`, protégé contre le paradoxe de relance de 2027) ;
  * 3. Jalon de retour du solde public consolidé au-dessus de −3,0 % du PIB (`deficit3Pct`, Protocole n° 12) ;
+ * Les années qui suivent une restructuration forcée ne comptent pas : l'horizon s'arrête alors à cette année.
  * 4. Proxy reconstitué de la règle européenne en dépense primaire nette sur la fenêtre du PSMT 2026–2029 (`euNetExpenditure`, statut `estimé (analyse interne)`).
  */
 export function evaluateFiscalTargets(result, P) {
   if (!result?.total?.length || !P) return null
-  const N = result.total.length - 1
+  const N = lastValidIdx(result)
+  const years = result.years.slice(0, N + 1)
+  const rows = result.total.slice(0, N + 1)
   const endYearTarget = debtStabilizingAt(result, P, N)
 
   const d0 = result.total[0].debtRatio
@@ -433,19 +445,19 @@ export function evaluateFiscalTargets(result, P) {
     && row1.yD > TARGET_EPS,
   )
 
-  const stabFlags = result.total.map((row, t) => {
+  const stabFlags = rows.map((row, t) => {
     if (t === 0) return false
     const prev = result.total[t - 1]
     if (!Number.isFinite(row.debtRatio) || !Number.isFinite(prev.debtRatio)) return false
     if (t === 1 && paradox2027) return false
     return row.debtRatio - prev.debtRatio <= TARGET_EPS
   })
-  const stabClass = classifyTrajectoryMilestone(stabFlags, result.years)
+  const stabClass = classifyTrajectoryMilestone(stabFlags, years)
   const endDeltaPp = N >= 1 ? pct(result.total[N].debtRatio - result.total[N - 1].debtRatio) : null
 
   const thresholdRatio = FISCAL_BENCHMARKS.maastrichtDeficitPct / 100
-  const def3Flags = result.total.map((row, t) => t > 0 && Number.isFinite(row.balanceRatio) && row.balanceRatio >= thresholdRatio - TARGET_EPS)
-  const def3Class = classifyTrajectoryMilestone(def3Flags, result.years)
+  const def3Flags = rows.map((row, t) => t > 0 && Number.isFinite(row.balanceRatio) && row.balanceRatio >= thresholdRatio - TARGET_EPS)
+  const def3Class = classifyTrajectoryMilestone(def3Flags, years)
 
   let euNetExpenditure = null
   if (N >= 3 && P['base.pib.2025'] > 0 && Number.isFinite(P['base.recettes.apu'])) {
@@ -583,7 +595,8 @@ export function moduleBlockRows(result, t, moduleId) {
 
 /** Identifiants de paramètres à expliquer pour les leviers actifs, les effets d'offre, un comparateur macroéconomique ou un stress-test. */
 export function paramIdsFor(values, result, macroId = null, stressId = null) {
-  const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.beta',
+  const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.taux_base', 'dette.beta', 'dette.seuil_prime', 'dette.beta_credible',
+    'dette.taux_max', 'dette.restructuration.dette', 'dette.restructuration.taux',
     'base.chomage', 'emploi.u_star.2025', 'emploi.u_star.2040', 'emploi.prev.2027', 'emploi.prev.2029', 'emploi.ecart.annee_fermeture', 'emploi.ecart.persistance']
   if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) ids.push(...MACRO_VARIANT_BY_ID[macroId].paramIds)
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) ids.push(...STRESS_TEST_BY_ID[stressId].paramIds)

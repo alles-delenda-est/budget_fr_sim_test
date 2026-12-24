@@ -6,7 +6,7 @@ import { LVT_SCENARIO_BY_CODE } from '../../engine/lvt-snapshot.js'
 import { versionStamp } from '../../version.js'
 import { NEUTRAL_SCENARIOS } from './presets.js'
 import { evaluateWarnings } from './warnings.js'
-import { evaluateFiscalTargets, paramIdsFor } from './helpers.js'
+import { evaluateFiscalTargets, paramIdsFor, lastValidIdx } from './helpers.js'
 import { computeIncidenceAtYear } from './incidence.js'
 import { STRESS_TEST_BY_ID, resolveStressConfig } from './stressTests.js'
 import {
@@ -62,7 +62,10 @@ describe('export « Note de synthèse » (exportBrief.js)', () => {
     // Exactitude mathématique de la décomposition conservée dans les données
     const sumEnd = data.decomposition.end.lines.reduce((s, l) => s + l.montant, 0)
     expect(sumEnd).toBeCloseTo(data.decomposition.end.ecart, 8)
-    expect(data.trajectory.map((r) => r.year)).toEqual([2026, 2027, 2031, 2036, 2056])
+    const lastYear = 2026 + Math.max(lastValidIdx(res), lastValidIdx(ref)) // le tableau s'arrête à la restructuration forcée la plus tardive
+    expect(data.decomposition.end.year ?? 2049).toBe(2026 + lastValidIdx(res, ref))
+    expect(lastYear).toBeLessThan(2056)
+    expect(data.trajectory.map((r) => r.year)).toEqual([2026, 2027, 2031, 2036, lastYear])
 
     const md = formatBriefMarkdown(data)
     expect(md).toContain('# Note de synthèse — Simulation budgétaire')

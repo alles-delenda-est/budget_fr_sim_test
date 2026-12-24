@@ -1,6 +1,6 @@
 # Guide des hypothèses en langage clair — où concentrer votre attention
 
-Ce guide résume, sans jargon ni symbole grec, les **244 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
+Ce guide résume, sans jargon ni symbole grec, les **254 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
 
 ---
 
@@ -36,14 +36,14 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
    - *Part récupérée (7 déc. 2026) :* une partie des revenus qui échappent à la hausse n'est pas perdue : elle reste dans les sociétés et paie l'impôt sur les sociétés, puis la flat tax. Le simulateur en compte 20 % (fourchette 10 à 35 %) de la perte qui ne vient ni d'une vraie baisse du travail ni de départs à l'étranger (`comp.recup.ir`).
 2. **Les modules optionnels (taxe sur la valeur du sol LVT & comptes notionnels NDC)** — *statut : estimé (analyse interne)*
    - Désactivés par défaut ; ne changent rien aux scénarios standards tant que l'utilisateur ne les coche pas explicitement.
-3. **Ce que fait le modèle au-delà de 180 % et 260 % de dette à 30 ans**
-   - Au-delà des niveaux historiquement observés en zone euro (~180 % PIB), prolonger la réaction linéaire des taux est une convention arithmétique signalée automatiquement par des bandeaux gradués et le grisé au-delà du palier 2.
+3. **À partir de quand une crise de la dette éclaterait-elle ?**
+   - Le simulateur suppose que l'État ne trouve plus de prêteurs quand la dette dépasse 250 % du PIB, ou quand un emprunt nouveau coûte 14,5 % : la dette est alors restructurée et les courbes s'arrêtent. Sans réforme, ce serait vers 2049, ou 2044 si les marchés paniquent. Ces seuils sont des choix, les mêmes que dans CapiModel, pas des estimations ; au-delà de 180 % du PIB, aucune étude ne mesure la réaction des taux.
 
 ---
 
 ## Priorité 3 — Ce qui est déjà solidement établi (rien à refaire)
 
-- **D'où viennent les 244 paramètres (24 déc. 2026, décompte par statut, vérifiable dans l'onglet Hypothèses) :**
+- **D'où viennent les 254 paramètres (24 déc. 2026, décompte par statut, vérifiable dans l'onglet Hypothèses) :**
   - **146** reposent sur un chiffre officiel ou un texte de loi lu à la source, ou sur un calcul direct à partir de ce chiffre (statuts « sourcé » et « sourcé (calcul) » : comptes de l'Insee, lois de finances, DGFiP, CCSS, AFT, COR, Commission européenne, Banque de France, FMI, OCDE, Unédic, codes et traités). Exceptions signalées dans les sources : deux rendements repris de FIPECO (IR, CSG) ;
   - **72** sont des coefficients de comportement ou des hypothèses dont la fourchette vient de la littérature économique, y compris des documents de travail de la Banque de France, de l'Insee ou de la Commission, et dont le centre est un choix documenté (« sourcé (fourchette), centre choisi ») ;
   - **23** sont des estimations, utilisées dans le calcul, dont le statut dit l'origine (décision du 20 déc. 2026) : **19** « estimé (analyse interne) » (valeur calculée ou choisie par nous, méthode décrite dans la source : effets de l'assurance chômage et de l'âge légal sur le chômage, fermeture de l'écart transitoire, multiplicateur des prestations, dérive des autres dépenses, revenus et parts par tranche de l'IR, taux marginal moyen de l'IR, taux d'actualisation foncière) et **4** « estimé (littérature) » (borne haute de l'OCDE pour la taxe sur la valeur du sol, taux de chômage structurel de 2025 et de 2040, effet du coin fiscal sur le chômage) ;

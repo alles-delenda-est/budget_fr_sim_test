@@ -54,7 +54,7 @@ export const PolicyBriefPrint = memo(function PolicyBriefPrint({ data }) {
       <section className="sb-print-sec">
         <h2>1. Mesures retenues</h2>
         {measures.length === 0 ? (
-          <p className="sb-print-empty">Aucun levier budgétaire actif : trajectoire de politique inchangée.</p>
+          <p className="sb-print-empty">Aucun levier budgétaire actif : trajectoire sans mesure nouvelle.</p>
         ) : (
           <table className="sb-print-table">
             <thead>

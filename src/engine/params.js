@@ -99,9 +99,9 @@ const COR_PROD_BASSE = Object.freeze({ 2025: 14.12, 2026: 14.13, 2027: 14.22, 20
 export const COR_KEY_YEARS = Object.freeze([2025, 2030, 2040, 2050, 2060, 2070])
 
 // Solde primaire de référence, 2026 à 2028 (ref.spb) : déficits de la Commission + intérêts du moteur au taux de base.
-const SPB = Object.freeze({ 2026: -2.98, 2027: -2.50, 2028: -2.46 })
-const SPB_BAS = Object.freeze({ 2026: -3.08, 2027: -2.60, 2028: -2.56 })
-const SPB_HAUT = Object.freeze({ 2026: -2.88, 2027: -2.40, 2028: -2.36 })
+const SPB = Object.freeze({ 2026: -2.98, 2027: -2.50, 2028: -2.47 })
+const SPB_BAS = Object.freeze({ 2026: -3.08, 2027: -2.60, 2028: -2.57 })
+const SPB_HAUT = Object.freeze({ 2026: -2.88, 2027: -2.40, 2028: -2.37 })
 
 // Comparateurs et repères (jamais des cibles) — section 1.2 et section 5.
 const cmp = (id, value, unit, source, explanation) => obs(id, value, unit, source, explanation)

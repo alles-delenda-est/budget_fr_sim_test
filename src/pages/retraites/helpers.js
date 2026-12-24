@@ -5,7 +5,7 @@ import { PARAM_BY_ID, interpolateSeries, COR_KEY_YEARS } from '../../engine/para
 import { START_YEAR } from '../../engine/project.js'
 import { LEVER_BY_ID, LEGAL_AGE_BASE } from '../../engine/levers.js'
 import { NDC_START_T, NDC_RAMP_YEARS } from '../../engine/ndc-module.js'
-import { num, fmt } from '../budget/helpers.js'
+import { num, fmt, rowAt, blockAt, beforeCrisis } from '../budget/helpers.js'
 
 export { LEGAL_AGE_BASE }
 
@@ -190,17 +190,18 @@ export function buildPensionSeries(result, reference, P, envelope = null) {
       haut: vh,
     }
   }
-  return result.total.map((r, t) => {
-    const b = reference.total[t]
-    const asso = result.blocks.securiteSociale[t]
-    const assoRef = reference.blocks.securiteSociale[t]
+  return result.years.map((year, t) => {
+    const r = rowAt(result, t)
+    const b = rowAt(reference, t)
+    const asso = blockAt(result, 'securiteSociale', t)
+    const assoRef = blockAt(reference, 'securiteSociale', t)
     const leversExAntePct = r.gdpBase > 0 ? (asso.leversExAnte / r.gdpBase) * 100 : null
-    const assoB = bandTuple((e) => pct(e.blocks.securiteSociale[t].balanceRatio))
-    const debtB = bandTuple((e) => pct(e.total[t].debtRatio))
-    const balB = bandTuple((e) => pct(e.total[t].balanceRatio))
+    const assoB = bandTuple((e) => pct(blockAt(e, 'securiteSociale', t).balanceRatio))
+    const debtB = bandTuple((e) => pct(rowAt(e, t).debtRatio))
+    const balB = bandTuple((e) => pct(rowAt(e, t).balanceRatio))
     return {
-      year: r.year,
-      corSpendingPct: num(interpolateSeries(corSeries, r.year)),
+      year,
+      corSpendingPct: num(interpolateSeries(corSeries, year)),
       ageingDriftPct: pct(r.driftA),
       ageingDriftMd: num(r.driftA * r.gdpBase),
       pensionLeversPct: num(leversExAntePct),
@@ -245,13 +246,16 @@ export function buildPensionSnapshots(result, reference, P) {
   }
 
   return chosen.map(({ t, titre }) => {
-    const r = result.total[t]
-    const b = reference.total[t]
-    const asso = result.blocks.securiteSociale[t]
-    const assoRef = reference.blocks.securiteSociale[t]
+    const r = rowAt(result, t)
+    const b = rowAt(reference, t)
+    const asso = blockAt(result, 'securiteSociale', t)
+    const assoRef = blockAt(reference, 'securiteSociale', t)
+    const year = result.years[t]
     return {
       titre,
-      year: r.year,
+      year,
+      crisisYear: beforeCrisis(result, t) ? null : result.restructuring.year,
+      refCrisisYear: beforeCrisis(reference, t) ? null : reference.restructuring.year,
       debtRatio: pct(r.debtRatio),
       debtDelta: pct(r.debtRatio - b.debtRatio),
       balanceRatio: pct(r.balanceRatio),
@@ -259,7 +263,7 @@ export function buildPensionSnapshots(result, reference, P) {
       assoBalance: num(asso.balance),
       assoBalanceRatio: pct(asso.balanceRatio),
       assoDelta: num(asso.balance - assoRef.balance),
-      corSpendingPct: num(interpolateSeries(corSeries, r.year)),
+      corSpendingPct: num(interpolateSeries(corSeries, year)),
       gdpGap: pct(r.gdpEffect),
       supplyGdpPct: pct(r.yS),
       interest: num(r.interest),

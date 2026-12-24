@@ -136,7 +136,13 @@ export const octoberCurvePct = (P) => weightedYieldPct(P, { btf: P['cmp.marche.y
  * @param {boolean} [options.panic]     prime de risque de panique (paramètres dette.panique.*) au lieu de la prime ordinaire (défaut : false)
  */
 export function projectScenario(options = {}) {
-  return project(options, { credible: isCredibleReform(options) })
+  return project(options, { isCredible: once(() => isCredibleReform(options)) })
+}
+
+/** Calcule une fois, à la première demande : la crédibilité coûte deux projections et ne sert que si la dette baisse entre 119 et 200 % du PIB. */
+function once(compute) {
+  let value
+  return () => (value ??= compute())
 }
 
 /**
@@ -156,13 +162,13 @@ function isCredibleReform(options) {
 
 /** Année de restructuration forcée d'ici 2056 (`null` : aucune), avec la prime ordinaire puis en panique, quel que soit l'horizon affiché. */
 export function crisisYears(options = {}) {
-  const credible = isCredibleReform(options)
-  const yearOf = (panic) => project({ ...options, horizon: 'trenteAns', panic }, { credible }).restructuring?.year ?? null
+  const isCredible = once(() => isCredibleReform(options))
+  const yearOf = (panic) => project({ ...options, horizon: 'trenteAns', panic }, { isCredible }).restructuring?.year ?? null
   return { calm: yearOf(false), panic: yearOf(true) }
 }
 
-/** Projection proprement dite (options : voir projectScenario). `credible` et `noPremium` règlent la prime de risque (E9). */
-function project(options, { credible = false, noPremium = false }) {
+/** Projection proprement dite (options : voir projectScenario). `isCredible` et `noPremium` règlent la prime de risque (E9). */
+function project(options, { isCredible = () => false, noPremium = false }) {
   const hKey = options.horizon ?? 'dixAns'
   const horizon = Object.hasOwn(HORIZONS, hKey) ? HORIZONS[hKey] : null
   if (!horizon) throw new Error(`horizon inconnu « ${options.horizon} »`)
@@ -324,7 +330,9 @@ function project(options, { credible = false, noPremium = false }) {
 
     // E9 : taux à l'émission. La prime dépend de la dette de l'année précédente. Une réforme crédible paie la pente réduite les années
     // où la dette n'a pas augmenté l'année d'avant et reste sous dette.credit.dette_max.
-    const credited = credible && ratioPrev2 !== null && ratioPrev <= ratioPrev2 + DEBT_FLAT_EPS && ratioPrev * 100 <= P['dette.credit.dette_max']
+    const mayBeCredited = !noPremium && ratioPrev2 !== null && ratioPrev <= ratioPrev2 + DEBT_FLAT_EPS
+      && ratioPrev * 100 > P['dette.seuil_prime'] && ratioPrev * 100 <= P['dette.credit.dette_max']
+    const credited = mayBeCredited && isCredible()
     const premium = noPremium ? 0 : riskPremium(ratioPrev, P, { credited, panic })
     const inflRateFeedback = endogenousInflation ? P['infl.zone_euro.poids_fr'] * 1.5 * deltaPiCpi : 0
     const uncappedRate = iStar + premium + inflRateFeedback
@@ -463,7 +471,7 @@ function project(options, { credible = false, noPremium = false }) {
 
   return {
     horizon: horizon.id, startYear: START_YEAR, endYear: horizon.endYear, years, total, blocks, decomposition,
-    demandRegime, endogenousInflation, phasingYears, panic, credible, restructuring: findRestructuring(total, P),
+    demandRegime, endogenousInflation, phasingYears, panic, restructuring: findRestructuring(total, P),
     supply: { cas: ysCase, lignes: ysLines.map(({ id, leverId, libelle, origine, statut, nomCourt, sigma, L, t0, yS, alloc }) => ({ id, ...(leverId ? { leverId, alloc } : {}), libelle, origine, statut, nomCourt, cas: ysCase, sigma, L, t0, yS })) },
     chomage: { cas: ysCase, lignes: uLines.map(({ id, libelle, du }) => ({ id, libelle, cas: ysCase, du })) },
     modules: moduleRuns.map(({ id, titre, statut, flux, explications }) => ({ id, titre, statut, flux, explications })),
