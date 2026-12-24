@@ -103,8 +103,8 @@ export default function IntroPage({ navigateTo }) {
             <p>
               Les comptes sont ancrés sur 2025 (dernière année observée), avec 2026 en estimation et les leviers actifs dès
               2027 (janvier 2028 pour l'âge légal de retraite, fin du gel LFSS 2026). Sans réforme, le déficit suit jusqu'en 2028 la
-              prévision de la Commission européenne à politique inchangée ({fmt(-P['cmp.ce.solde.2026'], 1)}, {fmt(-P['cmp.ce.solde.2027'], 1)} puis{' '}
-              {fmt(-P['cmp.ce.solde.2028'], 1)} % du PIB) ; ensuite, le solde hors intérêts de 2028 est maintenu, moins la dérive. La croissance de référence 2026–2027 est
+              prévision de la Commission européenne ({fmt(-P['cmp.ce.solde.2026'], 1)}, {fmt(-P['cmp.ce.solde.2027'], 1)} puis{' '}
+              {fmt(-P['cmp.ce.solde.2028'], 1)} % du PIB). Le chiffre de 2027 compte déjà les mesures du projet de budget 2027, environ 0,8 % du PIB ; 2028 suppose qu'aucune mesure ne s'ajoute. Ensuite, le solde hors intérêts de 2028 est maintenu, moins la dérive. La croissance de référence 2026–2027 est
               la {macroGrowthSourceLabel()}, et la dérive spontanée intègre le vieillissement projeté par le COR
               (retraites) et la Commission européenne (santé).
             </p>

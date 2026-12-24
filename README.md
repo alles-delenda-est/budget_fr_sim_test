@@ -63,7 +63,7 @@ src/
 ├── config.js                   # Seuils WARNING_THRESHOLDS et configuration relecture
 └── __tests__/                  # eps-offre.test.js, randomized.test.js
 docs/
-├── model-note.md               # Spécification complète du modèle (v0.3, E1–E12, D1–D13)
+├── model-note.md               # Spécification complète du modèle (v0.3, E1–E12, D1–D14)
 ├── baseline-data.md            # Données primaires collectées et comparateurs
 ├── sigma-fiscal.md             # Dérivation des effets d'offre fiscaux et θ_non_réel
 ├── review-age-legal.md         # Revue primaire et recalibrage du levier âge légal (Cour 2025, COR 2026)
