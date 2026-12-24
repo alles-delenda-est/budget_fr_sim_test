@@ -202,6 +202,24 @@ export function snapshotAt(result, reference, t, resultA = null) {
   }
 }
 
+/** Horizons du tableau d'ensemble, en années après l'année de base. */
+export const OVERVIEW_HORIZONS = [1, 5, 10, 30]
+
+/**
+ * Solde, dette et PIB après 1, 5, 10 et 30 ans. `result` et `reference` doivent aller jusqu'en 2056. L'effet sur le PIB est en volume
+ * (%, écart avec la référence). Aucun chiffre après une restructuration forcée : `crisisYear` et `refCrisisYear` en donnent l'année.
+ */
+export function overviewRows(result, reference) {
+  return OVERVIEW_HORIZONS.filter((n) => n < result.years.length && n < reference.years.length).map((n) => {
+    const { year, crisisYear, refCrisisYear, debtRatio, debtRatioRef, balanceRatio, balanceRatioRef } = snapshotAt(result, reference, n)
+    const hasGap = !crisisYear && !refCrisisYear
+    return {
+      n, year, crisisYear, refCrisisYear, debtRatio, debtRatioRef, balanceRatio, balanceRatioRef,
+      gdpDelta: hasGap ? 100 * (result.total[n].gdpEffect - reference.total[n].gdpEffect) : null,
+    }
+  })
+}
+
 /** Seuil (en points de PIB) sous lequel un écart de la fiche est traité comme nul pour le test du paradoxe de la première année. */
 const PARADOX_EPS = 0.01
 

@@ -20,7 +20,7 @@ import { LVT_MODULE, LVT_PARAM_IDS } from '../engine/lvt-module.js'
 import { LVT_SCENARIO_BY_CODE } from '../engine/lvt-snapshot.js'
 import { InfoPopover, ParamInfo, StatusBadge } from './budget/InfoPopover'
 import {
-  buildSeries, snapshotAt, lastValidIdx, decomposeAtYear, hasSupplyEffect, mayHaveSupplySpread, blocksAt, paramIdsFor,
+  buildSeries, snapshotAt, overviewRows, lastValidIdx, decomposeAtYear, hasSupplyEffect, mayHaveSupplySpread, blocksAt, paramIdsFor,
   extremeLevers, fmt, evaluateFiscalTargets, defaultScenarioLabel, scenariosEqual,
   SUPPLY_CASES, DEMAND_REGIME_OPTIONS, MICRO_CALIBRATION_OPTIONS, PHASING_OPTIONS, FLAGGED_STATUSES,
 } from './budget/helpers'
@@ -206,8 +206,14 @@ export default function SimulateurBudgetPage() {
   const crisis = useMemo(() => {
     const stress = resolveStressConfig(stressId, CRISIS_YEARS, P)
     const common = { ysCase, demandRegime: effectiveRegime, endogenousInflation, microCalibration, yDExog: stress?.yDExog }
+    const longTerm = { ...common, horizon: 'trenteAns', panic: stress?.panic }
     const hasMeasures = modules.length > 0 || Object.values(deferredValues).some(Boolean) || Boolean(macroOverrides)
     return {
+      // Tableau à 1, 5, 10 et 30 ans : mêmes réglages que les graphiques, toujours jusqu'en 2056.
+      overview: overviewRows(
+        projectScenario({ ...longTerm, levers: deferredValues, overrides, phasingYears, modules }),
+        projectScenario({ ...longTerm, levers: {}, overrides: stress?.overrides }),
+      ),
       scenario: crisisYears({ ...common, levers: deferredValues, overrides, phasingYears, modules }),
       reference: hasMeasures ? crisisYears({ ...common, levers: {}, overrides: stress?.overrides }) : null,
     }
@@ -603,7 +609,7 @@ export default function SimulateurBudgetPage() {
               liveMessage={compareLiveMsg}
             />
             <WarningBanner warnings={warnings} />
-            <Snapshots snaps={snaps} targets={targets} crisis={crisis} />
+            <Snapshots snaps={snaps} targets={targets} crisis={crisis} overview={crisis.overview} hasMeasures={Boolean(crisis.reference)} />
           </div>
           <div className="sb-print-charts">
             <Charts

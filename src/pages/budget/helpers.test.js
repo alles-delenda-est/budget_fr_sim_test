@@ -11,6 +11,7 @@ import {
 } from './helpers.js'
 import { resolveParams } from '../../engine/params.js'
 import { NEUTRAL_SCENARIOS, overridesForMacro } from './presets.js'
+import { overviewRows } from './helpers.js'
 
 const EPS = PARAM_BY_ID['fisc.eps'].value
 const EPS_OFFRE = PARAM_BY_ID['fisc.eps_offre'].value
@@ -565,5 +566,35 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(defaultScenarioLabel({ values: NEUTRAL_SCENARIOS[4].levers })).toContain('Ajustement par les recettes')
     expect(scenariosEqual({ values: { ir: 5 }, ysCase: 'central' }, { values: { ir: 5 }, ysCase: 'central' })).toBe(true)
     expect(scenariosEqual({ values: { ir: 5 }, ysCase: 'central' }, { values: { ir: 6 }, ysCase: 'central' })).toBe(false)
+  })
+})
+
+describe('tableau à 1, 5, 10 et 30 ans', () => {
+  const run = (o = {}) => projectScenario({ horizon: 'trenteAns', ...o })
+  const base = run()
+
+  it('donne les mêmes chiffres que la projection à dix ans', () => {
+    const rows = overviewRows(run({ levers: { is: -5 } }), base)
+    const court = projectScenario({ levers: { is: -5 } }).total
+    expect(rows.map((r) => r.year)).toEqual([2027, 2031, 2036, 2056])
+    for (const r of rows.slice(0, 3)) {
+      expect(r.debtRatio).toBeCloseTo(100 * court[r.n].debtRatio, 10)
+      expect(r.balanceRatio).toBeCloseTo(100 * court[r.n].balanceRatio, 10)
+    }
+  })
+
+  it('PIB : écart en volume avec la référence, nul sans mesure', () => {
+    for (const r of overviewRows(base, base)) expect(r.gdpDelta ?? 0).toBe(0)
+    // −5 points d'IS : effet permanent de l'offre une fois la demande estompée
+    const [, , dix] = overviewRows(run({ levers: { is: -5 } }), base)
+    const t = run({ levers: { is: -5 } }).total[10]
+    expect(dix.gdpDelta).toBeCloseTo(100 * (t.yS + t.yD), 8)
+    expect(dix.gdpDelta).toBeGreaterThan(0)
+  })
+
+  it('aucun chiffre après une restructuration forcée', () => {
+    const trente = overviewRows(base, base)[3]
+    expect(base.restructuring.year).toBeLessThan(2056)
+    expect(trente).toMatchObject({ crisisYear: base.restructuring.year, debtRatio: null, balanceRatio: null, gdpDelta: null })
   })
 })
