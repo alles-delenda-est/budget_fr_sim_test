@@ -12,7 +12,8 @@ import { START_YEAR, crisisYears, projectScenario } from './project.js'
 import { supplyForCase } from './supply.js'
 import { wedgeEmploymentPerUnit } from './unemployment.js'
 
-export const SHARED_SCHEMA_VERSION = 1
+/** 2 : `restructuration` ajoutée ; intérêts, solde, taux et dette peuvent valoir null (après une restructuration). */
+export const SHARED_SCHEMA_VERSION = 2
 /** Années des résultats : 1, 5, 10 et 30 ans, plus 2040. */
 export const SHARED_YEARS = [2027, 2031, 2036, 2040, 2056]
 

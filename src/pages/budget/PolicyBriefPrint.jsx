@@ -145,7 +145,7 @@ export const PolicyBriefPrint = memo(function PolicyBriefPrint({ data }) {
           <h2>3. Décomposition du solde (Md€)</h2>
           <table className="sb-print-table">
             <thead>
-              <tr><th>Composante</th><th className="sb-num">{decomposition.y5Year}</th><th className="sb-num">{decomposition.endYear}</th></tr>
+              <tr><th>Composante</th><th className="sb-num">{decomposition.y5Year}</th><th className="sb-num">{decomposition.endYear}{decomposition.endCut ? ' (dernière année comparable)' : ''}</th></tr>
             </thead>
             <tbody>
               {orderedKeys.map((k) => {

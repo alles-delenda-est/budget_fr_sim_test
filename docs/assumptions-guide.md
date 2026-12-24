@@ -18,7 +18,7 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
    - *Effet 2036 :* **~3,8 points de PIB** (148,3 % à 152,2 %) ; restructuration en **2050 ou 2049**.
    - *Origine :* médiane d'automne 2026 du FMI, de l'OCDE, de la Banque de France et de la Commission européenne.
 4. **La tendance spontanée des dépenses hors retraites et santé (`ref.derive.b_autres` — retenu : +0,03 pt de PIB/an, fourchette 0 à +0,09)**
-   - *Effet 2036 :* **~3,4 points de PIB d'écart** (148,5 % à 151,9 %) ; restructuration en **2050 ou 2048**.
+   - *Effet 2036 :* **~3,5 points de PIB d'écart** (148,5 % à 151,9 %) ; restructuration en **2050 ou 2048**.
    - *Pourquoi ça joue autant :* estime de combien les « autres dépenses » (État, collectivités, aides, investissement) augmentent sans mesure nouvelle. Le chiffre est calculé directement sur les séries Eurostat 1995–2024 (médiane à 0,03 pt/an, marquée *estimé (analyse interne)*). Il s'applique à partir de 2029 : jusqu'en 2028, le déficit suit la Commission européenne.
 5. **La réaction des taux d'intérêt quand la dette augmente (`dette.beta` — retenu : 3 points de base par point de dette, fourchette 1 à 5)**
    - *Effet 2036 :* **~2,6 points de PIB** (148,3 % à 151,0 %) ; restructuration en **2053 ou 2047**

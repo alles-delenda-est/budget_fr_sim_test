@@ -367,6 +367,8 @@ export function buildBriefData({
       : `Crise de la dette, sans mesure nouvelle : ${crisisPhrase(crisis.scenario)}.`)
   }
 
+  if (resultA?.restructuring) execPoints.push(`Scénario A : restructuration forcée en ${resultA.restructuring.year} ; ses chiffres s'arrêtent cette année-là (« — » ensuite).`)
+
   // Section 2 : Trajectoire
   const endYear = result.years.at(-1)
   const crisisT = result.restructuring?.t ?? null

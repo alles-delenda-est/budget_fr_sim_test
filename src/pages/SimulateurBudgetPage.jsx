@@ -57,8 +57,8 @@ function StressBanner({ stressTest, result, reference, unshockedResult, centralR
         <strong>Choc macroéconomique actif : {stressTest.titre}</strong>
         {panicNotYet ? (
           <p>
-            Aucun effet d&apos;ici {endYear} : la panique ne joue qu&apos;au-delà de {fmt(P['dette.panique.seuil'], 0)} % du PIB de dette, et le taux ne
-            réagit que l&apos;année suivante. Ensuite, {hasLevers ? 'avec vos mesures' : 'sans mesure nouvelle'} : {crisisPhrase(crisis.scenario)}.
+            Aucun effet d&apos;ici {endYear} : la prime de panique, comptée au-delà de {fmt(P['dette.panique.seuil'], 0)} % du PIB de dette, ne dépasse pas encore
+            la prime ordinaire, et le taux ne réagit qu&apos;un an après la dette. Ensuite, {hasLevers ? 'avec vos mesures' : 'sans mesure nouvelle'} : {crisisPhrase(crisis.scenario)}.
           </p>
         ) : hasLevers ? (
           <p>

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "modele": "budget_fr_sim_test",
   "description": "Hypothèses et résultats types du simulateur budgétaire. Fichier généré : npm run export:assumptions. Ne pas modifier à la main.",
   "definitions": {
