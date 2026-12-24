@@ -16,13 +16,13 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
   - Avertissements « hors expérience historique » : **palier 1** (`260 %` du PIB, record Japon 2020) et **palier 2** (`500 %` du PIB ou intérêts `> 50 %` des recettes publiques).
 - **Simulateur budgétaire** : 6 scénarios types **neutres** (dont le comparateur macroéconomique RESF 2027), module minimal **Taxe sur la valeur du sol (LVT)** (`estimé (analyse interne)`, inactif par défaut, `yields.json` LVTShift importé à un commit épinglé), décomposition exacte de l'écart de solde par cause, ventilation sur les 3 blocs APU, **URL partageables** et **export CSV** (séparateur `;`, protection anti-injection).
 - **Simulateur retraites** : variantes de productivité du **COR (juin 2026)** et de dérive santé/dépendance (**Commission européenne 2024**), leviers retenus pour la version 0.9 (`age_legal` 62–67 ans recalibré sur sources primaires avec effet d'offre emploi seniors, emplois implicites et 20 % de reports sociaux, `indexation_pensions`), préréglage **Comptes notionnels (NDC, dès 2028)** (`NDC_MODULE`, forme réduite `estimé (analyse interne)`, confiance basse, décision D8) et mesure désactivée (`plafonnement_pensions`).
-- **Onglet Hypothèses & Paramètres** : source unique de vérité lisant 100 % des 241 paramètres, statuts (`sourcé`, `sourcé (fourchette), centre choisi`, `estimé (littérature)`, `estimé (analyse interne)`, etc. ; `0` paramètre `de mémoire`, `à collecter` ou `à valider`), fourchettes, vue avancée repliable détaillant la méthodologie des dérivations internes (`ref.derive.b_autres`, `dem.m.prestations`, `lvt.capi.part`, barème IR par tranche) et 4 questions ouvertes aux relecteurs.
+- **Onglet Hypothèses & Paramètres** : source unique de vérité lisant 100 % des 242 paramètres, statuts (`sourcé`, `sourcé (fourchette), centre choisi`, `estimé (littérature)`, `estimé (analyse interne)`, etc. ; `0` paramètre `de mémoire`, `à collecter` ou `à valider`), fourchettes, vue avancée repliable détaillant la méthodologie des dérivations internes (`ref.derive.b_autres`, `dem.m.prestations`, `lvt.capi.part`, barème IR par tranche) et 4 questions ouvertes aux relecteurs.
 
 ## Pile technique
 
 - React 19 + Vite 7 + Recharts 3
 - CSS pur (mobile d'abord, sans framework)
-- Vitest (27 fichiers, 506 tests) + ESLint 9
+- Vitest (27 fichiers, 510 tests) + ESLint 9
 
 ## Lancer en local
 
@@ -42,7 +42,7 @@ npm run export:assumptions          # régénère public/data/economic-assumptio
 ```text
 src/
 ├── engine/                     # Moteur de projection v2 (pur JS, sans React)
-│   ├── params.js               # Catalogue unique des 241 paramètres (PARAMS), dont le barème de l'IR par tranche (offre.ir.*)
+│   ├── params.js               # Catalogue unique des 242 paramètres (PARAMS), dont le barème de l'IR par tranche (offre.ir.*)
 │   ├── levers.js               # 15 leviers actifs + 2 leviers structurels désactivés
 │   ├── supply.js               # Effets d'offre E5 (σ calculé fiscal + σ décidé) et θ_non_réel
 │   ├── unemployment.js         # Chômage E12 : taux structurel, écart transitoire, effets des mesures

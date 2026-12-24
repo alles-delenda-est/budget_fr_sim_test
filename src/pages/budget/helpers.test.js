@@ -432,7 +432,8 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(evOld.debtStabilization.status).toBe('unreached')
     const rTrans = projectScenario({
       // 23 déc. 2026 : les emplois perdus par la hausse de CSG entrent dans le solde ; il faut aussi ONDAM −7 % (au lieu de −5 %).
-      levers: { ...transLevers, csg: 3, ondam: -7 },
+      // 24 déc. 2026 : 20 % de la hausse de TVA (7,5 Md€ pour 5 points) revient aux pensions et prestations indexées ; ONDAM −9 %.
+      levers: { ...transLevers, csg: 3, ondam: -9 },
       horizon: 'trenteAns',
     })
     const evTrans = evaluateFiscalTargets(rTrans, P0)

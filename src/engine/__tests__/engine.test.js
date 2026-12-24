@@ -629,6 +629,41 @@ describe('remarques de la revue de la PR n° 6', () => {
   })
 })
 
+describe('TVA : pensions et prestations suivent les prix avec un an de retard (comp.offset.tva_indexation)', () => {
+  const sans = { 'comp.offset.tva_indexation': 0 }
+  const primaire = (r, b, t) => (b ? r.blocks[b][t].primaryBalance : r.total[t].primaryBalance)
+  it('exemple chiffré : 1 point de TVA = 7,5 Md€, dont 1,5 Md€ reversés par la sécurité sociale, en euros de 2025', () => {
+    for (const x of [1, -1]) {
+      const avec = projectScenario({ levers: { tva_normal: x } }), nul = projectScenario({ levers: { tva_normal: x }, overrides: sans })
+      for (const t of [2, 5, 10]) {
+        const euros2025 = P['base.pib.2025'] / avec.total[t].gdpBase
+        expect((primaire(avec, null, t) - primaire(nul, null, t)) * euros2025).toBeCloseTo(-1.5 * x, 8)
+        expect((primaire(avec, 'securiteSociale', t) - primaire(nul, 'securiteSociale', t)) * euros2025).toBeCloseTo(-1.5 * x, 8)
+        expect(primaire(avec, 'centrales', t)).toBeCloseTo(primaire(nul, 'centrales', t), 8)
+      }
+      expect(primaire(avec, null, 1)).toBeCloseTo(primaire(nul, null, 1), 10) // rien la première année
+    }
+  })
+  it('ne touche ni les autres impôts, ni les recettes affichées', () => {
+    for (const levers of [{}, { csg: 1, ir: 5, is: -2, indexation_pensions: -1 }]) {
+      expect(projectScenario({ levers }).total).toEqual(projectScenario({ levers, overrides: sans }).total)
+    }
+    const r = (overrides) => projectScenario({ levers: { tva_tous_taux: 2 }, overrides }).total[8]
+    expect(r({}).revenue).toBeCloseTo(r(sans).revenue, 8)
+  })
+  it('n\'est pas compté deux fois quand l\'inflation endogène est activée', () => {
+    const f = (overrides) => projectScenario({ levers: { tva_normal: 3 }, overrides, endogenousInflation: true }).total
+    expect(f({})).toEqual(f(sans))
+  })
+  it('garde l\'identité de la décomposition du solde', () => {
+    const r = projectScenario({ levers: { tva_normal: 2, csg: 1 }, horizon: 'trenteAns' })
+    for (const d of r.decomposition.slice(1)) {
+      const somme = d.refGrowth + d.refDrift + d.leviers + d.comportement + d.stabilisateurs + d.offre.reduce((s, o) => s + o.montant, 0) + d.inflation + d.interetsTaux + d.interetsStock
+      expect(somme).toBeCloseTo(d.total, 6)
+    }
+  })
+})
+
 describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-fiscal.md, décisions du 18 nov.)', () => {
   const yS = (r) => r.total.map((x) => x.yS)
   const Pm = (id) => P[id]
