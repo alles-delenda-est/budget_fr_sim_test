@@ -109,7 +109,8 @@ export default function IntroPage({ navigateTo }) {
             <p>
               Les effets de demande jouent en niveau et s'estompent (persistance <code>λ = {fmt(P['dem.lambda'], 1)}</code>).
               La réaction comportementale <code>θ</code> est symétrique en paramètres, évaluée au taux après réforme, et
-              réduite à sa seule part non réelle quand un effet d'offre <code>σ ≠ 0</code> existe. Les effets d'offre
+              réduite à sa seule part non réelle quand un effet d'offre <code>σ ≠ 0</code> existe. Pour l'impôt sur le
+              revenu, <code>θ = {fmt(P['comp.theta.ir'] * 100, 0)} %</code> est une part fixe d'évitement. Les effets d'offre
               explicites (impôts sur le travail via <code>e_L = {fmt(P['offre.e_L'], 2)}</code>, IS d'après la
               littérature, âge légal, assurance chômage, enseignement) passent au solde par le taux de prélèvements obligatoires{' '}
               <code>ε_offre = {fmt(P['fisc.eps_offre'] * 100, 1)} %</code>, distinct des stabilisateurs de demande{' '}

@@ -36,14 +36,14 @@ const clampTau = (t) => Math.min(TAU_MAX, Math.max(0, t))
 /**
  * θ évalué au taux APRÈS réforme τ1 (symétrique en paramètres). Le θ central de la table (4) est lu au taux
  * avant réforme τ0 ; on en déduit e (ou η pour l'IS) puis on réévalue à τ1.
- * @param {'elasticite'|'is'} form
+ * @param {'elasticite'|'is'|'constante'} form
  */
 export function thetaAtRate(theta0, tau0, tau1, form = 'elasticite') {
+  if (form === 'constante') return theta0 // même part pour une hausse et une baisse, quels que soient leur taille et le taux de départ
   const t0 = clampTau(tau0)
   const t1 = clampTau(tau1)
   if (!(t0 > 0)) return 0
   if (form === 'is') return thetaIS(theta0 / t0, t1)
-  if (form === 'constante') return theta0 // même part pour une hausse et une baisse, quelle que soit leur taille
   return thetaElasticity((theta0 * (1 - t0)) / t0, t1)
 }
 

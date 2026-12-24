@@ -10,7 +10,7 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
 - **Moteur v2 (équations E1–E12)** :
   - Croissance et inflation de référence ancrées sur la médiane des prévisionnistes indépendants (les prévisions du Gouvernement figurent uniquement comme comparateur nommé, jamais comme cible).
   - **15 leviers actifs** (6 recettes fiscales, 4 fonctions de dépense COFOG, 5 prestations sociales dont `age_legal`, `indexation_pensions` et `sous_indexation_ciblee`) et **2 leviers structurels** affichés en « à valider » (`σ = 0`).
-  - Réponse comportementale `θ` symétrique en paramètres, évaluée au taux après réforme et réduite à sa part non réelle (`θ_non_réel`) lorsqu'un effet d'offre `σ ≠ 0` existe.
+  - Réponse comportementale `θ` symétrique en paramètres, évaluée au taux après réforme et réduite à sa part non réelle (`θ_non_réel`) lorsqu'un effet d'offre `σ ≠ 0` existe ; pour l'impôt sur le revenu, part fixe d'évitement de 10 %.
   - Effets de demande en niveau qui s'estompent (`λ = 0,7`) et effets d'offre permanents explicites (`yS` bas / central / haut) passant au solde via deux coefficients distincts (`ε = 0,6` pour la demande ; `ε_offre = 0,436` pour l'offre, taux de prélèvements obligatoires 2025).
   - Charge d'intérêts au taux de base `i* = 4,0 %` (fourchette `3,75–4,4 %`), prime de risque `β = 3 pb/pt` (fourchette `1–5`) et inertie du stock de dette (`M = 8,45 ans`).
   - **Crise de la dette** : restructuration forcée quand la dette dépasse `250 %` du PIB ou quand un emprunt nouveau coûte `14,5 %` ; les courbes s'arrêtent cette année-là. Une option montre la même chose si les marchés paniquent. Même règle que CapiModel (dette comparée au seuil en fin d'année, et non en début d'année).
