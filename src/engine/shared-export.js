@@ -9,7 +9,8 @@
 // - effets_pib : effet de long terme de chaque mesure sur le PIB, en % du PIB par unité de levier. `offre` : σ (E5) ;
 //   `emploi` : emplois liés au coût du travail (E12). Ils s'additionnent. low / value / high : petite / centrale / grande ampleur.
 // - reference : trajectoire sans réforme.
-// - reformes_types : écart à la référence de réformes simples, pour comparer un autre moteur à celui-ci.
+// - reformes_types : écart à la référence de réformes simples, pour comparer un autre moteur à celui-ci. `mesure_pct` : montant
+//   avant toute réaction ; `comportement_pct` : perte due aux réactions des contribuables, hors PIB (% du PIB).
 import { LEVERS } from './levers.js'
 import { PARAMS, resolveParams } from './params.js'
 import { START_YEAR, projectScenario } from './project.js'
@@ -44,7 +45,12 @@ const clean = (v) => {
   return v ?? null
 }
 
-const run = (levers) => projectScenario({ levers, horizon: 'trenteAns', phasingYears: 1 }).total
+const project = (levers) => projectScenario({ levers, horizon: 'trenteAns', phasingYears: 1 })
+/** Cumul d'une ligne de la décomposition jusqu'à une année, en % du PIB de l'année. */
+const cumul = (result, cle, year) => {
+  const t = year - START_YEAR
+  return 100 * result.decomposition.slice(1, t + 1).reduce((sum, d) => sum + d[cle], 0) / result.total[t].gdp
+}
 
 function gdpEffects(P) {
   const out = {}
@@ -68,7 +74,7 @@ function gdpEffects(P) {
 /** Contenu du fichier partagé, calculé par le moteur avec les hypothèses par défaut. */
 export function buildSharedAssumptions() {
   const P = resolveParams()
-  const base = run({})
+  const base = project({}).total
   const at = (rows, year) => rows[year - START_YEAR]
   return clean({
     schemaVersion: SHARED_SCHEMA_VERSION,
@@ -81,13 +87,14 @@ export function buildSharedAssumptions() {
       solde_pct: 100 * x.balanceRatio, taux_emission_pct: 100 * x.newRate, prime_risque_pct: 100 * x.riskPremium, dette_pct: 100 * x.debtRatio,
     })),
     reformes_types: STANDARD_REFORMS.map(({ id, levers }) => {
-      const rows = run(levers)
+      const result = project(levers)
       return {
         id, levers,
         ecarts: SHARED_YEARS.map((annee) => {
-          const a = at(rows, annee), b = at(base, annee)
+          const a = at(result.total, annee), b = at(base, annee)
           return {
-            annee, pib_pct: 100 * (a.gdp / b.gdp - 1), solde_primaire_pct: 100 * (a.primaryBalanceRatio - b.primaryBalanceRatio),
+            annee, mesure_pct: cumul(result, 'leviers', annee), comportement_pct: cumul(result, 'comportement', annee),
+            pib_pct: 100 * (a.gdp / b.gdp - 1), solde_primaire_pct: 100 * (a.primaryBalanceRatio - b.primaryBalanceRatio),
             solde_pct: 100 * (a.balanceRatio - b.balanceRatio), dette_pct: 100 * (a.debtRatio - b.debtRatio),
           }
         }),
