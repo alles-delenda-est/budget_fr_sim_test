@@ -6,7 +6,7 @@ Instructions de travail pour les agents et contributeurs sur **Simulateur Budget
 
 - **Spécification du modèle** : `docs/model-note.md` (note de modèle v0.3, équations E1–E12, décisions D1–D13, limites §10–§12).
 - **Données et collecte** : `docs/baseline-data.md`, `docs/sigma-fiscal.md`, `docs/review-supply-effects-gemini.md`, `docs/review-age-legal.md`, `docs/review-day0-parameters.md`, `docs/review-comptes-notionnels.md`, `docs/review-lvt-module.md`, `docs/citations.md`.
-- **Catalogue unique des paramètres** : `src/engine/params.js` (241 paramètres avec valeur centrale, fourchette `low`/`high`, unité, source, statut et explication ; par statut au 24 déc. 2026 : 125 `sourcé`, 20 `sourcé (calcul)`, 3 `sourcé (secondaire)`, 71 `sourcé (fourchette), centre choisi`, 19 `estimé (analyse interne)`, 4 `estimé (littérature)`, 0 `à collecter`, 0 `à valider`, 0 `de mémoire`). Ne jamais dupliquer de constante économique dans les pages UI.
+- **Catalogue unique des paramètres** : `src/engine/params.js` (241 paramètres avec valeur centrale, fourchette `low`/`high`, unité, source, statut et explication ; par statut au 24 déc. 2026 : 125 `sourcé`, 20 `sourcé (calcul)`, 3 `sourcé (secondaire)`, 70 `sourcé (fourchette), centre choisi`, 19 `estimé (analyse interne)`, 4 `estimé (littérature)`, 0 `à collecter`, 0 `à valider`, 0 `de mémoire`). Ne jamais dupliquer de constante économique dans les pages UI.
 - **Seuils d'avertissement** : `src/config.js` (`WARNING_THRESHOLDS`, source unique).
 
 ## 2. Architecture du moteur v2 (`src/engine/`)
