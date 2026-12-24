@@ -80,6 +80,8 @@ const revenueLevers = LEVERS.filter((l) => l.type === 'recette' && !l.nonLineair
 const balanceUpLevers = LEVERS.filter((l) => l.signe > 0)
 // Refonte des allègements : le coût ne suit pas une ligne droite (une petite réforme rapporte), testée dans mesures-france-2040.test.js
 const balanceDownLevers = LEVERS.filter((l) => l.signe < 0 && !l.nonLineaire)
+/** Lien partagé : une mesure au coût non linéaire se cale sur son cran le plus proche. */
+const fromLink = (l, x) => (l.nonLineaire ? Math.round(x / l.step) * l.step : x)
 const linearLevers = LEVERS.filter((l) => !l.nonLineaire)
 
 describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
@@ -151,7 +153,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
         const raw = pick(rng, ['1e9', '-1e9', 'NaN', 'Infinity', '-Infinity', 'abc', '', '  ', String(uniform(rng, l.min * 3, l.max * 3)), '0', '-0', '1e-9'])
         q.set(l.id, raw)
         const x = raw.trim() === '' ? NaN : Number(raw)
-        if (Number.isFinite(x)) { const v = clampLever(l, x); if (v !== 0) expected[l.id] = v }
+        if (Number.isFinite(x)) { const v = fromLink(l, clampLever(l, x)); if (v !== 0) expected[l.id] = v }
       }
       q.set('zzz', '3'); q.set('h', 'nope'); q.set('cas', 'extreme')
       c.info = { query: q.toString() }
@@ -397,7 +399,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
       const s = { values, horizon: pick(rng, HORIZON_IDS), ysCase: pick(rng, CASES) }
       c.info = s
       const back = decodeScenario(encodeScenario(s))
-      const expected = { ...s, values: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== 0)) }
+      const expected = { ...s, values: Object.fromEntries(Object.entries(values).map(([id, v]) => [id, fromLink(LEVER_BY_ID[id], v)]).filter(([, v]) => v !== 0)) }
       expect(back.horizon).toBe(expected.horizon)
       expect(back.ysCase).toBe(expected.ysCase)
       expect(Object.keys(back.values).sort()).toEqual(Object.keys(expected.values).sort())

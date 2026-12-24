@@ -4,6 +4,11 @@ import { LEVER_BY_ID, leverTheta, staticYield } from '../levers.js'
 import { resolveParams } from '../params.js'
 import { projectScenario } from '../project.js'
 import { LVT_MODULE } from '../lvt-module.js'
+import { buildBriefData } from '../../pages/budget/exportBrief.js'
+import { buildCsv } from '../../pages/budget/exportCsv.js'
+import { computeStageBIncidence } from '../../pages/budget/incidence-stage-b.js'
+import { decodeScenario } from '../../pages/budget/share.js'
+import { LVT_SCENARIO_BY_CODE } from '../lvt-snapshot.js'
 import { payerSharesForInstrument } from '../../pages/budget/incidence.js'
 
 const P = resolveParams()
@@ -67,6 +72,24 @@ describe('recoupements', () => {
       expect(an({ dmto: -100 }, 2036, lvt(s)).debt).toBe(an({}, 2036, lvt(s)).debt)
     }
     expect(an({ dmto: -100 }, 2036, lvt(0)).debt).toBeGreaterThan(an({}, 2036, lvt(0)).debt + 100)
+  })
+
+  it('et les exports le disent, sans compter de montant', () => {
+    const values = { dmto: -100 }
+    const lvtScenario = LVT_SCENARIO_BY_CODE[1]
+    const run = (l) => projectScenario({ levers: l, ...lvt(1) })
+    const brief = (sc) => buildBriefData({ result: run(values), reference: projectScenario({}), values, lvtScenario: sc }).measures.find((m) => m.id === 'dmto')
+    expect(brief(lvtScenario)).toMatchObject({ exAnteMd: 0, status: expect.stringContaining('sans effet') })
+    expect(brief(null).exAnteMd).toBeCloseTo(-13.8 / CROISSANCE_2026, 2)
+    expect(computeStageBIncidence({ values, lvtScenario, P }).uncoveredLevers).toEqual([])
+    const csv = (modulesActifs) => buildCsv({ stamp: '', url: '', horizonLabel: '', ysCase: 'central', values, rows: [], modulesActifs })
+    expect(csv([LVT_MODULE.id])).toContain('sans effet')
+    expect(csv([])).not.toContain('sans effet')
+  })
+
+  it('un lien partagé se cale sur les points connus du coût des allègements', () => {
+    expect(decodeScenario('rgdu=60').values.rgdu).toBe(50)
+    expect(decodeScenario('rgdu=10').values.rgdu).toBeUndefined()
   })
 
   it('chaque mesure a ses payeurs : familles, retraités, épargnants et propriétaires, employeurs, services publics', () => {

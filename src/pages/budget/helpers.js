@@ -534,11 +534,18 @@ export function blocksAt(result, reference, t, resultA = null) {
   })
 }
 
+/** Mesures qui gardent leur propre calendrier, quel que soit l'étalement choisi. */
+export const OWN_CALENDAR_NOTE = 'sauf âge légal (calendrier LFSS 2026), économies sur l\'État (6 ans) et Équinoxe 2025 (10 ans)'
+
+/** Mention affichée quand un module remplace l'impôt que règle un levier. */
+export const REPLACED_NOTE = 'sans effet (impôt remplacé par la taxe sur la valeur du sol)'
+
 const SHORT_LEVER_NAMES = {
   tva_normal: 'TVA', tva_tous_taux: 'TVA tous taux', csg: 'CSG', ir: 'IR', is: 'IS', cotis_patronales: 'Cotis.',
   dep_enseignement: 'Éduc.', dep_defense: 'Déf.', dep_ordre_securite: 'Sécu.', dep_affaires_eco: 'Aff. éco.',
   ondam: 'ONDAM', travail_assurance_chomage: 'Chômage', indexation_pensions: 'Pensions', sous_indexation_ciblee: 'Pensions >2k',
-  age_legal: 'Âge légal',
+  age_legal: 'Âge légal', pfu: 'PFU', dmto: 'DMTO', plafond_qf: 'QF', abattement_pensions: 'Abatt. pensions', rgdu: 'Allègements',
+  dep_admin: 'Éco. État', af_deplafonnement: 'AF sans cond.', af_premier_enfant: 'AF 1er enfant', equinoxe: 'Équinoxe',
 }
 
 /** Génère automatiquement un libellé court (≤ 40 car.) pour un scénario épinglé A. */
@@ -606,6 +613,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
     if (l.rendParams) ids.push(...l.rendParams)
     else if (PARAM_BY_ID[`rend.${l.id}`]) ids.push(`rend.${l.id}`)
     if (l.theta) ids.push(l.theta.id, ...(l.theta.form === 'constante' ? [] : [l.theta.tau0]))
+    if (l.theta?.asymBaisse) ids.push(l.theta.asymBaisse)
     if (l.offsetParam) ids.push(l.offsetParam)
     if (l.offsetGroup === 'prestations') ids.push('comp.offset.prestations')
     if (l.categorie) ids.push(`dem.m.${l.categorie}`)

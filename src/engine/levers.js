@@ -103,7 +103,7 @@ export const LEVERS = [
     rendement: (P) => euros2025('rend.abattement_pensions', P) / 100, categorie: 'ir_csg', blocs: () => ALL_CENTRAL, statut: 'sourcé (calcul)',
     aide: 'Environ 5 Md€, dont 1,3 déjà compté dans la trajectoire sans réforme : 3,7 Md€ de plus. Payé par les retraités imposables. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },
   { id: 'rgdu', titre: 'Refonte des allègements de cotisations', unite: '% de la réforme', min: 0, max: 100, step: 25, type: 'recette', signe: -1,
-    rendement: rendementRgdu, categorie: 'cotisations', blocs: () => ALL_SECU, rendParams: ['rend.rgdu.100'], nonLineaire: true, statut: 'estimé (analyse interne)',
+    rendement: rendementRgdu, categorie: 'cotisations', blocs: () => ALL_SECU, rendParams: ['rend.rgdu.25', 'rend.rgdu.50', 'rend.rgdu.75', 'rend.rgdu.100'], nonLineaire: true, statut: 'estimé (analyse interne)',
     aide: 'Des allègements qui baissent régulièrement jusqu\'à 2,5 SMIC, pour qu\'une hausse de salaire coûte moins à l\'employeur. Le coût ne suit pas une ligne droite : une petite économie jusqu\'à la moitié de la réforme, 2,1 Md€ de coût à 100 %. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },
   { id: 'dep_enseignement', titre: 'Dépenses d\'enseignement', unite: '% de la ligne', min: -30, max: 30, type: 'depense', signe: -1,
     rendement: (P) => P['base.cofog.enseignement'] / 100, categorie: 'remunerations', blocs: cofogBlocks('enseignement'),
@@ -259,6 +259,9 @@ export const composeTheta = (a, b) => 1 - (1 - clampUnit(a)) * (1 - clampUnit(b)
 /** Étalon statique en Md€ (ex ante) pour x unités : signe × rendement(P, x) × x. */
 export const staticYield = (lever, x, P) => lever.signe * lever.rendement(P, x) * x
 
+/** Vrai si un module actif remplace déjà l'impôt que règle ce levier : le levier est alors sans effet. */
+export const isReplaced = (lever, modulesActifs) => Boolean(lever.remplacePar && modulesActifs?.includes(lever.remplacePar))
+
 /**
  * Convertit des valeurs de leviers { id: x } en instruments du moteur.
  * Instrument : { id, source, categorie, aBlocks: {bloc: number[]}, theta: number[] } sur t = 0..nYears (fractions du PIB).
@@ -266,7 +269,7 @@ export const staticYield = (lever, x, P) => lever.signe * lever.rendement(P, x) 
 export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
   const out = []
   for (const lever of LEVERS) {
-    if (lever.remplacePar && supply.modulesActifs?.includes(lever.remplacePar)) continue // l'impôt n'existe plus
+    if (isReplaced(lever, supply.modulesActifs)) continue // l'impôt n'existe plus
     const x = sane(values?.[lever.id], lever.min, lever.max)
     if (x === 0) continue
     const shares = lever.blocs(P)
