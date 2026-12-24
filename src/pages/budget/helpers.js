@@ -114,7 +114,17 @@ export function mayHaveSupplySpread(values, lvtSetting = null) {
   return hasSupplyLever || hasLvtSupply
 }
 
-/** Séries des graphiques : scénario actif B, fourchette optionnelle d'offre (bas–haut), scénario épinglé optionnel A, référence et référence centrale hors choc. */
+/** Vrai si l'année t du résultat a encore un sens : l'année de restructuration forcée comprise, pas les suivantes. */
+export const beforeCrisis = (result, t) => !result.restructuring || t <= result.restructuring.t
+
+/** Dernier indice d'année où tous les résultats fournis ont encore un sens (les absents sont ignorés). */
+export const lastValidIdx = (...results) =>
+  Math.min(...results.filter(Boolean).map((r) => r.restructuring?.t ?? r.years.length - 1))
+
+/** Efface les valeurs d'une ligne de série après une restructuration forcée ; l'année reste. */
+const blank = (o) => Object.fromEntries(Object.keys(o).map((k) => [k, null]))
+
+/** Séries des graphiques (interrompues après une restructuration forcée) : scénario actif B, fourchette optionnelle d'offre (bas–haut), scénario épinglé optionnel A, référence et référence centrale hors choc. */
 export function buildSeries(result, reference, { envelope = null, resultA = null, centralReference = null } = {}) {
   const bandTuple = (getVal) => {
     if (!envelope) return null
