@@ -9,8 +9,6 @@ import { coreSupplyLines } from './supply.js'
 import { structuralRate, transitoryGap, unemploymentLines, wedgeEmploymentLines, thetaNetOfEmployment } from './unemployment.js'
 
 export const START_YEAR = 2026
-/** Première année sans la CEBGE en droit en vigueur (LFI 2026, art. 12 : fin au 31 décembre 2026 ; ref.mesures_temp.cebge). */
-export const CEBGE_FIRST_YEAR_WITHOUT = 2027
 /** Trois horizons prédéfinis (D10). */
 export const HORIZONS = {
   dixAns: { id: 'dixAns', label: '10 ans', endYear: 2036 },
@@ -80,12 +78,18 @@ export function deepFreeze(o) {
   return o
 }
 
-/** Taux à l'émission de référence i* (fraction) : moyenne pondérée BTF / OAT 2–8 ans / OAT 10 ans et plus. */
-export function issuanceRate(P) {
+/** Taux de base à l'émission i* (fraction), avant la prime de risque. */
+export const issuanceRate = (P) => P['dette.taux_base'] / 100
+
+/** Moyenne de trois rendements (en %) pondérée par la part de chaque échéance dans les émissions : BTF, OAT 2–8 ans, OAT 10 ans et plus. */
+export function weightedYieldPct(P, { btf, moyen, long }) {
   const w = P['dette.part_btf'] + P['dette.part_moyen'] + P['dette.part_long']
   if (!(w > 0)) return 0
-  return (P['dette.part_btf'] * P['dette.y_btf'] + P['dette.part_moyen'] * P['dette.y_moyen'] + P['dette.part_long'] * P['dette.y_long']) / w / 100
+  return (P['dette.part_btf'] * btf + P['dette.part_moyen'] * moyen + P['dette.part_long'] * long) / w
 }
+
+/** Repère de marché : courbe des taux d'octobre 2026, pondérée (en %). Affichage seul, borne haute du taux de base. */
+export const octoberCurvePct = (P) => weightedYieldPct(P, { btf: P['cmp.marche.y_btf'], moyen: P['cmp.marche.y_moyen'], long: P['cmp.marche.y_long'] })
 
 /**
  * @param {object} [options]
@@ -162,20 +166,18 @@ export function projectScenario(options = {}) {
   const M = P['dette.M']
   const iStar = issuanceRate(P)
   const beta = P['dette.beta'] / 10000 // pb par point de PIB de dette -> fraction de taux par point (3 pb = 0,0003)
-  const spb0 = P['ref.spb_2026'] / 100
-  // Mesures temporaires du solde de référence 2026 retirées en droit en vigueur (État seulement) : CEBGE à partir de 2027.
-  const tempOut = (t) => (START_YEAR + t >= CEBGE_FIRST_YEAR_WITHOUT ? P['ref.mesures_temp.cebge'] / 100 : 0)
+  // Solde primaire de référence : série ancrée (ref.spb), maintenue après sa dernière année, moins la dérive depuis cette année.
+  const spbAt = (t) => interpolateSeries(P['ref.spb'], START_YEAR + t) / 100
+  const lastAnchorT = Math.max(0, Math.max(...Object.keys(P['ref.spb']).map(Number)) - START_YEAR)
   const corAt = (y) => interpolateSeries(P['ref.derive.a_retraites'], y)
   const share = (kind, b) => P[`bloc.part_${kind}.${SECU[b]}`]
   // Dérive d(t) = dA + dB mesurée depuis l'année de base 2025 (note, D7) ; (a) retraites (écart COR à 2025) + santé -> sécurité sociale ;
   // (b) autres dépenses -> au prorata des dépenses des blocs ; les trajectoires santé et (b) sont des placeholders à 0.
-  // INTERPRÉTATION : le solde primaire de référence est ancré en 2026 (ref.spb_2026), qui contient déjà la dérive 2025 -> 2026 ;
-  // on ne retranche donc que l'écart d(t) − d(0) pour ne pas la compter deux fois. d(t) lui-même est publié depuis 2025.
+  // INTERPRÉTATION : le solde primaire de référence est ancré jusqu'à la dernière année de ref.spb (2028), qui contient déjà la dérive
+  // depuis 2025 ; on ne retranche ensuite que l'écart d(t) − d(2028) pour ne pas la compter deux fois. d(t) est publié depuis 2025.
   const BASE_YEAR = START_YEAR - 1
   const driftA = (t) => (corAt(START_YEAR + t) - corAt(BASE_YEAR)) / 100 + P['ref.derive.a_sante'] / 100 * (t + 1)
   const driftB = (t) => (P['ref.derive.b_autres'] / 100) * (t + 1)
-  const dA0 = driftA(0)
-  const dB0 = driftB(0)
 
   const g = (t) => (t === 0 ? P['macro.g.2026'] : t === 1 ? P['macro.g.2027'] : P['macro.g.potentielle']) / 100
   const pi = (t) => (t === 0 ? P['macro.pi.2026'] : t === 1 ? P['macro.pi.2027'] : P['macro.pi.long']) / 100
@@ -292,6 +294,7 @@ export function projectScenario(options = {}) {
     // E2/E3/E8 par bloc
     const dA = driftA(t)
     const dB = driftB(t)
+    const tAnchor = Math.min(t, lastAnchorT) // jusqu'à cette année, l'ancrage contient la dérive
     const blk = {}
     let exAnteTot = 0
     let behavTot = 0
@@ -301,8 +304,7 @@ export function projectScenario(options = {}) {
     let stabTot = 0
     const perInstrument = {}
     for (const b of BLOCKS) {
-      const refShare = spb0 * share('primaire', b) - (b === 'securiteSociale' ? dA - dA0 : 0) - (dB - dB0) * share('depenses', b)
-        - (b === 'centrales' ? tempOut(t) : 0)
+      const refShare = spbAt(t) * share('primaire', b) - (b === 'securiteSociale' ? dA - driftA(tAnchor) : 0) - (dB - driftB(tAnchor)) * share('depenses', b)
       const ref = refShare * Yb
       refExogTot += refShare * YbExog
       let exAnte = 0
@@ -336,7 +338,7 @@ export function projectScenario(options = {}) {
     // unitaire) alors que le solde passe l'écart de PIB par ε (0,6, demande) et ε_offre (0,436, offre). L'écart sur X (intérêts / recettes) est ≤ 2 %
     // en valeur relative ; il est assumé, la série n'entre ni dans le solde ni dans la dette.
     // Elle sert au seul indicateur « intérêts / recettes » des avertissements ; elle n'entre jamais dans le solde ni dans la dette.
-    const revenue = (P['base.recettes.apu'] / P['base.pib.2025'] - tempOut(t)) * Y
+    const revenue = (P['base.recettes.apu'] / P['base.pib.2025']) * Y
       + Object.entries(perInstrument).reduce((sum, [id, v]) => sum + (LEVER_BY_ID[id]?.type === 'recette' ? v.exPost : 0), 0) + indexationTot // les prestations indexées sont une dépense, pas une recette en moins
     const balance = primary - INT
     // E11 : dette
@@ -367,7 +369,7 @@ export function projectScenario(options = {}) {
       balance, balanceRatio: balance / Y, primaryBalance: primary, primaryBalanceRatio: primary / Y,
       refPrimaryExog: refExogTot,
       revenue, interest: INT, interestRatio: INT / Y, avgRate: iAvg, newRate: iNew, riskPremium: premium, spreadCapped,
-      debt: D, debtRatio: ratio, unemployment: u, uStar, uGap, uReforms, uDemand, byInstrument: perInstrument, driftA: dA, driftB: dB, tempMeasuresOut: tempOut(t), issuanceRate: iStar,
+      debt: D, debtRatio: ratio, unemployment: u, uStar, uGap, uReforms, uDemand, byInstrument: perInstrument, driftA: dA, driftB: dB, issuanceRate: iStar,
       slackProb, deltaPiCpi, deltaPiDefl, inflFiscal, oatiAdj,
     })
 

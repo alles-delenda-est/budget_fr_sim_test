@@ -438,15 +438,13 @@ export function evaluateFiscalTargets(result, P) {
   const def3Class = classifyTrajectoryMilestone(def3Flags, result.years)
 
   let euNetExpenditure = null
-  if (N >= 3 && P['base.pib.2025'] > 0 && Number.isFinite(P['base.recettes.apu']) && Number.isFinite(P['ref.spb_2026'])) {
-    const gPrim0 = P['base.recettes.apu'] / P['base.pib.2025'] - P['ref.spb_2026'] / 100
-    const dA0 = result.total[0].driftA
-    const dB0 = result.total[0].driftB
+  if (N >= 3 && P['base.pib.2025'] > 0 && Number.isFinite(P['base.recettes.apu'])) {
+    const revShare = P['base.recettes.apu'] / P['base.pib.2025']
     const ne = [0, 1, 2, 3].map((t) => {
       const row = result.total[t]
-      // Fin d'une recette temporaire (CEBGE dès 2027) : mesure discrétionnaire de baisse de recette, qui augmente la dépense nette au sens
-      // de la règle européenne, comme une hausse de dépense (même signe que la dérive ; tempMeasuresOut vaut 0 en 2026).
-      const refPrimSpend = (gPrim0 + (row.driftA - dA0) + (row.driftB - dB0) + (row.tempMeasuresOut ?? 0)) * row.gdpBase
+      // Dépense primaire de référence = recettes (part constante du PIB) − solde primaire de référence. Une mesure de recettes contenue
+      // dans la prévision de la Commission compte comme une dépense en moins, comme dans la règle européenne.
+      const refPrimSpend = (revShare - row.refPrimaryExog / row.gdpBaseExog) * row.gdpBase
       const discEffort = Object.entries(row.byInstrument ?? {}).reduce((sum, [id, v]) => {
         if (id === 'taxe_valeur_sol') return sum
         if (id === 'age_legal') return sum + v.exPost

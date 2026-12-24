@@ -2,6 +2,7 @@
 // Aucune constante économique codée en dur : tous les étalons et bornes sont lus dans PARAM_BY_ID / resolveParams().
 
 import { PARAM_BY_ID, resolveParams } from '../../engine/params.js'
+import { weightedYieldPct } from '../../engine/project.js'
 
 const round2 = (x) => Math.round(x * 100) / 100
 
@@ -14,9 +15,9 @@ export const STRESS_TESTS = Object.freeze([
     id: 'taux_100pb',
     shortLabel: 'Taux +100 pb',
     titre: 'Choc de taux (+100 pb)',
-    badge: '+100 pb BTF & OAT · i* = 5,39 %',
+    badge: `+100 pb BTF & OAT · i* = ${(PARAM_BY_ID['dette.taux_base'].value + 1).toFixed(2).replace('.', ',')} %`,
     description: 'Choc permanent de +1,00 pt sur toute la courbe des taux souverains dès 2026 (BTF, OAT 5 ans, OAT 10 ans+), aligné sur le choc de sensibilité du Debt Sustainability Monitor 2025 (CE IP 332) et AFT/RESF.',
-    paramIds: Object.freeze(['dette.y_btf', 'dette.y_moyen', 'dette.y_long', 'dette.beta']),
+    paramIds: Object.freeze(['dette.taux_base', 'dette.beta']),
   }),
   Object.freeze({
     id: 'spread_oat',
@@ -24,7 +25,7 @@ export const STRESS_TESTS = Object.freeze([
     titre: 'Tension souveraine (spread OAT & β = 5)',
     badge: 'OAT +75/+100 pb · β haut (5 pb/pt)',
     description: 'Pentification spécifique du spread français à taux BCE BTF inchangé (+0,75 pt sur 5 ans, +1,00 pt sur 10 ans+) et sensibilité marché β portée à sa borne haute empirique (5 pb/pt de dette, EC DP 141 / Laubach).',
-    paramIds: Object.freeze(['dette.y_btf', 'dette.y_moyen', 'dette.y_long', 'dette.beta']),
+    paramIds: Object.freeze(['dette.taux_base', 'dette.beta']),
   }),
   Object.freeze({
     id: 'croissance_basse',
@@ -61,9 +62,7 @@ export function resolveStressConfig(stressId, nYears = 10, P = resolveParams()) 
     return {
       stress,
       overrides: {
-        'dette.y_btf': round2(P['dette.y_btf'] + 1.0),
-        'dette.y_moyen': round2(P['dette.y_moyen'] + 1.0),
-        'dette.y_long': round2(P['dette.y_long'] + 1.0),
+        'dette.taux_base': round2(P['dette.taux_base'] + 1.0),
       },
       demandRegime: null,
       yDExog: null,
@@ -75,8 +74,8 @@ export function resolveStressConfig(stressId, nYears = 10, P = resolveParams()) 
     return {
       stress,
       overrides: {
-        'dette.y_moyen': round2(P['dette.y_moyen'] + 0.75),
-        'dette.y_long': round2(P['dette.y_long'] + 1.0),
+        // BTF inchangés, +0,75 pt sur les OAT 2–8 ans, +1,00 pt sur les OAT 10 ans et plus, pondérés par leur part dans les émissions
+        'dette.taux_base': round2(P['dette.taux_base'] + weightedYieldPct(P, { btf: 0, moyen: 0.75, long: 1.0 })),
         'dette.beta': PARAM_BY_ID['dette.beta'].high,
       },
       demandRegime: null,
