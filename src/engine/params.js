@@ -332,7 +332,7 @@ const offre = [
   lag('assurance_chomage', 3, 2, 5, 'retour à l\'emploi des chômeurs, durée moyenne d\'indemnisation'), t0('assurance_chomage', 0, 0, 1, 'effet dès l\'entrée en vigueur'),
   // Leviers fiscaux (cotisations, CSG, TVA, IR, IS) : σ calculé à partir de offre.e_L et des paramètres de la section 4ter (supply.js), plus de paramètre offre.sigma.* propre.
   lag('ir', 5, 4, 8, 'IR : ajustement de l\'offre de travail, Mésange G2017/04 et CBO'), t0('ir', 0, 0, 1, 'IR'),
-  lag('is', 7, 5, 12, 'IS : accumulation du stock de capital, EC QUEST EP 541'), t0('is', 1, 0, 2, 'IS : délai d\'investissement'),
+  lag('is', 16, 7, 20, 'IS : accumulation du stock de capital. Centre 16 ans (décision de Patrick du 24 déc. 2026, 15 à 20 ans ; 7 ans auparavant) : 60 % de l\'effet est là après 10 ans, comme dans Mésange, variante IS (62 % : 1,75 sur 2,83, docs/sigma-fiscal.md §10). Bas 7 ans : EC QUEST EP 541'), t0('is', 1, 0, 2, 'IS : délai d\'investissement'),
   lag('cotis', 5, 5, 10, 'cotisations employeurs : Mésange G2017/04 (56 % à 5 ans, 75 % à 10 ans)'), t0('cotis', 0, 0, 1, 'cotisations'),
   lag('csg', 5, 4, 8, 'CSG : aligné sur l\'IR et les prélèvements sur le travail, Mésange G2017/04'), t0('csg', 0, 0, 1, 'CSG'),
 ]

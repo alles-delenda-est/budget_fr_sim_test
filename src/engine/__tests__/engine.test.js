@@ -513,7 +513,7 @@ describe('paramètres d\'offre décidés le 17 novembre (offre.sigma.*, offre.la
     expect([P['offre.lag.lvt'], P['offre.t0.lvt']]).toEqual([12, 1])
     // une seule source de vérité : pas de σ saisi pour les impôts sur le travail et la TVA, ils sont calculés
     for (const id of ['tva', 'ir', 'cotis', 'csg']) expect(PARAM_BY_ID[`offre.sigma.${id}`]).toBeUndefined()
-    expect([P['offre.lag.is'], P['offre.t0.is'], P['offre.lag.cotis'], P['offre.t0.cotis'], P['offre.lag.ir'], P['offre.lag.csg']]).toEqual([7, 1, 5, 0, 5, 5])
+    expect([P['offre.lag.is'], P['offre.t0.is'], P['offre.lag.cotis'], P['offre.t0.cotis'], P['offre.lag.ir'], P['offre.lag.csg']]).toEqual([16, 1, 5, 0, 5, 5])
   })
   it('éducation : centre et bas nuls, haut non nul ; effet retardé de t0 = 8 ans puis lent', () => {
     const run = (ysCase, levers = { dep_enseignement: 10 }) => projectScenario({ levers, horizon: 'trenteAns', ysCase })
@@ -734,16 +734,17 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     const recupere = -P['offre.sigma.is'] / 100 * P['base.pib.2025'] * P['fisc.eps_offre'] / P['rend.is']
     expect(recupere).toBeCloseTo(0.50, 2)
   })
-  it('le moteur applique le σ calculé : hausse = baisse du PIB, baisse = gain symétrique, L = 5 (IS : L = 7, t0 = 1)', () => {
+  it('le moteur applique le σ calculé : hausse = baisse du PIB, baisse = gain symétrique, L = 5 (IS : L = 16, t0 = 1)', () => {
     const up = projectScenario({ levers: { cotis_patronales: 1 } })
     const down = projectScenario({ levers: { cotis_patronales: -1 } })
     expect(ySigma(up)[6]).toBeCloseTo(sigmaFiscal('cotis_patronales', P).value / 100, 10)
     expect(yS(up)[6]).toBeLessThan(0)
     expect(yS(down)[6]).toBeCloseTo(-yS(up)[6], 12)
     expect(yS(up)[1]).toBe(0)
-    const is = projectScenario({ levers: { is: 1 } })
+    const is = projectScenario({ levers: { is: 1 }, horizon: 'trenteAns' })
     expect(yS(is)[2]).toBe(0) // τ = 1 = t0
-    expect(yS(is)[8]).toBeCloseTo(P['offre.sigma.is'] / 100, 10) // τ = 7 = L
+    expect(yS(is)[17]).toBeCloseTo(P['offre.sigma.is'] / 100, 10) // τ = 16 = L
+    expect(yS(is)[11] / yS(is)[17]).toBeCloseTo(0.6, 10) // τ = 10 : 60 % de l'effet, contre 62 % dans Mésange
   })
   it('θ non réel : ≥ 0, valeurs centrales attendues, jamais supérieur à θ', () => {
     const attendu = { cotis_patronales: 0.09, csg: 0.01, tva_normal: 0, ir: 0.10, is: 0.20 }
