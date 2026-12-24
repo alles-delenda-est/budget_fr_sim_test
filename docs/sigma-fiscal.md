@@ -4,6 +4,8 @@
 
 **v3 (3 décembre 2026, décision de Patrick) : e_L ramené de 0,40 (0,20–0,55) à 0,25 (0,15–0,40)**, voir la section 8. Les sections 2 à 7 gardent le raisonnement et les chiffres du 18 au 25 novembre (e_L = 0,40) pour mémoire.
 
+**v4 (24 décembre 2026) : σ de l'IS lu dans la littérature, −0,10 (−0,04 à −0,20) au lieu de −0,04**, voir la section 10. Le calcul des sections 1, 3 et 4 est gardé pour mémoire.
+
 **v2 (18 novembre) :** e_L relevé de 0,19 à 0,40 (preuves des économies à prélèvements élevés, section 2) ; τ, z et α vérifiés (section 3) ; section 5 sur Laffer ; plafond Gemini abandonné pour les impôts larges sur le travail, gardé pour l'IS (à décider).
 
 ## 1. Méthode
@@ -156,3 +158,36 @@ Décision de Patrick, après la comparaison avec Mésange. Formule : `σ = −10
 Total central : 0,2 × (0,416 × 0,114 + 0,416 × 0,388 + 0,020 × 0,773) + 0,25 × 0,065 × 0,619 = 0,055 ; × 0,689 = **0,038**.
 
 Le θ de l'IR (part de recette perdue) garde sa base et ses élasticités ; seule sa part réelle suit les nouvelles élasticités par tranche.
+
+## 10. Mise à jour du 24 décembre 2026 : σ de l'IS = −0,10 par point (−0,04 / −0,20)
+
+**Pourquoi.** Le calcul par le coût d'usage du capital donnait −0,04. Une revue de littérature (23 déc. 2026, `docs/CORPORATE_TAX_EFFECT.md` de `france-2040-sim`) conclut que c'est le bas de la fourchette défendable, pas son centre. Patrick a retenu 0,10 pour `france-2040-sim` le 23 décembre ; les deux simulateurs utilisent désormais la même valeur.
+
+**Ce que le calcul oubliait.**
+
+| Étape (ε_K = 0,5, investissement financé par fonds propres) | % du PIB par point |
+|---|---|
+| Ancienne formule : 0,18 × 0,5 × 0,43 % | 0,039 |
+| + un capital moins cher augmente la production, qui demande à nouveau du capital | 0,056 |
+| + il augmente les salaires, donc le travail (élasticité 0,25) | 0,084 |
+| + investissement étranger (× 1,25, rapport tiré de l'étude du fisc britannique) | **0,105** |
+| Même calcul, un tiers financé par la dette | 0,086 |
+
+**Ce que trouvent les études**, ramené à un point d'IS français (2,6 Md€, 0,085 % du PIB) :
+
+| Étude | % du PIB par point |
+|---|---|
+| Kennedy et al. (2024), déclarations fiscales américaines | 0,03 (intervalle comprenant zéro) |
+| OCDE, document de travail 1765 (2023), via le Sénat | 0,03 |
+| Chodorow-Reich, Zidar et Zwick (2024), États-Unis | 0,08 |
+| HM Revenue & Customs (2013), Royaume-Uni | 0,10 à 0,13 |
+| Conseil allemand des experts économiques (2025) | 0,19 à 0,27 |
+| Mésange, variante IS (France) | 0,22 à 0,24 |
+
+La médiane, avec le calcul complété, est d'environ 0,10. L'incertitude reste forte : les conversions sont les nôtres, et deux études ont été lues à travers un autre document.
+
+**Conséquences.**
+- Une baisse de 5 points (13 Md€ par an) augmente le PIB de 0,50 % à long terme, au lieu de 0,19 %. La croissance rembourse environ la moitié de son coût (0,10 % × 2 991 × 0,436 = 1,30 Md€ pour 2,6 Md€ par point). Elle ne s'autofinance pas au cas central ; au cas haut, elle le fait à peu près.
+- Une hausse de 5 points rapporte 0,09 % du PIB par an au lieu de 0,24 % : un quart du rendement part avec les bénéfices déplacés à l'étranger, la moitié avec la croissance perdue.
+- Délais inchangés : l'effet commence après 1 an et est complet après 7.
+- Le plafond de 0,15 par point est supprimé : sa source ne le justifie pas (c'était un calcul de Gemini, pas un résultat de Gechert et Heimberger).
