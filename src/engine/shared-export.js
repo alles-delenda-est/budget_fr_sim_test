@@ -87,7 +87,7 @@ function gdpEffects(P) {
   return out
 }
 
-/** Part du rendement perdue par évitement une fois les effets installés, pour une hausse et une baisse d'une unité de chaque impôt. */
+/** Part du rendement perdue sans passer par le PIB (évitement ; pour la TVA, aussi les prestations indexées) une fois les effets installés, pour une hausse et une baisse d'une unité de chaque impôt. */
 function longRunLosses() {
   const share = (id, x) => {
     const result = project({ [id]: x })

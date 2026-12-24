@@ -644,6 +644,12 @@ describe('TVA : pensions et prestations suivent les prix avec un an de retard (c
       expect(primaire(avec, null, 1)).toBeCloseTo(primaire(nul, null, 1), 10) // rien la première année
     }
   })
+  it('suit la montée en charge de la mesure, avec un an de retard', () => {
+    // 3 points étalés sur 3 ans : 1, 2 puis 3 points ; reversement de 0, 1,5, 3 puis 4,5 Md€ de 2025
+    const r = projectScenario({ levers: { tva_normal: 3 }, phasingYears: 3 })
+    const verse = [1, 2, 3, 4, 5].map((t) => r.total[t].byInstrument.tva_normal.indexation * P['base.pib.2025'] / r.total[t].gdpBase)
+    ;[0, 1.5, 3, 4.5, 4.5].forEach((attendu, i) => expect(verse[i]).toBeCloseTo(attendu, 8))
+  })
   it('ne touche ni les autres impôts, ni les recettes affichées', () => {
     for (const levers of [{}, { csg: 1, ir: 5, is: -2, indexation_pensions: -1 }]) {
       expect(projectScenario({ levers }).total).toEqual(projectScenario({ levers, overrides: sans }).total)

@@ -314,9 +314,10 @@ export function projectScenario(options = {}) {
         exAnte += a
         behav -= th * a + reverse
         indexationTot += reverse
-        perInstrument[inst.id] ??= { exAnte: 0, exPost: 0 }
+        perInstrument[inst.id] ??= { exAnte: 0, exPost: 0, indexation: 0 }
         perInstrument[inst.id].exAnte += a
         perInstrument[inst.id].exPost += (1 - th) * a - reverse
+        perInstrument[inst.id].indexation += reverse // pensions et prestations versées en plus (TVA)
       })
       // E7 : la demande passe au solde par ε (stabilisateurs), l'offre par le taux de prélèvements obligatoires (D13).
       // Les allocations chômage économisées par les emplois créés (jobLines) vont à la sécurité sociale (Unédic).
