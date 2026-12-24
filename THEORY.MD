@@ -84,7 +84,7 @@ hand, and with tests that pin the central values.
 - Two engines that copy each other's numbers by hand drift apart silently. On 24 Dec 2026, `france-2040-sim` agreed with this
   engine on three growth effects out of seven: the job effect of labour taxes had been added here only, and the corporate-tax
   review applied there only. It had also copied this repo's catalogue values for tax avoidance (income tax 11 %) while this
-  site used the household simulation (24 %); both now use 10 %. This repo becomes the source: it exports one generated file
+  site used the household simulation (24 %). One shared value, 10 %, replaces both. This repo becomes the source: it exports one generated file
   (`public/data/economic-assumptions.json`) for the others to read, with standard results to compare against.
 
 ## Open questions
