@@ -93,7 +93,7 @@ describe('export « Note de synthèse » (exportBrief.js)', () => {
     expect(md).toContain('Sécurité sociale')
     expect(md).toContain('Collectivités locales')
     expect(md).toContain('G1')
-    expect(md).toContain('comp.tau0.ir')
+    expect(md).not.toContain('comp.tau0.ir') // simple repère depuis le 24 déc. 2026
   })
 
   it('inclut le sous-tableau de résilience à 3 points en présence d\'un stress-test et signale les cumuls d\'assiette', () => {

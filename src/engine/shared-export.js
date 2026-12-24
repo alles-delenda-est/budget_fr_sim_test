@@ -33,7 +33,8 @@ export const STANDARD_REFORMS = [
 
 const DEFINITIONS = {
   parametres: 'Tout le catalogue : valeur centrale, bas, haut, unité, statut. Sources et explications : src/engine/params.js. '
-    + 'comp.theta.ir et comp.theta.csg ne servent que si la microsimulation est désactivée ; par défaut, la réaction à l\'IR et à la CSG vient de policyengine-fr (voir pertes_long_terme).',
+    + 'comp.theta.ir : évitement net de ce que d\'autres impôts récupèrent, pour une variation de tous les taux ensemble (pas pour la seule tranche à 45 %). '
+    + 'comp.theta.csg ne sert que si la microsimulation est désactivée ; par défaut, la réaction à la CSG vient de policyengine-fr (voir pertes_long_terme).',
   effets_pib: 'Effet durable de +1 unité du levier sur le niveau du PIB, en % ; proportionnel à la taille de la mesure, de signe opposé pour une baisse. '
     + 'offre : heures travaillées et investissement pour les impôts, retour à l\'emploi pour l\'assurance chômage et l\'âge légal, qualifications pour l\'enseignement. '
     + 'emploi : pour les impôts sur le travail, emplois liés à son coût, à ajouter à offre ; null : rien à ajouter. '

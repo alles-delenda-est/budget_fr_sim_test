@@ -199,6 +199,8 @@ Pour éviter tout double compte avec la dérive démographique `dA` (retraites C
 
 ## 9. Dérivation tranche par tranche de `comp.theta.ir` (suivi post-fusion, 24 nov. 2026)
 
+> **Mise à jour du 24 déc. 2026 :** ce calcul donne la réaction *totale* (0,35), baisse du travail comprise. Il sert de contrôle ; le moteur utilise désormais `comp.theta.ir` = 0,10, l'évitement seul (décision de Patrick, `docs/model-note.md` E3).
+
 **Question.** La relecture des PR #30/#32 appliquait `θ = e × τ / (1 − τ)` au taux marginal moyen pondéré par les revenus (`τ0 = 21 %`) et en déduisait `θ = 0,05–0,10`. Patrick conteste la méthode : pour une hausse uniforme du barème, θ est la somme, pondérée par le rendement, de `e_i × τ_i / (1 − τ_i)` sur les tranches ; cette fonction est convexe en τ, le τ pertinent est le **coin marginal complet** (IR + CSG/CRDS + CEHR), et l'élasticité croît avec le revenu dans les études françaises. Cette section fait le calcul.
 
 **Formule.** Pour une hausse de 1 point de tous les taux du barème (11, 30, 41 et 45 %), le rendement statique est `0,01 × B`, avec `B` le revenu imposable situé au-delà du seuil de la tranche à 11 % (somme sur les foyers de `z − 11 497 € × parts`). Chaque foyer de taux marginal `τ_i` voit son taux net `1 − τf_i` baisser de `0,01 × (1 − 6,8 %)` (le revenu imposable est net de la CSG déductible : même facteur que σ, ajouté le 25 nov. 2026 à la demande de la relecture indépendante de la PR #34, décision de Patrick) et son revenu imposable total `z` baisser de `e_i × z × 0,01 × 0,932 / (1 − τf_i)` ; la recette perdue (IR + CSG/CRDS + CEHR) vaut `τf_i` fois ce montant. D'où :

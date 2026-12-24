@@ -1,6 +1,6 @@
 # Guide des hypothèses en langage clair — où concentrer votre attention
 
-Ce guide résume, sans jargon ni symbole grec, les **254 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
+Ce guide résume, sans jargon ni symbole grec, les **253 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
 
 ---
 
@@ -33,7 +33,8 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
 1. **L'effet économique d'une hausse d'impôt sur le revenu (`ir`)** — *statut : estimé (analyse interne)*
    - *Question simple :* quand on augmente l'impôt sur le revenu, est-ce que la baisse de travail ou d'heures travaillées réduit assez le PIB pour faire perdre une partie importante de la recette (voire coûter net à long terme) ?
    - *État actuel :* le curseur fonctionne et affiche explicitement le bandeau *« estimé (analyse interne) »* partout où il apparaît (panneau des leviers, décomposition, note de synthèse).
-   - *Part récupérée (7 déc. 2026) :* une partie des revenus qui échappent à la hausse n'est pas perdue : elle reste dans les sociétés et paie l'impôt sur les sociétés, puis la flat tax. Le simulateur en compte 20 % (fourchette 10 à 35 %) de la perte qui ne vient ni d'une vraie baisse du travail ni de départs à l'étranger (`comp.recup.ir`).
+   - *Évitement (24 déc. 2026) :* en plus, 10 % du rendement échappe à l'impôt (fourchette 3 à 20 %), une fois déduit ce que l'État récupère par d'autres impôts (`comp.theta.ir`). Au total, +10 % d'IR améliore le solde primaire de 2036 d'environ 3 Md€, pour 14 Md€ attendus sans aucune réaction.
+   - *Limite :* ces 10 % valent quand tous les taux bougent ensemble. Pour la seule tranche à 45 %, l'évitement serait bien plus fort (environ 35 %).
 2. **Les modules optionnels (taxe sur la valeur du sol LVT & comptes notionnels NDC)** — *statut : estimé (analyse interne)*
    - Désactivés par défaut ; ne changent rien aux scénarios standards tant que l'utilisateur ne les coche pas explicitement.
 3. **À partir de quand une crise de la dette éclaterait-elle ?**
@@ -43,9 +44,9 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
 
 ## Priorité 3 — Ce qui est déjà solidement établi (rien à refaire)
 
-- **D'où viennent les 254 paramètres (24 déc. 2026, décompte par statut, vérifiable dans l'onglet Hypothèses) :**
+- **D'où viennent les 253 paramètres (24 déc. 2026, décompte par statut, vérifiable dans l'onglet Hypothèses) :**
   - **146** reposent sur un chiffre officiel ou un texte de loi lu à la source, ou sur un calcul direct à partir de ce chiffre (statuts « sourcé » et « sourcé (calcul) » : comptes de l'Insee, lois de finances, DGFiP, CCSS, AFT, COR, Commission européenne, Banque de France, FMI, OCDE, Unédic, codes et traités). Exceptions signalées dans les sources : deux rendements repris de FIPECO (IR, CSG) ;
-  - **72** sont des coefficients de comportement ou des hypothèses dont la fourchette vient de la littérature économique, y compris des documents de travail de la Banque de France, de l'Insee ou de la Commission, et dont le centre est un choix documenté (« sourcé (fourchette), centre choisi ») ;
+  - **71** sont des coefficients de comportement ou des hypothèses dont la fourchette vient de la littérature économique, y compris des documents de travail de la Banque de France, de l'Insee ou de la Commission, et dont le centre est un choix documenté (« sourcé (fourchette), centre choisi ») ;
   - **33** sont des estimations ou des valeurs choisies par nous, utilisées dans le calcul, dont le statut dit l'origine (décision du 20 déc. 2026) : **29** « estimé (analyse interne) » (valeur calculée ou choisie par nous, méthode décrite dans la source : effets de l'assurance chômage et de l'âge légal sur le chômage, fermeture de l'écart transitoire, multiplicateur des prestations, dérive des autres dépenses, revenus et parts par tranche de l'IR, taux marginal moyen de l'IR, taux d'actualisation foncière, et les dix réglages de la crise de la dette, qui sont des choix) et **4** « estimé (littérature) » (borne haute de l'OCDE pour la taxe sur la valeur du sol, taux de chômage structurel de 2025 et de 2040, effet du coin fiscal sur le chômage) ;
   - **3** reposent sur une source secondaire (« sourcé (secondaire) » : les deux rendements de la TVA, relayés par Vie-publique faute de document primaire publié, et un paramètre de demande).
 - **0 paramètre** en statut *« de mémoire »*, *« à collecter »* ou *« à valider »*.

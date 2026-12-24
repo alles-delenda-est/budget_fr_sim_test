@@ -708,9 +708,9 @@ export default function HypothesesPage() {
                 les effectifs et impôts nets DGFiP (revenus 2024), avec coin marginal complet (IR ×{' '}
                 {fmt(derivations.irTranches.facteurCsg, 3)} + CSG/CRDS {fmt(derivations.irTranches.csgCrdsPct, 1)} % + CEHR
                 en tranche {fmt(derivations.irTranches.topTranchePct, 0)} %). Ce socle commun produit{' '}
-                <strong>θ proportionnel = {fmt(derivations.irTranches.thetaProp, 3)}</strong> (arrondi à{' '}
-                <strong>{fmt(derivations.irTranches.paramTheta.value, 2)}</strong> ; +1 pt sur chaque taux :{' '}
-                {fmt(derivations.irTranches.thetaPoint, 3)}). L'effet d'offre σ de l'IR utilise les mêmes revenus, mais part du salaire
+                une réaction totale <strong>θ proportionnel = {fmt(derivations.irTranches.thetaProp, 3)}</strong> (+1 pt sur chaque taux :{' '}
+                {fmt(derivations.irTranches.thetaPoint, 3)}), vraie baisse du travail comprise. C'est un repère : le moteur compte l'évitement seul,{' '}
+                <strong>comp.theta.ir = {fmt(derivations.irTranches.paramTheta.value * 100, 0)} %</strong>, et la baisse du travail dans le PIB. L'effet d'offre σ de l'IR utilise les mêmes revenus, mais part du salaire
                 brut (cotisations salariales et abattement de 10 % compris) et d'une élasticité réelle plafonnée par tranche ; il est pondéré par la part des
                 revenus d'activité au barème{' '}
                 <code>offre.ir.part_actifs = {fmt(derivations.irTranches.paramPartActifs.value * 100, 1)} %</code>{' '}

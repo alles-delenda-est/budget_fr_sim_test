@@ -314,6 +314,10 @@ describe('θ symétrique évalué au taux après réforme (§3.2)', () => {
       const down = (1 - leverTheta(lever, -x, P)) * staticYield(lever, -x, P)
       expect(up).toBeGreaterThan(0)
       expect(down).toBeLessThan(0)
+      if (id === 'ir') { // évitement : même part pour une hausse et une baisse (décision du 24 déc. 2026)
+        expect(Math.abs(down)).toBeCloseTo(up, 12)
+        return
+      }
       expect(Math.abs(down)).toBeGreaterThan(up)
       expect(leverTheta(lever, x, P)).toBeGreaterThan(leverTheta(lever, -x, P))
     })
@@ -811,7 +815,7 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(yS(is)[11] / yS(is)[17]).toBeCloseTo(0.6, 10) // τ = 10 : 60 % de l'effet, contre 62 % dans Mésange
   })
   it('θ non réel : ≥ 0, valeurs centrales attendues, jamais supérieur à θ', () => {
-    const attendu = { cotis_patronales: 0.09, csg: 0.01, tva_normal: 0, ir: 0.10, is: 0.20 }
+    const attendu = { cotis_patronales: 0.09, csg: 0.01, tva_normal: 0, is: 0.20 }
     for (const [id, th] of Object.entries(attendu)) {
       const lever = LEVER_BY_ID[id]
       const theta = leverTheta(lever, 1, P)
@@ -955,9 +959,9 @@ describe('vérification primaire Day 0 : ventilation COFOG Eurostat 2024 et para
 
 describe('suivi de l\'audit Day 0 (PR #30/#32) : corrections de sources et fourchettes', () => {
   const range = (id) => [PARAM_BY_ID[id].low, PARAM_BY_ID[id].value, PARAM_BY_ID[id].high, PARAM_BY_ID[id].status]
-  it('fourchettes approuvées : θ CSG 0,01–0,05, θ IR 0,14–0,62 (levier proportionnel, dérivation par tranche avec CSG déductible ; centre 0,35 depuis le 25 nov. 2026), rend.cotis 7,0–10, prestations 0,45', () => {
+  it('fourchettes approuvées : θ CSG 0,01–0,05, évitement de l\'IR 0,03–0,20 (centre 0,10 depuis le 24 déc. 2026), rend.cotis 7,0–10, prestations 0,45', () => {
     expect(range('comp.theta.csg')).toEqual([0.01, 0.03, 0.05, 'sourcé (fourchette), centre choisi'])
-    expect(range('comp.theta.ir')).toEqual([0.14, 0.35, 0.62, 'sourcé (fourchette), centre choisi'])
+    expect(range('comp.theta.ir')).toEqual([0.03, 0.10, 0.20, 'sourcé (fourchette), centre choisi'])
     expect(range('rend.cotis')).toEqual([7.0, 7.4, 10, 'sourcé (fourchette), centre choisi'])
     expect(range('rend.is')).toEqual([2.3, 2.6, 2.9, 'sourcé (calcul)'])
     expect(range('comp.theta.cotis')).toEqual([0.05, 0.15, 0.30, 'sourcé (fourchette), centre choisi'])
@@ -1211,7 +1215,7 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
     expect([11, 30, 41, 45].map((t) => coinMarginal(P, t))).toEqual([11, 30, 41, 45].map((t) => expect.closeTo(0.097 + (t / 100) * 0.932 + (t === 45 ? 0.03 : 0), 10)))
     expect(coinMarginal(P, 45, 'high')).toBeCloseTo(0.5564, 4)
   })
-  it('θ par tranche reproduit la dérivation documentée (facteur CSG déductible 0,932) : +1 pt 0,20 (0,07–0,36), proportionnel 0,35 (0,14–0,62) ; comp.theta.ir = 0,35 (décision du 25 nov. 2026)', () => {
+  it('θ par tranche reproduit la dérivation documentée (facteur CSG déductible 0,932) : +1 pt 0,20 (0,07–0,36), proportionnel 0,35 (0,14–0,62) ; l\'évitement comp.theta.ir (0,10) et la part réelle (0,22) tiennent dans ce total', () => {
     expect(facteurCsgDeductible(P)).toBeCloseTo(0.932, 6)
     expect(thetaIrTranches(P, 'point')).toBeCloseTo(0.1987, 4)
     expect(thetaIrTranches(P, 'point', 'low')).toBeCloseTo(0.0690, 4)
@@ -1219,16 +1223,11 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
     expect(thetaIrTranches(P, 'proportionnel')).toBeCloseTo(0.3465, 4)
     expect(thetaIrTranches(P, 'proportionnel', 'low')).toBeCloseTo(0.1400, 4)
     expect(thetaIrTranches(P, 'proportionnel', 'high')).toBeCloseTo(0.6183, 4)
-    expect(P['comp.theta.ir']).toBe(0.35)
-    // centre et fourchette = valeurs calculées, arrondies à 2 décimales
-    for (const [c, k] of [['value', 'value'], ['low', 'low'], ['high', 'high']]) {
-      expect(PARAM_BY_ID['comp.theta.ir'][k]).toBe(Math.round(thetaIrTranches(P, 'proportionnel', c) * 100) / 100)
-    }
-    expect(LEVER_BY_ID.ir.aide).toContain('θ = 0,35 (0,14–0,62)')
-    expect(LEVER_BY_ID.ir.aide).toContain('0,20 pour +1 point sur chaque taux')
-    expect(LEVER_BY_ID.ir.aide).toContain('Centre retenu 0,35')
-    expect(LEVER_BY_ID.ir.aide).not.toMatch(/favorable au rendement/)
-    expect(PARAM_BY_ID['comp.theta.ir'].source).not.toMatch(/Centre 0,15 choisi par Patrick/)
+    const total = P['comp.theta.ir'] + thetaReelIr(P, sigmaFiscalCase('ir', P))
+    expect(total).toBeCloseTo(0.317, 3)
+    expect(total).toBeLessThan(thetaIrTranches(P, 'proportionnel'))
+    expect(LEVER_BY_ID.ir.aide).toContain('10 % du rendement (fourchette 3–20 %)')
+    expect(LEVER_BY_ID.ir.aide).toContain('pas pour la seule tranche à 45 %')
     expect(LEVER_BY_ID.cotis_patronales.aide).toContain(`fourchette ${String(PARAM_BY_ID['rend.cotis'].low)}–${String(PARAM_BY_ID['rend.cotis'].high)} Md€`)
     expect(LEVER_BY_ID.is.aide).not.toMatch(/2,6–2,8/)
   })
@@ -1249,18 +1248,12 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
     // ne dépend plus de la recette propre base.ir.2025
     expect(partReelle('ir', sigma, l.rendement(P, 1), resolveParams({ 'base.ir.2025': 1 }))).toBeCloseTo(partReelle('ir', sigma, l.rendement(P, 1), P), 12)
   })
-  it('σ de l\'IR et θ_non_réel (avec offre.ir.part_actifs = 68,9 %, DGFiP Stat n° 53) : part réelle 0,217 au centre, 0,397 au bas, 0,086 au haut', () => {
+  it('part réelle de l\'IR (avec offre.ir.part_actifs = 68,9 %, DGFiP Stat n° 53) : 0,217 au centre, 0,397 au bas, 0,086 au haut', () => {
     const l = LEVER_BY_ID.ir
-    const th = leverTheta(l, 1, P)
     const reel = (c) => partReelle('ir', supplyForCase('ir', 1, P, undefined, c).sigma, l.rendement(P, 1), P)
-    const nonReel = (c) => Math.max(0, th - reel(c))
-    expect(th).toBeCloseTo(0.3544, 4)
     expect(reel('central')).toBeCloseTo(0.2166, 4)
     expect(reel('bas')).toBeCloseTo(0.3971, 4)
     expect(reel('haut')).toBeCloseTo(0.0856, 4)
-    expect(nonReel('central')).toBeCloseTo(0.1379, 4)
-    expect(nonReel('bas')).toBe(0)
-    expect(nonReel('haut')).toBeCloseTo(0.2689, 4)
   })
   it('sous_indexation_ciblee (D-P6) : +1,65 Md€ brut/pt, retour fiscal 38 % hautes pensions, bloc ASSO seul', () => {
     const l = LEVER_BY_ID.sous_indexation_ciblee
@@ -1274,20 +1267,21 @@ describe('barème de l\'IR par tranche : données communes au θ (documenté) et
     expect(r.blocks.locales[1].leversExAnte).toBe(0)
     expect(r.blocks.securiteSociale[1].leversExAnte).toBeGreaterThan(0)
   })
-  it('θ_non_réel de l\'IR reste dans [0, θ] chaque année en mode Day 1, pour toute taille de levier et tout cas d\'offre', () => {
-    for (const ysCase of ['bas', 'central', 'haut']) {
-      for (const x of [-30, -10, -1, 1, 10, 30]) {
-        const r = projectScenario({ levers: { ir: x }, horizon: 'trenteAns', ysCase, microCalibration: 'off' })
-        const th = leverTheta(LEVER_BY_ID.ir, x, P)
-        for (const row of r.total) {
-          const v = row.byInstrument.ir
-          if (!v || v.exAnte === 0) continue
-          const thetaEff = 1 - v.exPost / v.exAnte
-          expect(thetaEff).toBeGreaterThanOrEqual(-1e-12)
-          expect(thetaEff).toBeLessThanOrEqual(th + 1e-12)
-        }
+  it('évitement de l\'IR : 10 % à plein effet, dans tous les modes, pour toute taille et tout cas ; la baisse du travail s\'y ajoute puis passe dans le PIB', () => {
+    for (const microCalibration of ['off', 'micro', 'micro_emigration']) {
+      for (const [x, ysCase] of [[-30, 'bas'], [-10, 'central'], [-1, 'haut'], [1, 'bas'], [10, 'central'], [30, 'haut']]) {
+        const r = projectScenario({ levers: { ir: x }, horizon: 'trenteAns', ysCase, microCalibration })
+        const perte = r.total.slice(1).map((row) => 1 - row.byInstrument.ir.exPost / row.byInstrument.ir.exAnte)
+        expect(perte.at(-1)).toBeCloseTo(0.10, 10)
+        expect(perte[0]).toBeGreaterThan(0.10)
+        perte.slice(1).forEach((v, k) => expect(v).toBeLessThanOrEqual(perte[k] + 1e-12))
       }
     }
+  })
+  it('évitement de l\'IR : réglable, et la part réelle n\'y entre pas quand l\'effet d\'offre est coupé (mode Day 1)', () => {
+    const perte = (o) => { const v = projectScenario({ levers: { ir: 10 }, horizon: 'dixAns', microCalibration: 'off', ...o }).total.at(-1).byInstrument.ir; return 1 - v.exPost / v.exAnte }
+    expect(perte({ overrides: { 'comp.theta.ir': 0.2 } })).toBeCloseTo(0.2, 10)
+    expect(perte({ sigma: { ir: { sigma: 0, L: 5 } } })).toBeCloseTo(0.1, 10)
   })
   it('base du salaire brut invalide : σ = 0 pour tout le levier, jamais un σ explosif ou de mauvais signe', () => {
     for (const o of [{ 'comp.coin.part_nette': 0 }, { 'comp.coin.part_nette': 0.9 }, { 'offre.ir.abattement': 150 }, { 'offre.ir.abattement': -20 }]) {
