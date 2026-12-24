@@ -52,7 +52,7 @@ const spb2026Only = (v) => ({ 'ref.spb': { 2026: v } })
 const SPB_RESF = spb2026Only(P['cmp.gouv.solde.2026'] + P['cmp.gouv.interets.2026']) // −2,8 %
 
 describe('règle « comparateurs, jamais cibles » (model-note.md §5) : écarts de la référence par défaut', () => {
-  // Exception décidée par Patrick le 24 déc. 2026 : les déficits 2026–2028 de la référence sont ceux de la Commission à politique inchangée
+  // Exception décidée par Patrick le 24 déc. 2026 : les déficits 2026–2028 de la référence sont ceux que prévoit la Commission
   // (hypothèse d'entrée, ref.spb). Tout le reste (dette, intérêts, années suivantes, Gouvernement, Cour, DSM) reste un comparateur.
   it('hors déficits 2026–2028 de la Commission, la référence n\'est forcée sur aucun comparateur', () => {
     const def = projectScenario({ horizon: 'dixAns' })
@@ -285,7 +285,7 @@ describe('3. Commission européenne — prévisions d\'automne 2026 (ip348_en.pd
   // - Macro : g = 0,4 % (2026), 0,6 % (2027) ; inflation IPCH π = 2,6 % (2026), 2,9 % (2027).
   // - Solde primaire : −2,9 % en 2026 (−5,5 + 2,6), puis −2,4 % en 2027 (−5,4 + 3,0), soit +0,5 pt d'amélioration en 2027.
   //   (Intérêts 2027 corrigés de 2,8 à 3,0 % le 24 déc. 2026, page France de la Commission.)
-  // - Courbe technique de taux : sensibilité sur i* ∈ [3,5 % ; 4,1 %], β = 0.
+  // - Courbe technique de taux non publiée : i* = courbe d'octobre 2026 (4,39 %), sensibilité 3,5 à 4,1 %, β = 0.
   const EC_DEBT_2026 = 119.2
   const EC_DEBT_2027 = 122.1
   const EC_BASE = {
@@ -300,13 +300,13 @@ describe('3. Commission européenne — prévisions d\'automne 2026 (ip348_en.pd
     'ref.derive.a_retraites': FLAT_COR,
   }
 
-  it('2026–2027 : sensibilité aux taux automne [3,5 % ; 4,1 %] et isolation de l\'écart de +0,5 pt du solde primaire en 2027', () => {
+  it('2026–2027 : aux taux d\'octobre 2026, intérêts et solde de la Commission à 0,05 point près ; sensibilité 3,5 à 4,1 % et isolation de l\'écart de +0,5 pt du solde primaire en 2027', () => {
     const spb2026 = P['cmp.ce.solde.2026'] + P['cmp.ce.interets.2026'] // −2,9
     const spb2027 = P['cmp.ce.solde.2027'] + P['cmp.ce.interets.2027'] // −2,4
     const shift2027 = spb2027 - spb2026
     expect(shift2027).toBeCloseTo(0.5, 10)
 
-    const results = [3.5, 3.8, 4.1].map((iStar) => ({
+    const results = [3.5, 3.8, 4.1, octoberCurvePct(P)].map((iStar) => ({
       iStar,
       constSpb: projectScenario({ overrides: { ...EC_BASE, ...flatYields(iStar) } }),
       withShift: projectScenario({
@@ -321,15 +321,15 @@ describe('3. Commission européenne — prévisions d\'automne 2026 (ip348_en.pd
       const r27Shift = rowOf(withShift, 2027)
 
       expect(Math.abs(pct(r26.interestRatio) - P['cmp.ce.interets.2026'])).toBeLessThan(0.20)
-      // Intérêts 2027 : 2,71 à 2,91 % ici, 3,0 % pour la Commission, qui compte aussi l'indexation des OATi (inflation de 2,9 % en 2027)
-      expect(P['cmp.ce.interets.2027'] - pct(r27Shift.interestRatio)).toBeGreaterThan(0)
-      expect(P['cmp.ce.interets.2027'] - pct(r27Shift.interestRatio)).toBeLessThan(0.30)
-      expect(Math.abs(pct(r27Shift.balanceRatio) - P['cmp.ce.solde.2027'])).toBeLessThan(0.30)
       expect(pct(r27Shift.balanceRatio) - pct(r27Const.balanceRatio)).toBeCloseTo(0.5, 2)
     }
 
-    const high27 = rowOf(results[2].withShift, 2027) // au taux le plus proche des marchés de l'automne
-    expect(Math.abs(pct(high27.balanceRatio) - P['cmp.ce.solde.2027'])).toBeLessThan(0.10)
+    // Le taux explique tout l'écart sur les intérêts : il se ferme en montant vers la courbe d'octobre 2026.
+    const row27 = results.map(({ withShift }) => rowOf(withShift, 2027))
+    const gaps = row27.map((r) => P['cmp.ce.interets.2027'] - pct(r.interestRatio))
+    for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeLessThan(gaps[i - 1])
+    expect(Math.abs(gaps.at(-1))).toBeLessThan(0.05)
+    expect(Math.abs(pct(row27.at(-1).balanceRatio) - P['cmp.ce.solde.2027'])).toBeLessThan(0.05)
   })
 
   it('dette 2026–2027 : l\'écart tient au déflateur/SFA (E1/E11), tandis que la hausse 2026→2027 suit la trajectoire CE', () => {
@@ -483,12 +483,12 @@ describe('5. Synthèse (plausibilité, non validation) : chaque écart aux repè
     const ceLike = projectScenario({
       overrides: {
         'macro.g.2026': 0.4, 'macro.g.2027': 0.6, 'macro.pi.2026': 2.6, 'macro.pi.2027': 2.9,
-        ...spb2026Only(-2.9), 'ref.derive.b_autres': 0, 'dette.beta': 0, ...flatYields(4.1),
+        ...spb2026Only(-2.9), 'ref.derive.b_autres': 0, 'dette.beta': 0, ...flatYields(octoberCurvePct(P)),
         'ref.derive.a_retraites': FLAT_COR, // homogénéité : le solde CE injecté intègre les retraites
       },
       modules: [{ module: primaryShiftModule(0.5), levers: {} }],
     })
-    expect(Math.abs(pct(rowOf(ceLike, 2027).balanceRatio) - P['cmp.ce.solde.2027'])).toBeLessThan(0.10)
+    expect(Math.abs(pct(rowOf(ceLike, 2027).balanceRatio) - P['cmp.ce.solde.2027'])).toBeLessThan(0.05)
 
     // 4) CE DSM 2025 (dette 2036)
     const dsmLike = projectScenario({

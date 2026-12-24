@@ -24,7 +24,7 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
    - *Effet 2036 :* **~2,9 points de PIB** (148,3 % à 151,2 %) ; **~136 points à 30 ans** entre la borne basse et la borne haute !
    - *Pourquoi ça joue autant :* si la dette monte fortement et que les marchés exigent une prime de risque plus élevée, l'effet « boule de neige » des intérêts domine tout à long terme.
 
-*Point de départ commun (24 décembre 2026) :* sans réforme, le déficit suit jusqu'en 2028 la prévision de la Commission européenne à politique inchangée (5,5, 5,4 et 5,7 % du PIB), comme dans `france-2040-sim`.
+*Point de départ commun (24 décembre 2026) :* sans réforme, le déficit suit jusqu'en 2028 la prévision de la Commission européenne (5,5, 5,4 et 5,7 % du PIB ; 2027 compte déjà les mesures du projet de budget, environ 0,8 % du PIB), comme dans `france-2040-sim`.
 
 ---
 

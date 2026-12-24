@@ -122,7 +122,7 @@ describe('dérive de référence mesurée depuis 2025', () => {
 
 describe('trajectoire sans réforme (décision de Patrick du 24 déc. 2026)', () => {
   const total = (o = {}) => projectScenario({ horizon: 'trenteAns', ...o }).total
-  it('déficits de la Commission européenne à politique inchangée : 5,5 / 5,4 / 5,7 % en 2026, 2027, 2028', () => {
+  it('déficits prévus par la Commission européenne : 5,5 / 5,4 / 5,7 % en 2026, 2027, 2028', () => {
     const r = total()
     for (const [t, y] of [2026, 2027, 2028].entries()) expect(r[t].balanceRatio * 100).toBeCloseTo(P[`cmp.ce.solde.${y}`], 2)
   })

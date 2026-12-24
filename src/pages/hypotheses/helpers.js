@@ -74,7 +74,7 @@ export function buildEquations(P) {
     { id: 'E5', titre: 'Effets d\'offre explicites (σ)', formule: 'yS_j(t) = σ_j × taille_j(t) × clamp((τ − t0_j) / (L_j − t0_j), 0, 1)', detail: 'Effet durable sur le niveau du PIB, ligne distincte par mesure (cas bas / central / haut). σ calculé pour les impôts sur le travail (via e_L) et l\'assurance chômage (même retour à l\'emploi que l\'effet sur le chômage, E12), décidé sur revue de preuves pour l\'IS, l\'âge légal et l\'enseignement.' },
     { id: 'E6', titre: 'PIB effectif', formule: 'Y(t) = Yb(t) × (1 + yD(t) + yS(t))', detail: 'Combinaison de la trajectoire tendancielle, de l\'écart de demande et des effets d\'offre.' },
     { id: 'E7', titre: 'Passage au solde (D13)', formule: 'Δsolde_PIB(t) = ε × yD(t) + ε_offre × yS(t) + allocations chômage économisées (E12)', detail: `La demande passe par les stabilisateurs cycliques (ε = ${fmt(P['fisc.eps'], 1)}) ; l'offre passe par le taux de prélèvements obligatoires (ε_offre = ${fmt(P['fisc.eps_offre'] * 100, 1)} %), sans dépense cyclique induite.` },
-    { id: 'E8', titre: 'Solde primaire par bloc', formule: 'sp(t) = spb(t) + Σ_j (1 − θ_j) a(j,t) + ε yD(t) + ε_offre yS(t) + allocations économisées (E12) − pensions et prestations indexées', detail: `Une hausse de TVA relève l'année suivante les pensions et prestations indexées sur les prix : comp.offset.tva_indexation = ${fmt(P['comp.offset.tva_indexation'] * 100, 0)} % du rendement, versés par la sécurité sociale (sauf si l'inflation endogène est activée, qui calcule cet effet pour les pensions). Solde de référence spb(t) : jusqu'en 2028, celui qui donne les déficits de la Commission européenne à politique inchangée (${fmt(-P['cmp.ce.solde.2026'], 1)}, ${fmt(-P['cmp.ce.solde.2027'], 1)} et ${fmt(-P['cmp.ce.solde.2028'], 1)} % du PIB, ref.spb) ; ensuite, spb(t) = spb(2028) − (d(t) − d(2028)). Dérive de référence d(t) = dA(t) (vieillissement COR retraites + santé Commission 2024, bloc ASSO) + dB(t) (autres dépenses : ${fmt(P['ref.derive.b_autres'], 2)} pt/an, estimation interne Eurostat 1995–2024).` },
+    { id: 'E8', titre: 'Solde primaire par bloc', formule: 'sp(t) = spb(t) + Σ_j (1 − θ_j) a(j,t) + ε yD(t) + ε_offre yS(t) + allocations économisées (E12) − pensions et prestations indexées', detail: `Une hausse de TVA relève l'année suivante les pensions et prestations indexées sur les prix : comp.offset.tva_indexation = ${fmt(P['comp.offset.tva_indexation'] * 100, 0)} % du rendement, versés par la sécurité sociale (sauf si l'inflation endogène est activée, qui calcule cet effet pour les pensions). Solde de référence spb(t) : jusqu'en 2028, celui qui donne les déficits prévus par la Commission européenne, mesures du projet de budget 2027 comprises (${fmt(-P['cmp.ce.solde.2026'], 1)}, ${fmt(-P['cmp.ce.solde.2027'], 1)} et ${fmt(-P['cmp.ce.solde.2028'], 1)} % du PIB, ref.spb) ; ensuite, spb(t) = spb(2028) − (d(t) − d(2028)). Dérive de référence d(t) = dA(t) (vieillissement COR retraites + santé Commission 2024, bloc ASSO) + dB(t) (autres dépenses : ${fmt(P['ref.derive.b_autres'], 2)} pt/an, estimation interne Eurostat 1995–2024).` },
     { id: 'E9', titre: 'Taux à l\'émission et prime β', formule: `i_new(t) = clamp(i* + min(+${fmt(SPREAD_MAX * 10000, 0)} pb, β × (dette/PIB(t−1) − dette/PIB(2026))), 0 %, ${fmt(RATE_MAX * 100, 0)} %)`, detail: `Taux de base i* = ${fmt(P['dette.taux_base'], 1)} % avant la prime (dette.taux_base, fourchette ${fmt(PARAM_BY_ID['dette.taux_base'].low, 2)}–${fmt(PARAM_BY_ID['dette.taux_base'].high, 1)} %). Pente linéaire β = ${fmt(P['dette.beta'], 0)} pb/pt (fourchette ${fmt(betaLo, 0)}–${fmt(betaHi, 0)}) au-delà du ratio de 2026, avec prime souveraine plafonnée à +${fmt(SPREAD_MAX * 10000, 0)} pb et alerte de rupture de régime au-delà de 180 % du PIB ; le plafond de ${fmt(RATE_MAX * 100, 0)} % porte sur le taux à l'émission total.` },
     { id: 'E10', titre: 'Taux moyen du stock de dette', formule: 'i_moy(t) = (1 − φ(t)) i_moy(t−1) + φ(t) i_new(t) ; φ = min(1, 1/M + max(0, ΔD)/D)', detail: `Inertie de la maturité moyenne M = ${fmt(P['dette.M'], 2)} ans plus part de dette nouvelle émise dans l'année.` },
     { id: 'E11', titre: 'Charge d\'intérêts et dette', formule: 'INT(t) = i_moy(t) × D(t−1) ; D(t) = D(t−1) + INT(t) − sp(t) × Yb(t)', detail: 'Ajustements stock-flux nuls ; charge d\'intérêts répartie entre les trois blocs selon leur part observée en 2025.' },
@@ -174,13 +174,13 @@ export function formatParamValue(q) {
       ? sorted.filter(([y], i) => i === 0 || i === sorted.length - 1 || Number(y) % 10 === 0)
       : sorted
     const entries = keep
-      .map(([y, v]) => `${y} : ${fmt(v, 1)} %`)
+      .map(([y, v]) => `${y} : ${fmt(v, q.id === 'ref.spb' ? 2 : 1)} %`)
       .join(' · ')
     const lastYear = Object.keys(q.value).map(Number).sort((a, b) => a - b).at(-1)
     const lo = q.low?.[lastYear]
     const hi = q.high?.[lastYear]
     const range = Number.isFinite(lo) && Number.isFinite(hi) && (lo !== q.value[lastYear] || hi !== q.value[lastYear])
-      ? ` (${lastYear} : bas ${fmt(lo, 1)} % / haut ${fmt(hi, 1)} %)`
+      ? ` (${lastYear} : bas ${fmt(lo, q.id === 'ref.spb' ? 2 : 1)} % / haut ${fmt(hi, q.id === 'ref.spb' ? 2 : 1)} %)`
       : ''
     return `${entries}${range}`
   }
@@ -190,7 +190,7 @@ export function formatParamValue(q) {
 /** Groupes logiques couvrant 100 % de PARAMS (aucun paramètre omis ni dupliqué). */
 export const PARAM_GROUP_DEFS = [
   { id: 'macro', titre: 'Macroéconomie et chômage (E1, E12)', match: (id) => id.startsWith('macro.') || id === 'base.chomage' || id.startsWith('emploi.') },
-  { id: 'ref', titre: 'Dérive de référence et point de départ 2026 (E8, D7)', match: (id) => id.startsWith('ref.') },
+  { id: 'ref', titre: 'Trajectoire sans réforme : solde 2026–2028 et dérive (E8, D7, D14)', match: (id) => id.startsWith('ref.') },
   { id: 'dem', titre: 'Demande et multiplicateurs (E4)', match: (id) => id.startsWith('dem.') },
   { id: 'infl', titre: 'Inflation endogène et répercussion TVA (options avancées)', match: (id) => id.startsWith('infl.') },
   { id: 'comp', titre: 'Réaction comportementale et fiscalité (E3)', match: (id) => id.startsWith('comp.') },
@@ -202,7 +202,7 @@ export const PARAM_GROUP_DEFS = [
   { id: 'rend', titre: 'Rendements statiques et étalons (§3.1)', match: (id) => id.startsWith('rend.') },
   { id: 'base', titre: 'Comptes de base 2025, agrégats et clés de bloc (§1)', match: (id) => (id.startsWith('base.') && !id.startsWith('base.cofog.') && id !== 'base.chomage') || id.startsWith('bloc.') },
   { id: 'cofog', titre: 'Dépenses par fonction COFOG 2025 (§1.1)', match: (id) => id.startsWith('base.cofog.') },
-  { id: 'cmp', titre: 'Comparateurs officiels (jamais des cibles, §1.2 et §5)', match: (id) => id.startsWith('cmp.') },
+  { id: 'cmp', titre: 'Comparateurs officiels (jamais des cibles, sauf le solde de la Commission 2026–2028, §5)', match: (id) => id.startsWith('cmp.') },
 ]
 
 /** Partitionne tous les paramètres dans les groupes définis, avec filtre optionnel sur les statuts à vérifier. */
