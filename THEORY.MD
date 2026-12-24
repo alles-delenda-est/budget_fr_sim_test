@@ -1,6 +1,6 @@
 # THEORY.MD — Simulateur Budget France
 
-*Living document: rewritten as understanding changes, not appended. Last rewrite: 22 Dec 2026.*
+*Living document: rewritten as understanding changes, not appended. Last rewrite: 22 Dec 2026, updated 24 Dec 2026.*
 
 ## Problem thesis
 
@@ -71,8 +71,9 @@ hand, and with tests that pin the central values.
 
 - Two engines that copy each other's numbers by hand drift apart silently. On 24 Dec 2026, `france-2040-sim` agreed with this
   engine on three growth effects out of seven: the job effect of labour taxes had been added here only, and the corporate-tax
-  review applied there only. This repo is now the source: it exports one generated file (`public/data/economic-assumptions.json`)
-  that the others read, with standard results to compare against.
+  review applied there only. It had also copied this repo's catalogue values for tax avoidance (income tax 11 %) while this
+  site uses the household simulation (24 %). This repo becomes the source: it exports one generated file
+  (`public/data/economic-assumptions.json`) for the others to read, with standard results to compare against.
 
 ## Open questions
 

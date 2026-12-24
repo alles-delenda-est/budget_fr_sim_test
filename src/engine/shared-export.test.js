@@ -51,6 +51,28 @@ describe('fichier partagé des hypothèses économiques', () => {
     }
   })
 
+  it('donne l\'année d\'entrée en vigueur : 2027, sauf l\'âge légal (2028 pour une hausse, 2029 pour une baisse)', () => {
+    for (const [id, e] of Object.entries(FILE.effets_pib)) {
+      expect(e.debut, id).toEqual(id === 'age_legal' ? { hausse: 2028, baisse: 2029 } : { hausse: 2027, baisse: 2027 })
+    }
+  })
+
+  it('pertes de long terme : un quart de l\'IR et 6 % de la CSG évités, valeurs microsimulées utilisées par le site', () => {
+    const p = FILE.pertes_long_terme
+    expect(p.ir.hausse).toBeCloseTo(0.237, 3)
+    expect(p.csg.hausse).toBeCloseTo(0.0575, 4)
+    expect(p.is.hausse).toBeGreaterThan(2 * p.is.baisse) // une baisse d'IS fait revenir moins de bénéfices qu'une hausse n'en fait partir
+    for (const [id, { hausse, baisse }] of Object.entries(p)) for (const v of [hausse, baisse]) {
+      expect(v, id).toBeGreaterThanOrEqual(0)
+      expect(v, id).toBeLessThan(1)
+    }
+  })
+
+  it('définit chacune de ses rubriques', () => {
+    const rubriques = Object.keys(FILE).filter((k) => typeof FILE[k] === 'object' && k !== 'definitions')
+    expect(Object.keys(FILE.definitions)).toEqual(rubriques)
+  })
+
   it('donne les résultats à 1, 5, 10 et 30 ans et une trajectoire de référence annuelle', () => {
     for (const r of FILE.reformes_types) expect(r.ecarts.map((e) => e.annee)).toEqual(SHARED_YEARS)
     expect(FILE.reference.map((r) => r.annee)).toEqual(Array.from({ length: 31 }, (_, t) => 2026 + t))
