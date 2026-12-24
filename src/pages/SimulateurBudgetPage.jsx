@@ -609,7 +609,7 @@ export default function SimulateurBudgetPage() {
               liveMessage={compareLiveMsg}
             />
             <WarningBanner warnings={warnings} />
-            <Snapshots snaps={snaps} targets={targets} crisis={crisis} overview={crisis.overview} hasMeasures={Boolean(crisis.reference)} />
+            <Snapshots snaps={snaps} targets={targets} crisis={crisis} overview={crisis.overview} hasMeasures={Boolean(crisis.reference)} macroLabel={macroVariant?.label ?? null} />
           </div>
           <div className="sb-print-charts">
             <Charts

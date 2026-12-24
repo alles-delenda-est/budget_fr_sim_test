@@ -289,18 +289,19 @@ export const TargetsSummary = memo(function TargetsSummary({ targets, showEuNetE
 const cell = (value, crisisYear, digits, signed) => (crisisYear ? `crise vers ${crisisYear}` : fmt(value, digits, { signed }))
 
 /** Solde, dette et PIB dans 1, 5, 10 et 30 ans, quel que soit l'horizon des graphiques ; la référence entre parenthèses. */
-export function OverviewTable({ rows, hasMeasures }) {
+export function OverviewTable({ rows, hasMeasures, macroLabel = null }) {
   if (!rows?.length) return null
+  const base = macroLabel ? 'sans mesure, prévisions indépendantes' : 'sans mesure'
   return (
     <div className="sb-table-wrap sb-overview">
       <table className="sb-table">
-        <caption>Dans 1, 5, 10 et 30 ans, en % du PIB{hasMeasures && ' (entre parenthèses : sans mesure)'}</caption>
+        <caption>Dans 1, 5, 10 et 30 ans, solde et dette en % du PIB{hasMeasures && ` (entre parenthèses : ${base})`}</caption>
         <thead>
           <tr>
             <th scope="col">Horizon</th>
             <th scope="col">Solde public</th>
             <th scope="col">Dette publique</th>
-            {hasMeasures && <th scope="col">Effet sur le PIB</th>}
+            {hasMeasures && <th scope="col">Effet des mesures sur le PIB, en volume</th>}
           </tr>
         </thead>
         <tbody>
@@ -314,18 +315,18 @@ export function OverviewTable({ rows, hasMeasures }) {
           ))}
         </tbody>
       </table>
-      <p className="sb-help">Le résultat à un an dit peu de l&apos;effet final : les effets sur la croissance mettent des années à venir. À 30 ans, c&apos;est un ordre de grandeur, pas une prévision.{rows.some((r) => r.crisisYear || r.refCrisisYear) && ' « Crise » : restructuration forcée de la dette, après laquelle le simulateur ne donne plus de chiffres.'}</p>
+      <p className="sb-help">Un an après et à long terme, les effets peuvent différer beaucoup : le choc sur la demande est immédiat puis s&apos;estompe, les effets sur l&apos;offre mettent des années à venir. À 30 ans, c&apos;est un ordre de grandeur, pas une prévision.{rows.some((r) => r.crisisYear || r.refCrisisYear) && ' « Crise » : restructuration forcée de la dette, après laquelle le simulateur ne donne plus de chiffres.'}</p>
     </div>
   )
 }
 
-export const Snapshots = memo(function Snapshots({ snaps, targets = null, crisis = null, overview = null, hasMeasures = false }) {
+export const Snapshots = memo(function Snapshots({ snaps, targets = null, crisis = null, overview = null, hasMeasures = false, macroLabel = null }) {
   return (
     <section className="sb-section" aria-labelledby="sb-fiches">
       <h2 id="sb-fiches">Résultats clés</h2>
       <p className="sb-help">Vert : mieux que la référence ; rouge : moins bien (dette et intérêts plus bas, solde plus haut = mieux). Repères budgétaires ci-dessous à titre de comparaison (jamais des cibles internes du moteur).</p>
       <CrisisOutlook crisis={crisis} />
-      <OverviewTable rows={overview} hasMeasures={hasMeasures} />
+      <OverviewTable rows={overview} hasMeasures={hasMeasures} macroLabel={macroLabel} />
       <div className="sb-snaps">
         {snaps.map((s, i) => <SnapshotCard key={s.titre} titre={s.titre} snap={s.snap} explainParadox={i === 0} />)}
       </div>

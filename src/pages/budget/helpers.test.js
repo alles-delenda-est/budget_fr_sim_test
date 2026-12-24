@@ -11,7 +11,11 @@ import {
 } from './helpers.js'
 import { resolveParams } from '../../engine/params.js'
 import { NEUTRAL_SCENARIOS, overridesForMacro } from './presets.js'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { overviewRows } from './helpers.js'
+import { OverviewTable } from './Results.jsx'
+import { resolveStressConfig } from './stressTests.js'
 
 const EPS = PARAM_BY_ID['fisc.eps'].value
 const EPS_OFFRE = PARAM_BY_ID['fisc.eps_offre'].value
@@ -584,12 +588,33 @@ describe('tableau à 1, 5, 10 et 30 ans', () => {
   })
 
   it('PIB : écart en volume avec la référence, nul sans mesure', () => {
-    for (const r of overviewRows(base, base)) expect(r.gdpDelta ?? 0).toBe(0)
+    expect(overviewRows(base, base).map((r) => r.gdpDelta)).toEqual([0, 0, 0, null])
     // −5 points d'IS : effet permanent de l'offre une fois la demande estompée
     const [, , dix] = overviewRows(run({ levers: { is: -5 } }), base)
     const t = run({ levers: { is: -5 } }).total[10]
     expect(dix.gdpDelta).toBeCloseTo(100 * (t.yS + t.yD), 8)
     expect(dix.gdpDelta).toBeGreaterThan(0)
+  })
+
+  it('en récession, l\'écart de PIB ne compte que les mesures, pas la récession elle-même', () => {
+    const { overrides, demandRegime, yDExog } = resolveStressConfig('recession_2027', 30, resolveParams())
+    const choc = { overrides, yDExog, ...(demandRegime ? { demandRegime } : {}) }
+    const [sans, avec] = [run(choc), run({ ...choc, levers: { is: -5 } })]
+    expect(Math.min(...sans.total.map((r) => r.gdpEffect))).toBeLessThan(-0.005) // la récession est bien là
+    expect(overviewRows(sans, sans).slice(0, 3).map((r) => r.gdpDelta)).toEqual([0, 0, 0])
+    const un = overviewRows(avec, sans)[0]
+    expect(un.gdpDelta).toBeCloseTo(100 * (avec.total[1].gdpEffect - sans.total[1].gdpEffect), 10)
+    expect(un.gdpDelta).toBeGreaterThan(0)
+  })
+
+  it('affichage : référence entre parenthèses, colonne PIB et mention de crise', () => {
+    const html = (props) => renderToStaticMarkup(createElement(OverviewTable, props)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    const seul = html({ rows: overviewRows(base, base), hasMeasures: false })
+    expect(seul).toContain(`crise vers ${base.restructuring.year}`)
+    expect(seul).not.toContain('Effet des mesures')
+    const rows = overviewRows(run({ levers: { is: -5 } }), base)
+    expect(html({ rows, hasMeasures: true })).toMatch(/entre parenthèses : sans mesure\).*10 ans \(2036\).*\(150\).*non calculé/)
+    expect(html({ rows, hasMeasures: true, macroLabel: 'RESF' })).toContain('prévisions indépendantes')
   })
 
   it('aucun chiffre après une restructuration forcée', () => {
