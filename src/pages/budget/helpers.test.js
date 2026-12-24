@@ -111,6 +111,14 @@ describe('décomposition par cause', () => {
     expect(offre[0].label).toBe('Effet d\'offre (cas haut) : TVA, taux normal')
     expect(offre[0].montant).toBeGreaterThan(0)
   })
+  it('la ligne de réaction de la TVA ne cite les pensions indexées que si le forfait s\'applique', () => {
+    const label = (options) => {
+      const [r, ref] = [{ tva_normal: 3 }, {}].map((levers) => projectScenario({ levers, horizon: 'dixAns', ...options }))
+      return decomposeAtYear(r, ref, 8, EPS, EPS_OFFRE).lines.find((l) => l.key === 'behav:tva_normal').label
+    }
+    expect(label({})).toBe('TVA, taux normal : fraude et évitement, pensions et prestations indexées sur les prix')
+    expect(label({ endogenousInflation: true })).toBe('TVA, taux normal : fraude et évitement')
+  })
   it('une hausse de TVA montre sa perte d\'offre au cas bas', () => {
     const { r, ref } = run({ tva_normal: 3 }, 'bas')
     const offre = visibleLines(decomposeAtYear(r, ref, 8, EPS, EPS_OFFRE).lines).filter((l) => l.kind === 'offre')

@@ -39,7 +39,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 - **E5** : Effets d'offre permanents sur le niveau du PIB (`yS`), isolés ligne par ligne avec cas `bas` / `central` / `haut` ordonnés par résultat PIB.
 - **E6** : PIB réalisé `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.
 - **E7 (D13)** : Passage au solde par deux coefficients distincts : `ε = 0,6` (`fisc.eps`) pour la demande `yD`, `ε_offre = 0,436` (`fisc.eps_offre`, fourchette révisée `0,34–0,47`, taux de prélèvements obligatoires 2025) pour l'offre `yS`. S'y ajoutent les allocations chômage économisées par les emplois des impôts sur le travail (E12), au crédit de `securiteSociale`.
-- **E8** : Solde primaire par bloc = référence (`spb0` moins dérive `dA + dB`) + mesures ex post + stabilisateurs.
+- **E8** : Solde primaire par bloc = référence (`spb0` moins dérive `dA + dB`) + mesures ex post + stabilisateurs. Une hausse de TVA relève l'année suivante les pensions et prestations indexées (`comp.offset.tva_indexation = 0,20`, sauf si `endogenousInflation`).
 - **E9** : Taux à l'émission `i_new = clamp(i* + min(SPREAD_MAX, β * (ratioPrev - ratioRef) * 100), 0, 25 %)`, avec `i*` pondéré BTF / OAT 2–8 ans / OAT 10 ans+ (≈ 4,38 %), `SPREAD_MAX = +400 pb` (`0,04`), et `β = 3 pb/pt` (fourchette 1–5) ancré sur 2026.
 - **E10** : Inertie du taux moyen du stock `φ = min(1, 1/M + max(0, ΔD)/D)`, `M = 8,45 ans`.
 - **E11** : Intérêts `INT = i_moy * D(t-1)` et dette `D(t) = D(t-1) + INT - primary` (ajustements stock-flux nuls).

@@ -265,7 +265,7 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     if (lever?.offsetParam === 'comp.offset.pensions_hautes') behavSuffix = 'retour fiscal hautes pensions (IR/CSG)'
     else if (lever?.offsetParam === 'comp.offset.age_legal') behavSuffix = 'effets de report (autres prestations)'
     else if (lever?.offsetGroup === 'prestations' || id === 'comptes_notionnels' || id === 'comptes_notionnels_ndc') behavSuffix = 'retour fiscal et aides (IR/CSG/ASPA/APL)'
-    else if (lever?.categorie === 'tva') behavSuffix = `fraude, baisse d'activité${(vB.indexation || vA.indexation) ? ', pensions et prestations indexées sur les prix' : ''}`
+    else if (lever?.categorie === 'tva') behavSuffix = `fraude et évitement${(vB.indexation || vA.indexation) ? ', pensions et prestations indexées sur les prix' : ''}`
     else if (lever?.type === 'depense') behavSuffix = 'effets de report (autres prestations)'
     lines.push({ key: `static:${id}`, kind: 'statique', leverId: id, label: `${titre} : effet statique`, montant: vB.exAnte - vA.exAnte })
     lines.push({ key: `behav:${id}`, kind: 'comportement', leverId: id, label: `${titre} : ${behavSuffix}`, montant: (vB.exPost - vB.exAnte) - (vA.exPost - vA.exAnte) })
