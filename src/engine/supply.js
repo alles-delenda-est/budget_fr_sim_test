@@ -73,6 +73,8 @@ export const SUPPLY_EFFECTS = [
   { lever: 'cotis_patronales', libelle: 'Cotisations patronales : effet d\'offre',
     sigmaParams: ['offre.e_L', 'comp.tau0.cotis'], L: 'offre.lag.cotis', t0: 'offre.t0.cotis',
     sigmaFn: 'cotis_patronales', propre: (P) => (P['comp.tau0.cotis'] * P['rend.cotis']) },
+  { lever: 'rgdu', libelle: 'Refonte des allègements : emploi et productivité',
+    sigma: 'offre.sigma.rgdu', L: 'offre.lag.rgdu', t0: 'offre.t0.rgdu' },
   { lever: 'csg', libelle: 'CSG : effet d\'offre',
     sigmaParams: ['offre.e_L', 'offre.csg.part_actifs', 'offre.csg.assiette', 'offre.csg.part_deductible', 'offre.csg.tmi_salarie', 'comp.coin.part_nette'], L: 'offre.lag.csg', t0: 'offre.t0.csg',
     sigmaFn: 'csg', propre: (P) => P['comp.tau0.csg'] * P['rend.csg'] },

@@ -76,9 +76,11 @@ function firstNonFinite(o, path = 'result', seen = new Set()) {
 const TOTAL_FIELDS = ['gdp', 'debt', 'debtRatio', 'balanceRatio', 'interest', 'avgRate', 'unemployment']
 const isFiniteOrNull = (v) => v === null || (typeof v === 'number' && Number.isFinite(v))
 const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b))
-const revenueLevers = LEVERS.filter((l) => l.type === 'recette')
+const revenueLevers = LEVERS.filter((l) => l.type === 'recette' && !l.nonLineaire)
 const balanceUpLevers = LEVERS.filter((l) => l.signe > 0)
-const balanceDownLevers = LEVERS.filter((l) => l.signe < 0)
+// Refonte des allègements : le coût ne suit pas une ligne droite (une petite réforme rapporte), testée dans mesures-france-2040.test.js
+const balanceDownLevers = LEVERS.filter((l) => l.signe < 0 && !l.nonLineaire)
+const linearLevers = LEVERS.filter((l) => !l.nonLineaire)
 
 describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
   // ================= Valeurs extrêmes =================
@@ -345,7 +347,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
 
   it('12 [seed +12] linéarité des étalons statiques : linéaire pour les leviers symétriques, positivement homogène par branche pour les leviers asymétriques (age_legal)', () => {
     forCases('12', BASE_SEED + 12, 200, (rng, c) => {
-      const l = pick(rng, LEVERS)
+      const l = pick(rng, linearLevers)
       const x = uniform(rng, l.min, l.max)
       const k = l.asymmetric ? uniform(rng, 0, 5) : uniform(rng, -5, 5)
       c.info = { lever: l.id, x, k }

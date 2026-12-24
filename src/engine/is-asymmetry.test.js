@@ -32,8 +32,8 @@ describe('IS : semi-élasticité France et asymétrie hausse / baisse', () => {
     expect(leverTheta(IS, -5, { ...P, 'comp.is.asym_baisse': Number.NaN })).toBeCloseTo(0.8 * 0.20, 12)
   })
 
-  it('aucun autre levier n’est concerné', () => {
-    for (const l of Object.values(LEVER_BY_ID)) if (l.id !== 'is') expect(l.theta?.asymBaisse).toBeUndefined()
+  it('aucun autre levier n’est concerné, sauf le prélèvement forfaitaire', () => {
+    for (const l of Object.values(LEVER_BY_ID)) if (!['is', 'pfu'].includes(l.id)) expect(l.theta?.asymBaisse).toBeUndefined()
   })
 })
 

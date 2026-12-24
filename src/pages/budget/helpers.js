@@ -84,7 +84,7 @@ export const FISCAL_BENCHMARKS = Object.freeze({
 const TARGET_EPS = 1e-9
 
 /** Pas du curseur d'un levier : 0,5 si l'amplitude est faible, 1 sinon. */
-export const sliderStep = (lever) => (lever.max - lever.min <= 10 ? 0.5 : 1)
+export const sliderStep = (lever) => lever.step ?? (lever.max - lever.min <= 10 ? 0.5 : 1)
 
 /** Groupe d'affichage d'un levier : recettes, dépenses ou prestations (retraites, santé, chômage). */
 export function leverGroup(lever) {

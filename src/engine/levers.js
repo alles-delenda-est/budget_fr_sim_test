@@ -49,6 +49,18 @@ export function thetaAtRate(theta0, tau0, tau1, form = 'elasticite') {
 
 const ALL_CENTRAL = { centrales: 1, securiteSociale: 0, locales: 0 }
 const ALL_SECU = { centrales: 0, securiteSociale: 1, locales: 0 }
+const ALL_LOCAL = { centrales: 0, securiteSociale: 0, locales: 1 }
+
+/** Montant en euros de 2026 ramené à 2025, l'année de base des rendements : même part du PIB qu'en 2026. */
+const euros2025 = (id, P) => P[id] / (1 + (P['macro.g.2026'] + P['macro.pi.2026']) / 100)
+
+/** Refonte des allègements : coût par % de réforme, en ligne droite entre les cinq points calculés (0, 25, 50, 75 et 100 %). */
+function rendementRgdu(P, x = 100) {
+  if (!(x > 0)) return 0
+  const i = Math.min(3, Math.floor(x / 25))
+  const at = (k) => (k === 0 ? 0 : euros2025(`rend.rgdu.${25 * k}`, P))
+  return (at(i) + (at(i + 1) - at(i)) * (x / 25 - i)) / x
+}
 
 // Répartition de fonctions de dépense entre État/ODAC (S1311) et collectivités locales (S1313) : Eurostat COFOG 2024 (gov_10a_exp).
 const cofogBlocks = (slug) => (P) => ({
@@ -78,6 +90,21 @@ export const LEVERS = [
   { id: 'cotis_patronales', titre: 'Cotisations patronales', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
     rendement: (P) => P['rend.cotis'], categorie: 'cotisations', theta: { id: 'comp.theta.cotis', tau0: 'comp.tau0.cotis', mode: 'point', form: 'elasticite' },
     blocs: () => ALL_SECU, statut: 'sourcé (fourchette), centre choisi', aide: AIDE_COTIS },
+  { id: 'pfu', titre: 'Prélèvement forfaitaire unique sur le capital', unite: 'points de taux', min: -10, max: 10, type: 'recette', signe: 1,
+    rendement: (P) => euros2025('rend.pfu', P), categorie: 'ir_csg', theta: { id: 'comp.theta.pfu', tau0: 'comp.tau0.pfu', mode: 'point', form: 'constante', asymBaisse: 'comp.pfu.asym_baisse' },
+    blocs: () => ALL_CENTRAL, statut: 'sourcé (calcul)', aide: `Dividendes, intérêts et plus-values taxés à 31,4 %. Un point : environ 0,45 Md€. ${pct0(P0['comp.theta.pfu'])} % d'une hausse sont perdus, car les ménages reportent ou déplacent ces revenus. Aucun effet sur la croissance n'est compté.` },
+  { id: 'dmto', titre: 'Droits de mutation sur les achats immobiliers', unite: '% du produit', min: -100, max: 20, step: 5, type: 'recette', signe: 1,
+    rendement: (P) => euros2025('rend.dmto', P), categorie: 'ir_csg', blocs: () => ALL_LOCAL, remplacePar: 'taxe_valeur_sol', statut: 'sourcé (calcul)',
+    aide: 'Environ 13,8 Md€ par an, surtout pour les départements. Sans effet quand la taxe sur la valeur du sol est active : elle remplace déjà ces droits. L\'effet sur les déménagements n\'est pas compté.' },
+  { id: 'plafond_qf', titre: 'Plafond du quotient familial', unite: '% de hausse du plafond', min: 0, max: 200, step: 25, type: 'recette', signe: -1,
+    rendement: (P) => euros2025('rend.plafond_qf', P) / 100, categorie: 'ir_csg', blocs: () => ALL_CENTRAL, statut: 'sourcé (calcul)',
+    aide: 'Relève l\'avantage fiscal maximal par demi-part (1 807 €). Un doublement coûte environ 1,9 Md€ et profite aux familles aisées avec enfants.' },
+  { id: 'abattement_pensions', titre: 'Fin de l\'abattement de 10 % sur les pensions', unite: '% supprimé', min: 0, max: 100, step: 25, type: 'recette', signe: 1,
+    rendement: (P) => euros2025('rend.abattement_pensions', P) / 100, categorie: 'ir_csg', blocs: () => ALL_CENTRAL, statut: 'sourcé (calcul)',
+    aide: 'Environ 5 Md€, dont 1,3 déjà compté dans la trajectoire sans réforme : 3,7 Md€ de plus. Payé par les retraités imposables.' },
+  { id: 'rgdu', titre: 'Refonte des allègements de cotisations', unite: '% de la réforme', min: 0, max: 100, step: 25, type: 'recette', signe: -1,
+    rendement: rendementRgdu, categorie: 'cotisations', blocs: () => ALL_SECU, rendParams: ['rend.rgdu.100'], nonLineaire: true, statut: 'estimé (analyse interne)',
+    aide: 'Des allègements qui baissent régulièrement jusqu\'à 2,5 SMIC, pour qu\'une hausse de salaire coûte moins à l\'employeur. Le coût ne suit pas une ligne droite : une petite économie jusqu\'à la moitié de la réforme, 2,1 Md€ de coût à 100 %.' },
   { id: 'dep_enseignement', titre: 'Dépenses d\'enseignement', unite: '% de la ligne', min: -30, max: 30, type: 'depense', signe: -1,
     rendement: (P) => P['base.cofog.enseignement'] / 100, categorie: 'remunerations', blocs: cofogBlocks('enseignement'),
     statut: 'sourcé', aide: '1 % de la fonction « enseignement » (COFOG 2025) : environ 1,5 Md€ (69,8 % État / 30,2 % collectivités, Eurostat 2024).' },
@@ -118,6 +145,18 @@ export const LEVERS = [
     rampInSupplyLag: true,
     statut: 'sourcé (fourchette), centre choisi',
     aide: 'Variation par rapport au droit en vigueur (64 ans, atteint pour la gén. 1969 en 2033 après gel LFSS 2026), avec translation symétrique des bornes carrières longues. Pensions brutes seules (hors cotisations retraites déjà comptées dans E7) : +4,95 Md€/an en hausse (dès 2028 accéléré, plein effet 2034) et −3,90 Md€/an en baisse (dès 2029, plein effet 2033), corrigées de 20 % d\'effets de report sociaux (Unédic, IJ maladie, minima — DREES/DARES) et couplées à l\'effet d\'offre emploi seniors (+0,50 % PIB par année d\'âge, L = 6 ans).' },
+  { id: 'dep_admin', titre: 'Économies sur l\'État et ses opérateurs (hypothèse)', unite: '% d\'effort', min: 0, max: 15, step: 1, type: 'depense', signe: 1,
+    rendement: (P) => euros2025('rend.dep_admin', P), categorie: 'remunerations', blocs: () => ALL_CENTRAL, defaultRamp: { start: 1, years: 6 },
+    statut: 'estimé (analyse interne)', aide: 'Une hypothèse, pas une estimation : 4,2 Md€ par % d\'effort, atteints en six ans. Aucune étude ne dit si ces économies sont possibles.' },
+  { id: 'af_deplafonnement', titre: 'Allocations familiales sans condition de revenu', unite: '% de la réforme', min: 0, max: 100, step: 25, type: 'depense', signe: -1,
+    rendement: (P) => euros2025('rend.af_deplafonnement', P) / 100, categorie: 'prestations', blocs: () => ALL_SECU, statut: 'sourcé (calcul)',
+    aide: 'Taux plein pour toutes les familles, comme avant 2015 : environ 1 Md€. Aucun effet sur la natalité n\'est compté.' },
+  { id: 'af_premier_enfant', titre: 'Allocations familiales dès le premier enfant', unite: '% de la base mensuelle', min: 0, max: 32, step: 4, type: 'depense', signe: -1,
+    rendement: (P) => euros2025('rend.af_premier_enfant', P), categorie: 'prestations', blocs: () => ALL_SECU, statut: 'sourcé (calcul)',
+    aide: '16 % de la base mensuelle des allocations familiales : environ 3,2 Md€. Aucun effet sur la natalité n\'est compté.' },
+  { id: 'equinoxe', titre: 'Équinoxe 2025 : baisse progressive des pensions élevées', unite: '% de la réforme', min: 0, max: 100, step: 25, type: 'depense', signe: 1,
+    rendement: (P) => euros2025('rend.equinoxe', P) / 100, categorie: 'prestations', blocs: () => ALL_SECU, offsetParam: 'comp.offset.equinoxe', defaultRamp: { start: 1, years: 10 },
+    statut: 'estimé (analyse interne)', aide: `Des pensions réduites selon leur montant, surtout au-dessus de 3 000 € par mois : 17,7 Md€ brut, en dix ans. ${pct0(P0['comp.offset.equinoxe'])} % repartent en impôts perdus. Ne pas cumuler avec la sous-indexation ciblée : elles touchent les mêmes pensions.` },
 ]
 
 // Leviers de réforme du logement et du marché du travail (D5 / D-P5) : visibles, désactivés, sans effet budgétaire (σ = 0).
@@ -182,6 +221,7 @@ export function postReformRate(lever, x, P) {
 export function leverTheta(lever, x, P) {
   if (lever.type === 'recette') {
     const t = lever.theta
+    if (!t) return 0 // aucune réaction estimée
     const tau0 = clampTau(P[t.tau0] / 100)
     const tau1 = postReformRate(lever, x, P)
     const theta = thetaAtRate(P[t.id], tau0, tau1, t.form)
@@ -226,6 +266,7 @@ export const staticYield = (lever, x, P) => lever.signe * lever.rendement(P, x) 
 export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
   const out = []
   for (const lever of LEVERS) {
+    if (lever.remplacePar && supply.modulesActifs?.includes(lever.remplacePar)) continue // l'impôt n'existe plus
     const x = sane(values?.[lever.id], lever.min, lever.max)
     if (x === 0) continue
     const shares = lever.blocs(P)

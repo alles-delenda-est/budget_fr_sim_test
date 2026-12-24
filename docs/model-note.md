@@ -190,6 +190,22 @@ Limites assumées : élasticité unitaire des recettes au PIB dans la référenc
 | Dépenses par fonction | 1 % | 1 % de la ligne COFOG | Insee [S6], non lu |
 | Âge légal de départ en retraite | 1 an par rapport au droit en vigueur (64 ans) | Hausse : +4,95 Md€ (4,20–6,10) · Baisse : −3,90 Md€ (2,60–4,95) — pensions brutes seules (PIB 2025), hors cotisations retraites déjà dans E7, *carrières longues* symétriques (chiffrage Cour à bornes fixes × ≈ 1,5) | Cour des comptes, 20 févr. 2025 [S27] (PDF primaire lu directement, Tableau 6 p. 72 et texte p. 71–73) + décision *carrières longues* (23 nov. 2026) [S28] |
 
+**Mesures reprises de `france-2040-sim` (25 déc. 2026).** Montants en euros de 2026, ramenés à 2025 par la croissance en valeur de 2026 (1,0286), pour peser la même part du PIB dans les deux simulateurs. Les valeurs, les fourchettes et les réactions sont celles de ce simulateur-là ; aucune n'a été révisée ici.
+
+| Mesure | Unité | Effet sur le solde (Md€ 2026) | Réaction, délai |
+|---|---|---|---|
+| Prélèvement forfaitaire unique | +1 pt | +0,45 (0,35–0,55) | 35 % d'une hausse perdus (20–50 %), rien pour une baisse |
+| Droits de mutation immobiliers | −100 % | −13,8 | Sans effet si la taxe sur la valeur du sol est active |
+| Plafond du quotient familial | +100 % | −1,9 (1,6–2,3) | Aucune |
+| Fin de l'abattement de 10 % sur les pensions | 100 % | +3,7 (3,2–4,1) | 1,3 Md€ de plus est déjà dans la trajectoire sans réforme |
+| Refonte des allègements de cotisations | 25 / 50 / 75 / 100 % | +0,4 / +0,2 / −0,6 / −2,1 | PIB +0,10 % (0,03–0,20) en 8 ans |
+| Économies sur l'État (hypothèse) | 1 % d'effort | +4,2 (2,0–5,0) | En 6 ans |
+| Allocations familiales sans condition de revenu | 100 % | −1,0 (0,8–1,3) | Aucune |
+| Allocations familiales dès le premier enfant | 16 % de la base | −3,2 (2,8–3,8) | Aucune |
+| Équinoxe 2025 | 100 % | +17,7 (16,6–20,5) | En 10 ans ; 32 % repartent en impôts perdus (23–45 %) |
+
+Contrôle : passées dans les deux moteurs, ces mesures donnent le même solde primaire en 2056, à 0,001 point de PIB près. Avant 2036, l'écart vient de la demande, plus détaillée ici. À trancher : une baisse du prélèvement forfaitaire ne ramène aucune recette, alors que l'IR et l'IS comptent une réaction dans les deux sens.
+
 Le levier IR devient une variation proportionnelle du barème, faute d'étalon officiel pour « 1 point d'IR ».
 
 **Répartition par bloc des leviers de dépense par fonction (suivi du 24 nov. 2026).** Les parts État / collectivités des fonctions enseignement, ordre et sécurité et affaires économiques viennent d'Eurostat `gov_10a_exp` 2024 (`bloc.cofog.*`) et non plus du proxy 67 / 33. Les totaux APU ne changent pas, mais l'effet d'un levier se déplace entre blocs : en 2027, ex ante, −10 % sur l'enseignement donne +0,436 Md€ d'économie de plus à l'État (et autant de moins aux collectivités) ; +10 % sur l'ordre et la sécurité, −0,733 Md€ pour l'État ; −20 % sur les affaires économiques, +0,595 Md€ (calcul du moteur). Les parts reposent sur des totaux de sous-secteurs non consolidés : les transferts entre sous-secteurs restent comptés chez le payeur (14,7 Md€ en affaires économiques, dont 10,5 Md€ de l'État vers la sécurité sociale). Nette des transferts versés, la part État serait de 66,9 % en affaires économiques (68,7 % retenu) ; elle est inchangée en enseignement (69,8 %) et en ordre et sécurité (80,4 % contre 80,3 %). La part État est donc un peu surestimée en affaires économiques (`docs/review-day0-parameters.md` §3).

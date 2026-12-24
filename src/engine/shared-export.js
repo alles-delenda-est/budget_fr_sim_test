@@ -100,7 +100,9 @@ function longRunLosses() {
     const year = SHARED_YEARS.at(-1)
     return -cumul(result, 'comportement', year) / cumul(result, 'leviers', year)
   }
-  return Object.fromEntries(LEVERS.filter((l) => l.type === 'recette').map(({ id }) => [id, { hausse: share(id, 1), baisse: share(id, -1) }]))
+  // Certains leviers ne vont que dans un sens : `null` pour l'autre
+  return Object.fromEntries(LEVERS.filter((l) => l.type === 'recette')
+    .map(({ id, min, max }) => [id, { hausse: max > 0 ? share(id, 1) : null, baisse: min < 0 ? share(id, -1) : null }]))
 }
 
 /** Contenu du fichier partagé, calculé par le moteur avec les hypothèses par défaut. */

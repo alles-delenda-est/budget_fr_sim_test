@@ -63,7 +63,7 @@ describe('fichier partagé des hypothèses économiques', () => {
     expect(p.ir.baisse).toBeCloseTo(0.10, 6)
     expect(p.csg.hausse).toBeCloseTo(0.0575, 4)
     expect(p.is.hausse).toBeGreaterThan(2 * p.is.baisse) // une baisse d'IS fait revenir moins de bénéfices qu'une hausse n'en fait partir
-    for (const [id, { hausse, baisse }] of Object.entries(p)) for (const v of [hausse, baisse]) {
+    for (const [id, { hausse, baisse }] of Object.entries(p)) for (const v of [hausse, baisse].filter((x) => x !== null)) {
       expect(v, id).toBeGreaterThanOrEqual(0)
       expect(v, id).toBeLessThan(1)
     }
