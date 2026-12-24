@@ -495,7 +495,7 @@ export function buildBriefData({
       ysCaseLabel: extractCaseLabel(ysCase),
       ysCaseNote: activeSupply ? `${extractCaseLabel(ysCase)}` : `${extractCaseLabel(ysCase)} (sans effet d'offre actif)`,
       phasingYears,
-      phasingLabel: phasingYears > 1 ? `Progressive sur ${phasingYears} ans (2027–${2026 + phasingYears}, ${OWN_CALENDAR_NOTE})` : 'Immédiate dès 2027 (1 an)',
+      phasingLabel: phasingYears > 1 ? `Progressive sur ${phasingYears} ans (2027–${2026 + phasingYears}, ${OWN_CALENDAR_NOTE})` : `Immédiate dès 2027 (1 an), ${OWN_CALENDAR_NOTE}`,
       frameworkLabel,
       dynamicsLabel,
       pinnedLabel: pinnedScenario ? (pinnedScenario.label?.trim() || 'Scénario A') : null,
