@@ -69,6 +69,11 @@ hand, and with tests that pin the central values.
 - No cap on the total unemployment effect (owner's decision): scenarios go beyond past practice, so results outside
   the historical range are expected and should be read as such.
 
+- Two engines that copy each other's numbers by hand drift apart silently. On 24 Dec 2026, `france-2040-sim` agreed with this
+  engine on three growth effects out of seven: the job effect of labour taxes had been added here only, and the corporate-tax
+  review applied there only. This repo is now the source: it exports one generated file (`public/data/economic-assumptions.json`)
+  that the others read, with standard results to compare against.
+
 ## Open questions
 
 - Income tax sits near break-even: a cut recovers about 90 % of its cost, and the sign flips within the range. The

@@ -22,7 +22,7 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
 
 - React 19 + Vite 7 + Recharts 3
 - CSS pur (mobile d'abord, sans framework)
-- Vitest (26 fichiers, 496 tests) + ESLint 9
+- Vitest (27 fichiers, 502 tests) + ESLint 9
 
 ## Lancer en local
 
@@ -34,6 +34,7 @@ npm test         # suite de tests Vitest
 npm run build         # build de production (dist/)
 npm run sync:lvt -- <commit>        # réimporte yields.json de LVTShift à un commit (relire le diff, puis PR)
 npm run sync:microsim -- <commit>   # réimporte microsim-snapshot.json de policyengine-fr à un commit (relire le diff, puis PR)
+npm run export:assumptions          # régénère public/data/economic-assumptions.json, lu par france-2040-sim
 ```
 
 ## Structure du projet
