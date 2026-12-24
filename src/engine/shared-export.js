@@ -32,16 +32,17 @@ export const STANDARD_REFORMS = [
 
 const DEFINITIONS = {
   parametres: 'Tout le catalogue : valeur centrale, bas, haut, unité, statut. Sources et explications : src/engine/params.js. '
-    + 'comp.theta.ir et comp.theta.csg ne servent qu\'en mode « catalogue » ; par défaut, la réaction à l\'IR et à la CSG vient de policyengine-fr (voir pertes_long_terme).',
-  effets_pib: 'Effet durable de +1 unité du levier sur le niveau du PIB, en % ; linéaire, de signe opposé pour une baisse. '
-    + 'offre : heures travaillées et investissement ; emploi : emplois liés au coût du travail. Les deux s\'additionnent. '
-    + 'low, value, high : petite, centrale, grande ampleur. L : années pour atteindre le plein effet ; t0 : années sans aucun effet au début ; '
-    + 'les deux se comptent depuis l\'année d\'entrée en vigueur (debut, selon le sens de la mesure), où l\'effet est nul.',
-  pertes_long_terme: 'Part du rendement d\'un impôt perdue (hausse) ou regagnée (baisse) à long terme quand les contribuables évitent l\'impôt, '
-    + 'pour +1 et −1 unité. Ne contient ni le travail ni l\'investissement perdus, comptés dans effets_pib.',
-  reference: 'Trajectoire sans réforme, en % du PIB ou en Md€ courants.',
-  reformes_types: 'Écart à la trajectoire sans réforme, mesure entièrement en vigueur dès sa première année. mesure_pct : montant avant toute réaction. '
-    + 'reactions_pct : évitement de l\'impôt, ou, pour les prestations et l\'âge légal, impôts perdus et autres prestations versées (20 %) ; '
+    + 'comp.theta.ir et comp.theta.csg ne servent que si la microsimulation est désactivée ; par défaut, la réaction à l\'IR et à la CSG vient de policyengine-fr (voir pertes_long_terme).',
+  effets_pib: 'Effet durable de +1 unité du levier sur le niveau du PIB, en % ; proportionnel à la taille de la mesure, de signe opposé pour une baisse. '
+    + 'offre : heures travaillées et investissement pour les impôts, retour à l\'emploi pour l\'assurance chômage et l\'âge légal, qualifications pour l\'enseignement. '
+    + 'emploi : pour les impôts sur le travail, emplois liés à son coût, à ajouter à offre ; null : rien à ajouter. '
+    + 'low, value, high : petite, centrale, grande ampleur. L : années pour atteindre le plein effet ; t0 : années sans aucun effet au début ; l\'effet monte en ligne droite de t0 à L. '
+    + 'Les deux se comptent depuis l\'année d\'entrée en vigueur (debut, selon le sens de la mesure), où l\'effet est nul.',
+  pertes_long_terme: 'Part du rendement d\'un impôt perdue (hausse) ou regagnée (baisse) à long terme sans passer par le PIB, pour +1 et −1 unité : évitement de l\'impôt et, '
+    + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib. La part varie avec la taille de la mesure.',
+  reference: 'Trajectoire sans réforme : pib_md en Md€ courants, taux_emission_pct et prime_risque_pct en % par an, le reste en % du PIB.',
+  reformes_types: 'Écart à la trajectoire sans réforme, mesure en vigueur en entier dès 2027, sauf l\'âge légal, qui monte en charge à partir de 2028 (hausse) ou 2029 (baisse). '
+    + 'mesure_pct : montant avant toute réaction. reactions_pct : évitement de l\'impôt, ou, pour les prestations et l\'âge légal, impôts perdus et autres prestations versées (comp.offset.*) ; '
     + 'les premières années, il contient aussi la baisse d\'activité qui passe ensuite dans le PIB. '
     + 'solde_primaire_pct contient en plus l\'effet du PIB et les allocations chômage. Ne pas déduire une baisse d\'une hausse par symétrie.',
 }
