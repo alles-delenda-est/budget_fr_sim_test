@@ -36,7 +36,10 @@ L'IA retarde la crise de quelques années. Seule l'ampleur la plus forte, avec l
 Raccordements et permis industriels plus rapides, nucléaire. Hors IA : +0,10 % de PIB à terme (0 à 0,30), en huit ans. **Aucune étude ne chiffre cette
 réforme** ; c'est une valeur choisie. Aucun coût pour l'État n'est compté : à préciser avant d'en tirer une conclusion.
 
-## Limite
+## Limites
+
+La réforme de l'énergie et des permis relève la part obtenue par la France dès le début, sans attendre qu'elle soit en place. C'est un choix repris de
+`france-2040-sim`, un peu favorable : avec la montée en charge de la réforme (huit ans), le gain supplémentaire de 2040 serait plus faible d'environ un cinquième.
 
 `france-2040-sim` relève aussi la part obtenue par la France avec la réforme des règles de licenciement (poids 0,325). Ce levier n'est pas encore actif
 ici : son poids sera ajouté avec lui.

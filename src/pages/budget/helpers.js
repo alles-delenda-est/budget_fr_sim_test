@@ -1,7 +1,7 @@
 // Fonctions pures de la page « Simulateur budgétaire » (moteur v2) : formats, séries de graphiques,
 // décomposition par cause, filtrage des lignes nulles, paramètres à expliquer. Testées dans helpers.test.js.
 
-import { LEVERS, LEVER_BY_ID, BLOCKS, replacedBy, staticYield } from '../../engine/levers.js'
+import { LEVERS, LEVER_BY_ID, BLOCKS, isReplaced, replacedBy, staticYield } from '../../engine/levers.js'
 import { PARAM_BY_ID, ESTIMATED_STATUSES, isEstimated } from '../../engine/params.js'
 import { SUPPLY_BY_LEVER, impliedJobs, roundJobs, supplyForCase } from '../../engine/supply.js'
 import { UNEMPLOYMENT_EFFECTS } from '../../engine/unemployment.js'
@@ -95,9 +95,12 @@ export const readerLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT
   ...(ia !== DEFAULT_IA ? [`Gains ${ia} de l'IA comptés, avec et sans mesures`] : []),
 ]
 
-/** Montant avant réaction, en Md€ de 2025, d'une mesure dont l'ampleur suit un profil annuel : « −333 en 2027 ; … ». */
+/** Montant avant réaction d'une année donnée (0 pour 2026), en Md€, à PIB de 2025 ; constant sauf pour une mesure au profil annuel. */
+export const yieldInYear = (lever, x, P, t) => staticYield(lever, x, P) * (lever.noteAnnuelle ? lever.assiette(P, t) : 1)
+
+/** Montants d'une mesure au profil annuel, en Md€, à PIB de 2025 : « −333 en 2027 ; … ». */
 export const yearlyNote = (lever, P, years = [2027, 2032, 2040, 2056]) =>
-  years.map((y) => `${fmt(staticYield(lever, 1, P) * lever.assiette(P, y - 2026), 0, { signed: true })} en ${y}`).join(' ; ')
+  years.map((y) => `${fmt(yieldInYear(lever, 1, P, y - 2026), 0, { signed: true })} en ${y}`).join(' ; ')
 
 export const PHASING_OPTIONS = [
   { id: 1, label: 'Immédiate dès 2027 (1 an — défaut)' },
@@ -144,6 +147,10 @@ export function groupedLevers() {
 
 /** Valeurs de tous les leviers au minimum ou au maximum (test de robustesse). */
 export const extremeLevers = (which) => Object.fromEntries(LEVERS.map((l) => [l.id, which === 'min' ? l.min : l.max]))
+
+/** Boutons « Tout au minimum / maximum » : la capitalisation, changement de système et non taux, garde le réglage du lecteur. */
+export const extremeChoice = (which, values = {}) =>
+  Object.fromEntries(Object.entries(extremeLevers(which)).map(([id, v]) => [id, LEVER_BY_ID[id].noteAnnuelle ? values[id] ?? 0 : v]))
 
 /** Vrai si au moins un levier actif ou le module LVT OCDE peut ouvrir une fourchette d'offre bas ≠ haut. */
 export function mayHaveSupplySpread(values, lvtSetting = null) {
@@ -348,7 +355,7 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     offreTotalB += mB
     offreTotalA += mA
     const ySDelta = (lB ? lB.yS[t] : 0) - (lA ? lA.yS[t] : 0)
-    const casText = lB && lA && lB.cas !== lA.cas ? `cas ${lB.cas} vs ${lA.cas}` : `cas ${meta.cas}`
+    const casText = sid === 'ia' ? 'option choisie' : lB && lA && lB.cas !== lA.cas ? `cas ${lB.cas} vs ${lA.cas}` : `cas ${meta.cas}`
     const titre = LEVER_BY_ID[meta.id]?.titre ?? meta.libelle
     // Effet d'offre estimé (IR) : le libellé donne le statut et donc l'origine de l'estimation (littérature ou analyse interne).
     const label = isEstimated(meta.statut) ? `${meta.nomCourt ?? 'Effet d\'offre'} (${casText}) : ${meta.statut}` : `Effet d'offre (${casText}) : ${titre}`
@@ -577,7 +584,7 @@ export function blocksAt(result, reference, t, resultA = null) {
 }
 
 /** Mesures qui gardent leur propre calendrier, quel que soit l'étalement choisi. */
-export const OWN_CALENDAR_NOTE = 'sauf âge légal (calendrier LFSS 2026), économies sur l\'État (6 ans), Équinoxe 2025 (10 ans) et successions (2 ans)'
+export const OWN_CALENDAR_NOTE = 'sauf âge légal (calendrier LFSS 2026), économies sur l\'État (6 ans), Équinoxe 2025 (10 ans), successions (2 ans) et capitalisation (entière dès 2027)'
 
 /** Mention affichée quand un module remplace l'impôt que règle un levier. */
 export const REPLACED_NOTE = 'sans effet (impôt remplacé par la taxe sur la valeur du sol)'
@@ -606,11 +613,9 @@ const SHORT_LEVER_NAMES = {
 /** Génère automatiquement un libellé court (≤ 40 car.) pour un scénario épinglé A. */
 export function defaultScenarioLabel({ values = {}, macroId = null, stressId = null, lvt = null, reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES, ia = DEFAULT_IA } = {}) {
   const lvtActive = Boolean(lvt && lvt.scenario > 0)
+  const choix = [...(reactions !== DEFAULT_REACTIONS ? [`réactions ${reactions}`] : []), ...(fossiles !== DEFAULT_FOSSILES ? ['objectifs climatiques'] : []), ...(ia !== DEFAULT_IA ? [`IA : gains ${ia}`] : [])]
   const parts = []
-  if (reactions !== DEFAULT_REACTIONS) parts.push(`Réactions ${reactions}`)
-  if (fossiles !== DEFAULT_FOSSILES) parts.push('Climat tenu')
-  if (ia !== DEFAULT_IA) parts.push(`IA : gains ${ia}`)
-  const matched = parts.length === 0 && !stressId && NEUTRAL_SCENARIOS.find((sc) => matchesScenario(sc, values, macroId, lvtActive))
+  const matched = choix.length === 0 && !stressId && NEUTRAL_SCENARIOS.find((sc) => matchesScenario(sc, values, macroId, lvtActive))
   if (matched) {
     const t = matched.titre.replace(/\s*\([^)]*\)\s*/g, ' ').trim()
     return t.length <= 40 ? t : `${t.slice(0, 39)}…`
@@ -624,9 +629,13 @@ export function defaultScenarioLabel({ values = {}, macroId = null, stressId = n
     }
   }
   if (lvtActive && LVT_SCENARIO_BY_CODE[lvt.scenario]) parts.push(`LVT ${LVT_SCENARIO_BY_CODE[lvt.scenario].id}`)
-  if (parts.length === 0) return 'Scénario A'
-  const head = parts.slice(0, 2).join(', ') + (parts.length > 2 ? ` (+${parts.length - 2})` : '')
-  return head.length <= 40 ? head : `${head.slice(0, 39)}…`
+  if (parts.length === 0 && choix.length === 0) return 'Scénario A'
+  // Un choix de lecture prend la place de la deuxième mesure : c'est lui qui distingue souvent A de B.
+  const max = choix.length ? 1 : 2
+  const suite = choix.length ? ` [${choix.join(', ')}]` : ''
+  const head = parts.slice(0, max).join(', ') + (parts.length > max ? ` (+${parts.length - max})` : '')
+  const place = Math.max(12, 40 - suite.length)
+  return `${head.length <= place ? head : `${head.slice(0, place - 1)}…`}${suite}`.trim()
 }
 
 /** Vrai si deux configurations de scénarios (leviers, cas, macro, stress-test, LVT, régime, inflation, étalement) coïncident. */
@@ -678,7 +687,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
   if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) ids.push(...MACRO_VARIANT_BY_ID[macroId].paramIds)
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) ids.push(...STRESS_TEST_BY_ID[stressId].paramIds)
   for (const l of LEVERS) {
-    if (!values?.[l.id]) continue
+    if (!values?.[l.id] || isReplaced(l, null, values)) continue
     if (l.rendParams) ids.push(...l.rendParams)
     else if (PARAM_BY_ID[`rend.${l.id}`]) ids.push(`rend.${l.id}`)
     if (l.theta) ids.push(l.theta.id, ...(l.theta.form === 'constante' ? [] : [l.theta.tau0]))
@@ -751,7 +760,7 @@ export const isFlagged = (status) => FLAGGED_STATUSES.includes(status)
 export function paramRange(q) {
   const v = (x) => (typeof x === 'number' ? fmt(x, Math.abs(x) < 1 ? 3 : 2) : null)
   const central = v(q.value)
-  if (central === null) return ''
+  if (central === null) return q.value && typeof q.value === 'object' ? overrideText(q.value, q.unit) : '' // série : dernière année
   const lo = v(q.low)
   const hi = v(q.high)
   const range = lo !== null && hi !== null && (q.low !== q.value || q.high !== q.value) ? ` (bas ${lo} / haut ${hi})` : ''

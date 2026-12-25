@@ -103,7 +103,7 @@ export function computeStageBIncidence({ values = {}, lvtScenario = null, P, sna
 
   for (const lever of LEVERS) {
     const x = Number(values?.[lever.id] ?? 0)
-    if (!Number.isFinite(x) || Math.abs(x) < 1e-9 || isReplaced(lever, lvtActifs(lvtScenario?.code), values)) continue
+    if (!Number.isFinite(x) || Math.abs(x) < 1e-9 || isReplaced(lever, lvtActifs(lvtScenario?.code), values) || (lever.exige && !values?.[lever.exige])) continue
     const yMd = P ? Math.abs(staticYield(lever, x, P)) : Math.abs(x)
     totalAbsExAnte += yMd
     if (MICROSIM_COVERED_LEVERS.includes(lever.id)) {

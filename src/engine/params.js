@@ -615,7 +615,7 @@ const rend = [
     'Années avant le plein effet sur le PIB.'),
   p('offre.t0.energie_permis', 0, null, null, 'années', 'Hypothèse reprise de france-2040-sim', 'estimé (analyse interne)',
     'Années avant le début de l\'effet sur le PIB.'),
-  p('ia.actif', 0, 0, 1, '0 ou 1', 'Décision du 24 déc. 2026 : à notre connaissance, aucune projection officielle française ne compte ces gains', 'estimé (analyse interne)',
+  p('ia.actif', 0, 0, 1, '(1 = comptés)', 'Décision du 24 déc. 2026 : à notre connaissance, aucune projection officielle française ne compte ces gains', 'estimé (analyse interne)',
     'Gains de productivité de l\'intelligence artificielle : 0, non comptés (défaut) ; 1, comptés avec et sans mesures. Au choix du lecteur.'),
   p('ia.pointe', 0.30, 0.10, 0.65, 'point de croissance par an', 'Bas : Acemoglu (2024), relevé. Centre : OCDE, Bergeaud (2024) et FMI pour l\'Europe. Haut : OCDE, adoption rapide dans le G7', 'sourcé (fourchette), centre choisi',
     'Gain de productivité dans les pays les plus avancés, l\'année de pointe. Cumul : environ 1, 3 ou 6,5 % de PIB, puis plus rien.'),

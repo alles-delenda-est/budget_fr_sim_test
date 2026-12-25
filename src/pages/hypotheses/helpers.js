@@ -14,7 +14,7 @@ import { lvtComponents } from '../../engine/lvt-module.js'
 import { LVT_PROVENANCE } from '../../engine/lvt-snapshot.js'
 import { MICROSIM_SNAPSHOT } from '../../engine/microsim-snapshot.js'
 import { START_YEAR, HORIZONS, projectScenario, crisisYears } from '../../engine/project.js'
-import { fmt, isFlagged, paramRange, BLOCK_LABELS } from '../budget/helpers.js'
+import { fmt, isFlagged, paramRange, yearlyNote, BLOCK_LABELS } from '../budget/helpers.js'
 import { crisisPhrase } from '../budget/warnings.js'
 
 const APU_BLOCK_SPECS = [
@@ -138,7 +138,8 @@ export function buildLeverCatalog(P) {
       unite: l.unite,
       min: l.min,
       max: l.max,
-      unitYield: l.nonLineaire ? null : staticYield(l, 1, P),
+      unitYield: l.nonLineaire || l.noteAnnuelle ? null : staticYield(l, 1, P),
+      parAnnee: l.noteAnnuelle ? yearlyNote(l, P) : null,
       fullYield: l.nonLineaire ? staticYield(l, l.max, P) : null,
       unitYieldDown: l.asymmetric ? staticYield(l, -1, P) : null,
       blocsLabel: formatBlocks(l, P),

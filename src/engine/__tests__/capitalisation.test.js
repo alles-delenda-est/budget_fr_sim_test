@@ -1,7 +1,10 @@
 // Bascule vers la capitalisation : flux de CapiModel, vérifiables à la main (docs/capitalisation-retraites.md).
 import { describe, expect, it } from 'vitest'
 import { projectScenario } from '../project.js'
-import { replacedNote, yearlyNote } from '../../pages/budget/helpers.js'
+import { evaluateFiscalTargets, extremeChoice, replacedNote, yearlyNote } from '../../pages/budget/helpers.js'
+import { buildBriefData, formatBriefMarkdown } from '../../pages/budget/exportBrief.js'
+import { computeIncidenceAtYear } from '../../pages/budget/incidence.js'
+import { computeStageBIncidence } from '../../pages/budget/incidence-stage-b.js'
 import { LEVER_BY_ID } from '../levers.js'
 import { resolveParams } from '../params.js'
 
@@ -32,8 +35,43 @@ describe('retraites par capitalisation', () => {
     expect(replacedNote(LEVER_BY_ID.capi_prelevements, [], BASCULE)).toBeNull()
   })
 
-  it('montants affichés en euros de 2025', () => {
+  it('montants affichés à PIB de 2025', () => {
     // 356,4 / 1,0286 × 0,9961 × 0,966 = 333
     expect(yearlyNote(LEVER_BY_ID.capitalisation, resolveParams(), [2027])).toMatch(/^[-−]333 en 2027$/)
+  })
+
+  it('note de synthèse : montant de la dernière année, pas des cotisations entières qui s\'annulent', () => {
+    const P = resolveParams()
+    const h = (levers) => projectScenario({ levers, horizon: 'jusqua2040' })
+    const result = h(BASCULE)
+    const data = buildBriefData({ result, reference: h({}), values: BASCULE, horizon: 'jusqua2040', P, targets: evaluateFiscalTargets(result, P), incidence: computeIncidenceAtYear(result, 1, P) })
+    // Cotisations 356,4 / 1,0286 × 0,9961^t ; parts nettes de CapiModel : petit coût en 2040, jamais zéro.
+    const fin = data.endYear ?? data.decomposition.endYear
+    expect(data.permanent).toBe(`en ${fin}`)
+    expect(data.totalExAnteMd).toBeLessThan(-5)
+    expect(data.measures[0].exAnteMd).toBeGreaterThan(-346)
+    expect(data.measures[0].calendar).toBe('Entière dès 2027')
+    expect(formatBriefMarkdown(data)).toContain('compte bloqué')
+  })
+
+  it('« Qui paie ? » : les moyennes par ménage et par emploi laissent la capitalisation de côté', () => {
+    const P = resolveParams()
+    const inc = (levers) => computeIncidenceAtYear(run(levers), 1, P)
+    expect(inc(BASCULE).benchmarks.filter((b) => ['total_per_household', 'g123_per_household', 'g1_per_job'].includes(b.id))).toEqual([])
+    expect(inc(BASCULE).capiNote).toContain('compte bloqué')
+    expect(inc({ ir: 10 }).capiNote).toBeNull()
+    const valeur = (levers) => inc(levers).benchmarks.find((b) => b.id === 'total_per_household').valueEur
+    expect(valeur({ ...BASCULE, ir: 10 })).toBeCloseTo(valeur({ ir: 10 }), 4)
+  })
+
+  it('« Tout au maximum » garde le réglage du lecteur pour la capitalisation', () => {
+    expect(extremeChoice('max', {})).toMatchObject({ capitalisation: 0, capi_prelevements: 0, ir: LEVER_BY_ID.ir.max })
+    expect(extremeChoice('min', BASCULE)).toMatchObject(BASCULE)
+  })
+
+  it('prélèvements sans capitalisation : hors du taux de couverture de la microsimulation', () => {
+    const P = resolveParams()
+    const part = (values) => computeStageBIncidence({ values, P }).coveragePct
+    expect(part({ tva_normal: 1, capi_prelevements: 1 })).toBe(part({ tva_normal: 1 }))
   })
 })

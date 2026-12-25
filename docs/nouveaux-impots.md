@@ -4,7 +4,7 @@ Quinze leviers ajoutés le 25 décembre 2026. Ce document donne les sources, les
 
 **À retenir.** Les montants avant réaction viennent surtout de documents officiels. Les **réactions des contribuables** et les
 **effets sur le PIB** sont presque tous des **choix raisonnés**, pas des estimations publiées. Le lecteur peut prendre le bas ou le
-haut des fourchettes de réaction avec l'option « Réactions des contribuables » (sauf pour la CSG, dont la réaction vient de la microsimulation). Les effets sur le PIB suivent l'option
+haut des fourchettes de réaction avec l'option « Réactions des contribuables » (sauf pour la CSG, dont la réaction vient, par défaut, de la microsimulation). Les effets sur le PIB suivent l'option
 « Cas des effets d'offre ».
 
 ## Résultats
@@ -42,7 +42,8 @@ l'effet du PIB sur les autres recettes n'est pas compris. PIB : hypothèse centr
 - **Réaction.** Une part fixe, sauf pour l'énergie : 60 % de la réaction la première année, le reste en dix ans.
 - **Pensions et prestations.** La part des taxes sur l'énergie payée par les ménages entre dans les prix, donc dans l'indexation : 20 % de cette part, un an
   plus tard, comme pour la TVA (hypothèse). La hausse de prix est durable : ce coût reste même quand la consommation d'énergie fossile baisse. À long terme,
-  une taxe carbone rapporte donc de moins en moins.
+  une taxe carbone rapporte donc de moins en moins. **Si les objectifs climatiques sont tenus, elle finit par coûter un peu** : pour +10 €, +1,3 Md€ en 2027,
+  +0,4 en 2036, −0,2 en 2050. Ce signe dépend de la part de 20 %, qui est supposée.
 
 **Exemple, impôt minimal de 2 %, 2036.** 20 Md€ × (1 − 0,60) × 0,99¹⁰ = 7,2 Md€.
 

@@ -49,7 +49,7 @@ function DistBarsTable({ rows, caption, ariaLabel }) {
 
 export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) {
   if (!incidence) return null
-  const { hasActivity, isMixedSign, grossPos, grossNeg, totalExAnte, totalExPost, totalGdpPct, pillars, payers, lvtShift, benchmarks, stageB } = incidence
+  const { hasActivity, isMixedSign, grossPos, grossNeg, totalExAnte, totalExPost, totalGdpPct, pillars, payers, lvtShift, capiNote, benchmarks, stageB } = incidence
   const yr = incidence.year ?? year
 
   return (
@@ -102,6 +102,8 @@ export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) 
               )
             })}
           </div>
+
+          {capiNote && <p className="sb-incid-mixed-note" role="note">{capiNote}</p>}
 
           {isMixedSign && (
             <p className="sb-incid-mixed-note" role="note">
