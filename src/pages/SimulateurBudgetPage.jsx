@@ -21,7 +21,7 @@ import { LVT_SCENARIO_BY_CODE } from '../engine/lvt-snapshot.js'
 import { InfoPopover, ParamInfo, StatusBadge } from './budget/InfoPopover'
 import {
   buildSeries, snapshotAt, lastValidIdx, decomposeAtYear, hasSupplyEffect, mayHaveSupplySpread, blocksAt, paramIdsFor,
-  extremeLevers, fmt, evaluateFiscalTargets, defaultScenarioLabel, scenariosEqual,
+  extremeChoice, fmt, evaluateFiscalTargets, defaultScenarioLabel, scenariosEqual,
   SUPPLY_CASES, DEMAND_REGIME_OPTIONS, MICRO_CALIBRATION_OPTIONS, PHASING_OPTIONS, REACTION_OPTIONS, FOSSIL_OPTIONS, IA_OPTIONS, readerLabels, overrideText, FLAGGED_STATUSES,
 } from './budget/helpers'
 import { NEUTRAL_SCENARIOS, MACRO_VARIANT_BY_ID, overridesForMacro, matchesScenario, readerOverrides, mergeOverrides, DEFAULT_REACTIONS, DEFAULT_FOSSILES, DEFAULT_IA } from './budget/presets'
@@ -380,7 +380,7 @@ export default function SimulateurBudgetPage() {
 
   const setLever = useCallback((id, x) => setValues((v) => ({ ...v, [id]: x })), [])
   const handleReset = useCallback(() => { setValues({}); setLvt(DEFAULT_LVT) }, [])
-  const handleExtreme = useCallback((w) => setValues(extremeLevers(w)), [])
+  const handleExtreme = useCallback((w) => setValues((v) => extremeChoice(w, v)), [])
   const toggleStress = useCallback((id) => {
     const next = stressId === id ? null : id
     setStressId(next)

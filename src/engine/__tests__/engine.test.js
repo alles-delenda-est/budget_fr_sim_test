@@ -163,7 +163,7 @@ describe('solde primaire de référence : le Gouvernement reste un comparateur',
 })
 
 describe('multiplicateurs (E4)', () => {
-  for (const l of LEVERS) {
+  for (const l of LEVERS.filter((x) => P[`dem.m.${x.categorie}`] > 0)) { // multiplicateur nul : capitalisation.test.js
     it(`${l.id} : multiplicateur cumulé sur 10 ans < m, égal à m(1−λ^T)/((1−λ)T)`, () => {
       const m = P[`dem.m.${l.categorie}`]
       const lambda = P['dem.lambda']

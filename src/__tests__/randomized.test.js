@@ -77,7 +77,7 @@ const TOTAL_FIELDS = ['gdp', 'debt', 'debtRatio', 'balanceRatio', 'interest', 'a
 const isFiniteOrNull = (v) => v === null || (typeof v === 'number' && Number.isFinite(v))
 const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b))
 // Impôts sur la fortune : ils se remplacent l'un l'autre, testés dans nouveaux-impots.test.js
-const revenueLevers = LEVERS.filter((l) => l.type === 'recette' && !l.nonLineaire && !l.remplacePar && !l.sansMontant)
+const revenueLevers = LEVERS.filter((l) => l.type === 'recette' && !l.nonLineaire && !l.remplacePar && !l.sansMontant && !l.noteAnnuelle)
 const balanceUpLevers = LEVERS.filter((l) => l.signe > 0)
 // Refonte des allègements : le coût ne suit pas une ligne droite (une petite réforme rapporte), testée dans mesures-france-2040.test.js
 const balanceDownLevers = LEVERS.filter((l) => l.signe < 0 && !l.nonLineaire)
@@ -292,7 +292,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
     const cases = []
     forCases('09-collecte', BASE_SEED + 9, 120, (rng, c) => {
       const base = randomLevers(rng, { density: 0.4 })
-      const l = pick(rng, LEVERS)
+      const l = pick(rng, LEVERS.filter((x) => !x.interrupteur)) // une réforme sans dosage n'a pas de petit pas
       const step = 1e-3 * (l.max - l.min)
       const x0 = clampLever(l, base[l.id] ?? uniform(rng, l.min, l.max))
       const x1 = x0 + step <= l.max ? x0 + step : x0 - step

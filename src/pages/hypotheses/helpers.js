@@ -14,7 +14,7 @@ import { lvtComponents } from '../../engine/lvt-module.js'
 import { LVT_PROVENANCE } from '../../engine/lvt-snapshot.js'
 import { MICROSIM_SNAPSHOT } from '../../engine/microsim-snapshot.js'
 import { START_YEAR, HORIZONS, projectScenario, crisisYears } from '../../engine/project.js'
-import { fmt, isFlagged, paramRange, BLOCK_LABELS } from '../budget/helpers.js'
+import { fmt, isFlagged, paramRange, yearlyNote, BLOCK_LABELS } from '../budget/helpers.js'
 import { crisisPhrase } from '../budget/warnings.js'
 
 const APU_BLOCK_SPECS = [
@@ -124,7 +124,7 @@ export function buildLeverCatalog(P) {
     const startYear = l.defaultRamp ? START_YEAR + l.defaultRamp.start : START_YEAR + 1
     const fullYear = l.defaultRamp ? startYear + l.defaultRamp.years - 1 : startYear
     let rampText = l.defaultRamp
-      ? `Dès ${startYear}, rampe ${l.defaultRamp.years} ans (plein effet ${fullYear})`
+      ? l.defaultRamp.years === 1 ? `Entière dès ${startYear}` : `Dès ${startYear}, rampe ${l.defaultRamp.years} ans (plein effet ${fullYear})`
       : `Plein effet dès ${startYear}`
     if (l.defaultRampDown) {
       const downStart = START_YEAR + l.defaultRampDown.start
@@ -138,7 +138,8 @@ export function buildLeverCatalog(P) {
       unite: l.unite,
       min: l.min,
       max: l.max,
-      unitYield: l.nonLineaire ? null : staticYield(l, 1, P),
+      unitYield: l.nonLineaire || l.noteAnnuelle ? null : staticYield(l, 1, P),
+      parAnnee: l.noteAnnuelle ? yearlyNote(l, P) : null,
       fullYield: l.nonLineaire ? staticYield(l, l.max, P) : null,
       unitYieldDown: l.asymmetric ? staticYield(l, -1, P) : null,
       blocsLabel: formatBlocks(l, P),
@@ -201,6 +202,7 @@ export const PARAM_GROUP_DEFS = [
   { id: 'infl', titre: 'Inflation endogène et répercussion TVA (options avancées)', match: (id) => id.startsWith('infl.') },
   { id: 'comp', titre: 'Réaction comportementale et fiscalité (E3)', match: (id) => id.startsWith('comp.') },
   { id: 'ia', titre: 'Gains de l\'intelligence artificielle (option, non comptés par défaut)', match: (id) => id.startsWith('ia.') },
+  { id: 'capi', titre: 'Retraites par capitalisation (CapiModel)', match: (id) => id.startsWith('capi.') },
   { id: 'assiette', titre: 'Assiettes qui ne suivent pas le PIB (énergie, successions, fortune)', match: (id) => id.startsWith('assiette.') },
   { id: 'offre', titre: 'Effets d\'offre (E5)', match: (id) => id.startsWith('offre.') },
   { id: 'lvt', titre: 'Module taxe sur la valeur du sol (D11, D12)', match: (id) => id.startsWith('lvt.') },

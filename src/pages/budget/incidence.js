@@ -5,6 +5,9 @@
 import { LEVER_BY_ID } from '../../engine/levers.js'
 import { LVT_BASE_FONCIERE } from '../../engine/lvt-snapshot.js'
 
+/** Mention affichée dès que la capitalisation est choisie. */
+const CAPI_NOTE = 'Retraites par capitalisation : le montant inscrit aux revenus d\'activité n\'est pas un gain de pouvoir d\'achat. Les cotisations sont versées sur un compte bloqué jusqu\'à la retraite, au lieu de financer les pensions actuelles. Les moyennes par ménage et par emploi, quand elles sont affichées, ne comptent pas ces montants.'
+
 const COMPANIES_LAND_SHARE = (LVT_BASE_FONCIERE.companiesSharePct ?? 31.2) / 100
 const HOUSEHOLDS_LAND_SHARE = 1 - COMPANIES_LAND_SHARE
 
@@ -98,6 +101,7 @@ export function payerSharesForInstrument(id, P) {
     case 'plancher_2m':
     case 'services_domicile':
     case 'dons':
+    case 'capi_prelevements':
       return { G1: 0, G2: 0, G3: 1, G4: 0, G5: 0 }
     case 'is':
     case 'cotis_patronales':
@@ -111,6 +115,7 @@ export function payerSharesForInstrument(id, P) {
       return { G1: 0, G2: 0, G3: menages, G4: 1 - menages, G5: 0 }
     }
     case 'heures_sup':
+    case 'capitalisation': // cotisations versées sur un compte bloqué : pas un gain de pouvoir d'achat
       return { G1: 1, G2: 0, G3: 0, G4: 0, G5: 0 }
     // Familles avec enfants : rattachées aux revenus d'activité
     case 'plafond_qf':
@@ -257,17 +262,22 @@ export function computeIncidenceAtYear(result, t, P, { lvtScenario = null, lvtCo
   const emploisM = P['demog.emploi.2025']
   const retraitesM = P['demog.retraites_droit_direct.2023']
 
-  const householdsDirectMd = payerAcc.G1.exAnte + payerAcc.G2.exAnte + payerAcc.G3.exAnte
+  // Capitalisation : cotisations déplacées vers un compte bloqué. Dans le total, mais hors des moyennes par ménage ou par emploi.
+  const capiMd = (row.byInstrument?.capitalisation?.exAnte ?? 0) + (row.byInstrument?.capi_prelevements?.exAnte ?? 0)
+  const horsCapi = (g) => payerAcc[g].exAnte - ['capitalisation', 'capi_prelevements']
+    .reduce((s, id) => s + (row.byInstrument?.[id]?.exAnte ?? 0) * payerSharesForInstrument(id, P)[g], 0)
+  const g1Md = horsCapi('G1')
+  const householdsDirectMd = g1Md + horsCapi('G2') + horsCapi('G3')
   const irMd = row.byInstrument?.ir?.exAnte ?? 0
   const cotisMd = row.byInstrument?.cotis_patronales?.exAnte ?? 0
   const pensionIdxMd = row.byInstrument?.indexation_pensions?.exAnte ?? 0
 
   const benchmarks = []
-  if (entries.length > 0 && menagesM > 0) {
+  if (entries.some(([id]) => !LEVER_BY_ID[id]?.noteAnnuelle) && menagesM > 0) {
     benchmarks.push({
       id: 'total_per_household',
       label: `Ensemble des mesures ramené à ${menagesM.toFixed(1).replace('.', ',')} M de ménages`,
-      valueEur: (totalExAnte * 1000) / menagesM,
+      valueEur: ((totalExAnte - capiMd) * 1000) / menagesM,
       unit: '€/ménage/an',
       caveat: 'Moyenne purement comptable incluant l\'IS, les cotisations employeurs et les services publics (ne mesure pas le revenu disponible médian).',
     })
@@ -291,11 +301,11 @@ export function computeIncidenceAtYear(result, t, P, { lvtScenario = null, lvtCo
       caveat: 'DGFiP Stat n° 53 (nov. 2026) : 52,3 % des foyers fiscaux ne sont pas imposés au barème ; le dernier dixième acquitte 67,5 % de l\'IR au barème et le centile supérieur 24,1 %.',
     })
   }
-  if ((Math.abs(payerAcc.G1.exAnte) > 0.05 || hasCotis) && emploisM > 0) {
-    const numMd = hasCotis && Math.abs(payerAcc.G1.exAnte) < 0.05 ? cotisMd : payerAcc.G1.exAnte
+  if ((Math.abs(g1Md) > 0.05 || hasCotis) && emploisM > 0) {
+    const numMd = hasCotis && Math.abs(g1Md) < 0.05 ? cotisMd : g1Md
     benchmarks.push({
       id: 'g1_per_job',
-      label: hasCotis && Math.abs(payerAcc.G1.exAnte) < 0.05
+      label: hasCotis && Math.abs(g1Md) < 0.05
         ? `Cotisations patronales rapportées à ${emploisM.toFixed(1).replace('.', ',')} M d'emplois`
         : `Revenus d'activité (G1) par emploi (${emploisM.toFixed(1).replace('.', ',')} M)`,
       valueEur: (numMd * 1000) / emploisM,
@@ -330,6 +340,7 @@ export function computeIncidenceAtYear(result, t, P, { lvtScenario = null, lvtCo
     pillars,
     payers,
     lvtShift,
+    capiNote: Math.abs(capiMd) > 0.05 ? CAPI_NOTE : null,
     benchmarks,
     stageB,
   }

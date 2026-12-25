@@ -1,14 +1,14 @@
 // Export « Note de synthèse » (Markdown GFM + données structurées pour l'impression A4).
 // Fonctions pures sans dépendance externe, conformes CSP (vercel.json) et CWE-74 (assainissement URL & cellules).
 
-import { LEVERS, effectiveRampFor, lvtActifs } from '../../engine/levers.js'
+import { LEVERS, LEVER_BY_ID, effectiveRampFor, lvtActifs } from '../../engine/levers.js'
 import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
 import { PARAM_BY_ID, resolveParams } from '../../engine/params.js'
 import { HORIZONS, START_YEAR } from '../../engine/project.js'
 import { LVT_MODULE } from '../../engine/lvt-module.js'
 import { APP_VERSION, versionStamp } from '../../version.js'
 import {
-  OWN_CALENDAR_NOTE, replacedNote, leverSetting, readerLabels, overrideText,
+  OWN_CALENDAR_NOTE, yieldInYear, yearlyNote, replacedNote, leverSetting, readerLabels, overrideText,
   fmt,
   leverGroup,
   SUPPLY_CASES,
@@ -98,6 +98,7 @@ function describeLeverCalendar(lever, x) {
 }
 
 function measureCalendarWithPhasing(lever, x, phasingYears) {
+  if (lever.noteAnnuelle) return 'Entière dès 2027'
   if (lever.id === 'age_legal' || lever.defaultRamp || lever.defaultRampDown) {
     return describeLeverCalendar(lever, x)
   }
@@ -285,7 +286,7 @@ export function buildBriefData({
     const x = values?.[l.id]
     if (typeof x !== 'number' || !Number.isFinite(x) || x === 0) continue
     const replaced = replacedNote(l, lvtActifs(lvtScenario?.code), values)
-    const yieldMd = replaced ? 0 : l.signe * l.rendement(P, x) * x
+    const yieldMd = replaced ? 0 : yieldInYear(l, x, P, N) // profil annuel : dernière année de l'horizon
     totalExAnteMd += yieldMd
     if (l.type === 'recette') grossRevMd += yieldMd
     else grossSpendMd += yieldMd
@@ -293,7 +294,7 @@ export function buildBriefData({
     else if (yieldMd < -1e-6) grossNegMd += yieldMd
 
     const fam = FAMILY_LABELS[leverGroup(l)] ?? l.type
-    let status = replaced ?? l.statut
+    let status = replaced ?? (l.noteAnnuelle ? `${l.statut} ; montant de ${START_YEAR + N}, variable selon l'année : ${yearlyNote(l, P)} (Md€, à PIB de 2025)` : l.statut)
     if (l.id === 'ir') status = `${l.statut} ; Effet d'offre de l'IR : ${SUPPLY_BY_LEVER.ir.statut}`
     else if (l.id === 'age_legal') {
       const jn = jobsNote('age_legal', x, P, ysCase)
@@ -332,6 +333,9 @@ export function buildBriefData({
     })
   }
 
+  // Profil annuel : montant de la dernière année. Les autres mesures restent comptées à plein effet, et on le dit.
+  const annuelles = measures.filter((m) => LEVER_BY_ID[m.id]?.noteAnnuelle && m.exAnteMd !== 0).length
+  const permanent = annuelles === 0 ? 'en régime permanent' : `en ${START_YEAR + N}${measures.length > annuelles ? ' (autres mesures : plein effet)' : ''}`
   const isMixedSignExec = grossPosMd > 0.05 && grossNegMd < -0.05
   const totalAbsEff = Math.abs(grossRevMd) + Math.abs(grossSpendMd)
   const revSharePct = !isMixedSignExec && totalAbsEff > 0.05 ? (Math.abs(grossRevMd) / totalAbsEff) * 100 : null
@@ -343,14 +347,14 @@ export function buildBriefData({
     execPoints.push('Aucun levier budgétaire actif (trajectoire sans mesure nouvelle).')
   } else if (isMixedSignExec) {
     execPoints.push(
-      `Effort statique net en régime permanent : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — paquet mixte : ${fmt(grossPosMd, 1, { signed: true })} Md€ de redressement / ${fmt(grossNegMd, 1, { signed: true })} Md€ d'allègements ou moyens nouveaux.`,
+      `Effort statique net ${permanent} : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — paquet mixte : ${fmt(grossPosMd, 1, { signed: true })} Md€ de redressement / ${fmt(grossNegMd, 1, { signed: true })} Md€ d'allègements ou moyens nouveaux.`,
     )
   } else if (revSharePct !== null) {
     execPoints.push(
-      `Effort statique en régime permanent : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — ${fmt(revSharePct, 0)} % recettes / ${fmt(spendSharePct, 0)} % dépenses et prestations.`,
+      `Effort statique ${permanent} : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — ${fmt(revSharePct, 0)} % recettes / ${fmt(spendSharePct, 0)} % dépenses et prestations.`,
     )
   } else {
-    execPoints.push(`Effort statique net en régime permanent : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (bascule fiscale nette proche de zéro).`)
+    execPoints.push(`Effort statique net ${permanent} : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (bascule fiscale nette proche de zéro).`)
   }
 
   if (milestoneTexts) {
@@ -450,6 +454,7 @@ export function buildBriefData({
           sharePct: g.sharePct,
         })),
         lvtShift: incidence.lvtShift,
+        capiNote: incidence.capiNote ?? null,
       }
     : null
 
@@ -506,6 +511,7 @@ export function buildBriefData({
     milestoneTexts,
     measures,
     totalExAnteMd,
+    permanent,
     trajectory,
     year1Paradox,
     stressResilience,
@@ -547,7 +553,7 @@ export function buildBriefData({
 
 /** Formate la note de synthèse en Markdown GFM propre et assaini. */
 export function formatBriefMarkdown(data) {
-  const { meta, alerts, execPoints, measures, totalExAnteMd, trajectory, year1Paradox, stressResilience, decomposition, subsectors, assumptions } = data
+  const { meta, alerts, execPoints, measures, totalExAnteMd, permanent = 'en régime permanent', trajectory, year1Paradox, stressResilience, decomposition, subsectors, assumptions } = data
   const lines = []
 
   lines.push(`# Note de synthèse — Simulation budgétaire (APU consolidées, Maastricht)`)
@@ -579,7 +585,7 @@ export function formatBriefMarkdown(data) {
     for (const m of measures) {
       lines.push(`| ${mdCell(m.titre)} | ${mdCell(m.family)} | ${mdCell(m.setting)} | ${fmt(m.exAnteMd, 1, { signed: true })} | ${mdCell(m.calendar)} | ${mdCell(m.status)} |`)
     }
-    lines.push(`| **Total ex ante en régime permanent** | | | **${fmt(totalExAnteMd, 1, { signed: true })}** | | |`)
+    lines.push(`| **Total ex ante ${permanent}** | | | **${fmt(totalExAnteMd, 1, { signed: true })}** | | |`)
   }
   lines.push('')
 
@@ -661,6 +667,7 @@ export function formatBriefMarkdown(data) {
       lines.push(`- ${mdCell(`${g.id} — ${g.titre}`)} : ${fmt(g.exAnte, 1, { signed: true })} Md€ ex ante${share} · net APU ${fmt(g.exPost, 1, { signed: true })} Md€`)
     }
   }
+  if (subsectors.incidence?.capiNote) lines.push('', mdCell(subsectors.incidence.capiNote))
   if (subsectors.stageB && subsectors.stageB.deciles?.length > 0) {
     const sb = subsectors.stageB
     lines.push('')
