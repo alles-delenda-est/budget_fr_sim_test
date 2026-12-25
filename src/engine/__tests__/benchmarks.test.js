@@ -83,7 +83,7 @@ describe('1. Gouvernement — RESF 2027 et PLF 2027 : plausibilité de la décom
     'macro.pi.2026': 2.1,
     'macro.pi.2027': 1.8,
     'macro.pi.long': 1.8,
-    'ref.derive.b_autres': 0,
+    'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0,
     'dette.beta': 0,
     // Homogénéité : le solde primaire RESF injecté intègre déjà les retraites (COR plat).
     ...SPB_RESF,
@@ -227,7 +227,7 @@ describe('2. Cour des comptes (juin 2026) : plausibilité de la décomposition (
     for (const band of SPRING_BAND) {
       const ov = {
         'dette.beta': 0,
-        'ref.derive.b_autres': 0,
+        'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0,
         ...SPB_RESF, // solde primaire de 2026 maintenu, moins la dérive
         ...curve(band.yBtf, band.yMid, band.yLong),
       }
@@ -255,7 +255,7 @@ describe('2. Cour des comptes (juin 2026) : plausibilité de la décomposition (
     }
 
     // Borne haute uniforme 3,9 % (β = 0) : 2026 ≈ 77,0 Md€ (2,50 % vs 77,4 Md€ / 2,5 % Cour), 2029 ≈ 117,4 Md€
-    const rUnif = projectScenario({ overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, ...SPB_RESF, ...flatYields(3.9) } })
+    const rUnif = projectScenario({ overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0, ...SPB_RESF, ...flatYields(3.9) } })
     expect(rowOf(rUnif, 2026).interest).toBeCloseTo(77.0, 0)
     expect(pct(rowOf(rUnif, 2026).interestRatio)).toBeCloseTo(2.5, 1)
     expect(rowOf(rUnif, 2029).interest).toBeGreaterThan(P['cmp.cour.interets.2029'])
@@ -267,7 +267,7 @@ describe('2. Cour des comptes (juin 2026) : plausibilité de la décomposition (
     const res = projectScenario({
       overrides: {
         'dette.beta': 0,
-        'ref.derive.b_autres': 0,
+        'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0,
         ...curve(2.5, 3.4, 3.9),
         ...spb2026Only(-2.5), // solde primaire de printemps de la Cour
       },
@@ -294,7 +294,7 @@ describe('3. Commission européenne — prévisions d\'automne 2026 (ip348_en.pd
     'macro.pi.2026': 2.6,
     'macro.pi.2027': 2.9,
     ...spb2026Only(P['cmp.ce.solde.2026'] + P['cmp.ce.interets.2026']), // −2,9 %
-    'ref.derive.b_autres': 0,
+    'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0,
     'dette.beta': 0,
     // Homogénéité : le solde primaire CE injecté intègre déjà les retraites (COR plat).
     'ref.derive.a_retraites': FLAT_COR,
@@ -355,30 +355,30 @@ describe('4. Commission européenne — Debt Sustainability Monitor 2025 : plaus
   // - Courbe annuelle des rendements de la fiche pays DSM : non trouvée → sensibilité sur i* ∈ [3,3 % ; 3,8 %] (millésime automne 2025).
   const DSM_DEBT_2025_MD = P['base.pib.2025'] * (P['cmp.dsm.dette.2025'] / 100)
 
-  it('décomposition pas à pas de l\'écart de +5,6 pt en 2036 (149,6 % moteur vs 144,0 % DSM)', () => {
+  it('décomposition pas à pas de l\'écart de +6,7 pt en 2036 (150,7 % moteur vs 144,0 % DSM)', () => {
     const s0Default = rowOf(projectScenario({ horizon: 'dixAns' }), 2036)
     const s1NoBeta = rowOf(projectScenario({ horizon: 'dixAns', overrides: { 'dette.beta': 0 } }), 2036)
-    const s1bNoBAutres = rowOf(projectScenario({ horizon: 'dixAns', overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0 } }), 2036)
+    const s1bNoBAutres = rowOf(projectScenario({ horizon: 'dixAns', overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0 } }), 2036)
     const s2NoAgeing = rowOf(projectScenario({
       horizon: 'dixAns',
-      overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR },
+      overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR },
     }), 2036)
     // Solde primaire constant dès 2026, comme le DSM : la référence le fait passer de −2,98 % en 2026 à −2,47 % en 2028 (Commission, automne 2026).
-    const HOMOGENE = { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR }
+    const HOMOGENE = { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR }
     const at = (overrides) => rowOf(projectScenario({ horizon: 'dixAns', overrides: { ...HOMOGENE, ...overrides } }), 2036)
     const s2bFlat2026 = at(spb2026Only(P['ref.spb'][2026]))
     const RECALE = { 'base.dette.2025': DSM_DEBT_2025_MD }
     const s3Recal2025 = at(RECALE)
 
-    // Étape 0 : écart initial +5,61 pt (déficits de la Commission jusqu'en 2028, i* = 4,0 %, b_autres = +0,03 pt/an, vieillissement).
+    // Étape 0 : écart initial +6,74 pt (déficits de la Commission jusqu'en 2028, i* = 4,0 %, b_autres = +0,03 pt/an, taxes fossiles, vieillissement).
     // Il valait +18,60 pt avant le 24 déc. 2026 (solde 2026 du RESF maintenu, CEBGE retirée, i* = 4,39 %).
-    expect(pct(s0Default.debtRatio) - P['cmp.dsm.dette.2036']).toBeCloseTo(5.61, 1)
+    expect(pct(s0Default.debtRatio) - P['cmp.dsm.dette.2036']).toBeCloseTo(6.74, 1)
 
-    // Étape 1 : suppression de la prime endogène β = 3 → 0 (−1,91 pt)
-    expect(pct(s1NoBeta.debtRatio - s0Default.debtRatio)).toBeCloseTo(-1.91, 1)
+    // Étape 1 : suppression de la prime endogène β = 3 → 0 (−1,95 pt)
+    expect(pct(s1NoBeta.debtRatio - s0Default.debtRatio)).toBeCloseTo(-1.95, 1)
 
-    // Étape 1bis : suppression de la dérive hors vieillissement b_autres = 0,03 → 0 (−1,11 pt)
-    expect(pct(s1bNoBAutres.debtRatio - s1NoBeta.debtRatio)).toBeCloseTo(-1.11, 1)
+    // Étape 1bis : suppression de la dérive hors vieillissement : b_autres = 0,03 → 0 (−1,11 pt) et pertes de taxes fossiles (−1,09 pt)
+    expect(pct(s1bNoBAutres.debtRatio - s1NoBeta.debtRatio)).toBeCloseTo(-2.20, 1)
 
     // Étape 2 : suppression du vieillissement (+0,66 pt : après 2028, la baisse des retraites prévue par le COR jusqu'en 2033 l'emporte sur la santé)
     expect(pct(s2NoAgeing.debtRatio - s1bNoBAutres.debtRatio)).toBeCloseTo(0.66, 1)
@@ -408,7 +408,7 @@ describe('4. Commission européenne — Debt Sustainability Monitor 2025 : plaus
   it('l\'écart résiduel (+1 à +5 pt au-delà de 144,0 %) est expliqué par le millésime de SPB 2026 (−2,5 % CE vs −2,8 % RESF) ou la croissance nominale de long terme', () => {
     const dsmBaseOv = {
       'dette.beta': 0,
-      'ref.derive.b_autres': 0,
+      'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0,
       'ref.derive.a_sante': 0,
       'ref.derive.a_retraites': FLAT_COR,
       ...SPB_RESF, // homogénéité DSM : solde primaire structurel constant
@@ -462,7 +462,7 @@ describe('5. Synthèse (plausibilité, non validation) : chaque écart aux repè
       overrides: {
         'macro.g.2026': 0.5, 'macro.g.2027': 1.0, 'macro.g.potentielle': 1.2,
         'macro.pi.2026': 2.1, 'macro.pi.2027': 1.8, 'macro.pi.long': 1.8,
-        'ref.derive.b_autres': 0,
+        'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0,
         'dette.beta': 0, ...curve(3.0, 3.8, 4.3),
         ...SPB_RESF, 'ref.derive.a_retraites': FLAT_COR, // homogénéité : le solde RESF injecté intègre les retraites
       },
@@ -474,7 +474,7 @@ describe('5. Synthèse (plausibilité, non validation) : chaque écart aux repè
     // 2) Cour des comptes 2029 (la référence par défaut en est désormais aussi proche : 0,3 pt)
     const courLike = projectScenario({
       // homogénéité : solde primaire de printemps de la Cour
-      overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, ...curve(2.5, 3.4, 3.9), ...spb2026Only(-2.5) },
+      overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0, ...curve(2.5, 3.4, 3.9), ...spb2026Only(-2.5) },
     })
     expect(Math.abs(pct(rowOf(courLike, 2029).debtRatio) - P['cmp.cour.dette.2029_derive']))
       .toBeLessThan(0.5)
@@ -483,7 +483,7 @@ describe('5. Synthèse (plausibilité, non validation) : chaque écart aux repè
     const ceLike = projectScenario({
       overrides: {
         'macro.g.2026': 0.4, 'macro.g.2027': 0.6, 'macro.pi.2026': 2.6, 'macro.pi.2027': 2.9,
-        ...spb2026Only(-2.9), 'ref.derive.b_autres': 0, 'dette.beta': 0, ...flatYields(octoberCurvePct(P)),
+        ...spb2026Only(-2.9), 'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0, 'dette.beta': 0, ...flatYields(octoberCurvePct(P)),
         'ref.derive.a_retraites': FLAT_COR, // homogénéité : le solde CE injecté intègre les retraites
       },
       modules: [{ module: primaryShiftModule(0.5), levers: {} }],
@@ -494,7 +494,7 @@ describe('5. Synthèse (plausibilité, non validation) : chaque écart aux repè
     const dsmLike = projectScenario({
       horizon: 'dixAns',
       overrides: {
-        'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR,
+        'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR,
         'base.dette.2025': P['base.pib.2025'] * (P['cmp.dsm.dette.2025'] / 100),
         ...spb2026Only(-2.5), ...flatYields(3.5),
       },
@@ -515,7 +515,7 @@ describe('instantanés de non-régression (valeurs actuelles du moteur, sans chi
     expect(pct(rowOf(def, 2026).debtRatio)).toBeCloseTo(118.0, 1)
     expect(pct(rowOf(def, 2027).debtRatio)).toBeCloseTo(119.8, 1)
     expect(pct(rowOf(def, 2029).debtRatio)).toBeCloseTo(124.6, 1)
-    expect(pct(rowOf(def, 2036).debtRatio)).toBeCloseTo(149.6, 1)
+    expect(pct(rowOf(def, 2036).debtRatio)).toBeCloseTo(150.7, 1)
   })
 
   it('référence par défaut : intérêts 2029 (119,3 Md€) et dette 2029 (124,6 %)', () => {
@@ -526,7 +526,7 @@ describe('instantanés de non-régression (valeurs actuelles du moteur, sans chi
 
   it('cascade DSM, étape 4 : dette 2036 à i* uniforme 3,3 / 3,5 / 3,8 % (145,0 / 146,7 / 149,4 %)', () => {
     const ov = (iPct) => ({
-      'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR, ...SPB_RESF,
+      'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.accises_fossiles': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR, ...SPB_RESF,
       'base.dette.2025': P['base.pib.2025'] * (P['cmp.dsm.dette.2025'] / 100), ...flatYields(iPct),
     })
     expect(pct(rowOf(projectScenario({ horizon: 'dixAns', overrides: ov(3.3) }), 2036).debtRatio)).toBeCloseTo(145.0, 1)

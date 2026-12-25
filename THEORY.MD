@@ -39,13 +39,14 @@ against 0.45 % of GDP); without, they were about half.
 **Three models, one "France without reform" (since 24 Dec 2026).** A reform is judged against the no-reform path, so
 two sites with different paths give different verdicts on the same reform. Until 2028 the reference takes the European
 Commission's deficits (5.5, 5.4, 5.7 % of GDP); the 2027 figure already counts draft-budget measures worth about 0.8 % of
-GDP, so it is not pure "unchanged policy". After 2028 only ageing and a small drift in other spending move the balance. New debt
+GDP, so it is not pure "unchanged policy". After 2028 three things move the balance: ageing, a small drift in other spending, and fuel and gas
+taxes that fade as fossil use falls (half a point of GDP by 2050; nearly one if climate targets are met). New debt
 costs 4.0 % before the risk margin, not the 4.39 % of the October 2026 market: one month of markets is not a 30-year assumption.
 This is the only place where an official forecast is an input and not a comparison.
 
 **Debt does not grow for ever: it ends in a restructuring (since 24 Dec 2026).** Showing 370 % of GDP in 2056 described a world
 that cannot exist, because no one would lend. The model now stops at the year when debt passes 250 % of GDP or new debt costs
-14.5 %: around 2049 without reform, 2044 if markets panic. What a reform changes is then the date of the crisis, or whether
+14.5 %: around 2049 without reform, 2043 if markets panic. What a reform changes is then the date of the crisis, or whether
 there is one. The thresholds are chosen, shared with CapiModel, and not estimated; only the slope of 3 basis points comes from studies.
 
 **Demand effects of transfers are asymmetric.** A pension cut reaches households with a higher propensity to
@@ -97,8 +98,8 @@ hand, and with tests that pin the central values.
 
 ## Open questions
 
-- The no-reform path assumes fuel-tax receipts keep pace with GDP. Official work says they fade (about one point of GDP by 2050
-  if climate targets are met). Leaving that out flatters the path; adding it changes all three models, so the owner decides.
+- Fading fuel taxes assume rates follow prices. Frozen in euros, as fuel rates have been, the loss by 2050 is nearer 0.7 than 0.5 point.
+  `france-2040-sim` does not count this loss yet, so the two no-reform paths differ by 2.5 points of debt in 2040 until it does.
 - The 2 % minimum tax on very large fortunes: 60 % lost to reactions is a placeholder between two camps, not a finding.
 
 - Income tax sits near break-even: a cut recovers about 80 % of its cost, and the sign flips within the range. The

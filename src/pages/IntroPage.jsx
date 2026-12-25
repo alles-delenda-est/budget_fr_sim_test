@@ -255,7 +255,8 @@ export default function IntroPage({ navigateTo }) {
             dépenses <code>ref.derive.b_autres</code> de {fmt(P['ref.derive.b_autres'], 2)} point de PIB par an (fourchette{' '}
             {fmt(PARAM_BY_ID['ref.derive.b_autres'].low, 2)} à {fmt(PARAM_BY_ID['ref.derive.b_autres'].high, 2)}, statut «{' '}
             {statusOf('ref.derive.b_autres')} », estimation interne Eurostat 1995–2024 documentée dans la vue avancée de
-            l'onglet Hypothèses) ; la croissance et l'inflation 2026–2027 ont le statut «{' '}
+            l'onglet Hypothèses), et la baisse des taxes sur les carburants et le gaz à mesure que la consommation d'énergies fossiles
+            recule (<code>ref.accises_fossiles</code>, environ un demi-point de PIB de recettes en moins en 2050) ; la croissance et l'inflation 2026–2027 ont le statut «{' '}
             {statusOf('macro.g.2026', 'macro.g.2027', 'macro.pi.2026', 'macro.pi.2027')} ».
           </li>
           <li>

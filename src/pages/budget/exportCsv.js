@@ -31,7 +31,7 @@ export const COLUMNS = [
   'PIB scénario (Md€)', 'Solde scénario (% du PIB)', 'Dette scénario (% du PIB)', 'Intérêts scénario (Md€)', 'Chômage scénario (%)',
   'PIB référence (Md€)', 'Solde référence (% du PIB)', 'Dette référence (% du PIB)', 'Intérêts référence (Md€)', 'Chômage référence (%)',
   'Écart de solde total (Md€)',
-  'Cause : hypothèses macroéconomiques (Md€)',
+  'Cause : hypothèses macroéconomiques et énergies fossiles (Md€)',
   'Cause : mesures, effet statique (Md€)', 'Cause : réaction comportementale et reports (Md€)', 'Cause : demande (Md€)',
   'Cause : effets d\'offre (Md€)', 'Cause : inflation endogène (Md€)', 'Cause : intérêts (Md€)',
 ]
@@ -41,7 +41,7 @@ export const COLUMNS_VS_A = [
   'PIB scénario B (Md€)', 'Solde scénario B (% du PIB)', 'Dette scénario B (% du PIB)', 'Intérêts scénario B (Md€)', 'Chômage scénario B (%)',
   'PIB scénario A (Md€)', 'Solde scénario A (% du PIB)', 'Dette scénario A (% du PIB)', 'Intérêts scénario A (Md€)', 'Chômage scénario A (%)',
   'Écart de solde total B − A (Md€)',
-  'Cause : hypothèses macroéconomiques (Md€)',
+  'Cause : hypothèses macroéconomiques et énergies fossiles (Md€)',
   'Cause : mesures, effet statique (Md€)', 'Cause : réaction comportementale et reports (Md€)', 'Cause : demande (Md€)',
   'Cause : effets d\'offre (Md€)', 'Cause : inflation endogène (Md€)', 'Cause : intérêts (Md€)',
 ]

@@ -16,7 +16,7 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
   - **Crise de la dette** : restructuration forcée quand la dette dépasse `250 %` du PIB ou quand un emprunt nouveau coûte `14,5 %` ; les courbes s'arrêtent cette année-là. Une option montre la même chose si les marchés paniquent. Même règle que CapiModel (dette comparée au seuil en fin d'année, et non en début d'année).
 - **Simulateur budgétaire** : tableau du solde, de la dette et du PIB **dans 1, 5, 10 et 30 ans**, 6 scénarios types **neutres** (dont le comparateur macroéconomique RESF 2027), module minimal **Taxe sur la valeur du sol (LVT)** (`estimé (analyse interne)`, inactif par défaut, `yields.json` LVTShift importé à un commit épinglé), décomposition exacte de l'écart de solde par cause, ventilation sur les 3 blocs APU, **URL partageables** et **export CSV** (séparateur `;`, protection anti-injection).
 - **Simulateur retraites** : variantes de productivité du **COR (juin 2026)** et de dérive santé/dépendance (**Commission européenne 2024**), leviers retenus pour la version 0.9 (`age_legal` 62–67 ans recalibré sur sources primaires avec effet d'offre emploi seniors, emplois implicites et 20 % de reports sociaux, `indexation_pensions`), préréglage **Comptes notionnels (NDC, dès 2028)** (`NDC_MODULE`, forme réduite `estimé (analyse interne)`, confiance basse, décision D8) et mesure désactivée (`plafonnement_pensions`).
-- **Onglet Hypothèses & Paramètres** : source unique de vérité lisant 100 % des 349 paramètres, statuts (`sourcé`, `sourcé (fourchette), centre choisi`, `estimé (littérature)`, `estimé (analyse interne)`, etc. ; `0` paramètre `de mémoire`, `à collecter` ou `à valider`), fourchettes, vue avancée repliable détaillant la méthodologie des dérivations internes (`ref.derive.b_autres`, `dem.m.prestations`, `lvt.capi.part`, barème IR par tranche) et 4 questions ouvertes aux relecteurs.
+- **Onglet Hypothèses & Paramètres** : source unique de vérité lisant 100 % des 351 paramètres, statuts (`sourcé`, `sourcé (fourchette), centre choisi`, `estimé (littérature)`, `estimé (analyse interne)`, etc. ; `0` paramètre `de mémoire`, `à collecter` ou `à valider`), fourchettes, vue avancée repliable détaillant la méthodologie des dérivations internes (`ref.derive.b_autres`, `dem.m.prestations`, `lvt.capi.part`, barème IR par tranche) et 4 questions ouvertes aux relecteurs.
 
 ## Pile technique
 
@@ -42,7 +42,7 @@ npm run export:assumptions          # régénère public/data/economic-assumptio
 ```text
 src/
 ├── engine/                     # Moteur de projection v2 (pur JS, sans React)
-│   ├── params.js               # Catalogue unique des 349 paramètres (PARAMS), dont le barème de l'IR par tranche (offre.ir.*)
+│   ├── params.js               # Catalogue unique des 351 paramètres (PARAMS), dont le barème de l'IR par tranche (offre.ir.*)
 │   ├── levers.js               # 42 leviers actifs + 2 leviers structurels désactivés
 │   ├── supply.js               # Effets d'offre E5 (σ calculé fiscal + σ décidé) et θ_non_réel
 │   ├── unemployment.js         # Chômage E12 : taux structurel, écart transitoire, effets des mesures
@@ -80,4 +80,4 @@ Pour l'architecture détaillée et les conventions de contribution, voir [ARCHIT
 - **Inflation exogène** : trajectoire issue des prévisionnistes indépendants, sans boucle prix-salaires.
 - **Multiplicateurs d'expansion uniquement** : pas de changement automatique de régime en récession.
 - **Crise de la dette simplifiée** : prime de risque linéaire puis restructuration à des seuils choisis, sans effet sur le PIB ni sur les banques, et sans aide de la BCE.
-- **Transparence de la collecte** : 104 paramètres sont des estimations ou des valeurs choisies par nous, utilisées dans le calcul et marquées comme telles dans toute l'interface, avec leur origine (97 `estimé (analyse interne)`, 7 `estimé (littérature)`), en attendant la revue des économistes (voir `docs/model-note.md` §10–§12 ; 0 paramètre `de mémoire`, `à collecter` ou `à valider` restant).
+- **Transparence de la collecte** : 104 paramètres sont des estimations ou des valeurs choisies par nous, utilisées dans le calcul et marquées comme telles dans toute l'interface, avec leur origine (95 `estimé (analyse interne)`, 9 `estimé (littérature)`), en attendant la revue des économistes (voir `docs/model-note.md` §10–§12 ; 0 paramètre `de mémoire`, `à collecter` ou `à valider` restant).

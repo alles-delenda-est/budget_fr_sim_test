@@ -4,7 +4,7 @@
 
 import { resolveParams, interpolateSeries } from './params.js'
 import { aiLevel } from './ai.js'
-import { BLOCKS, LEVER_BY_ID, leversToInstruments, lvtActifs } from './levers.js'
+import { BLOCKS, LEVER_BY_ID, assietteFossile, leversToInstruments, lvtActifs } from './levers.js'
 import { runModule } from './modules.js'
 import { coreSupplyLines } from './supply.js'
 import { structuralRate, transitoryGap, unemploymentLines, wedgeEmploymentLines, thetaNetOfEmployment } from './unemployment.js'
@@ -237,13 +237,16 @@ function project(options, { isCredible = () => false, noPremium = false }) {
   const lastAnchorT = Math.max(0, Math.max(...Object.keys(P['ref.spb']).map(Number)) - START_YEAR)
   const corAt = (y) => interpolateSeries(P['ref.derive.a_retraites'], y)
   const share = (kind, b) => P[`bloc.part_${kind}.${SECU[b]}`]
-  // Dérive d(t) = dA + dB mesurée depuis l'année de base 2025 (note, D7) ; (a) retraites (écart COR à 2025) + santé -> sécurité sociale ;
+  // Dérive d(t) = dA + dB + dC mesurée depuis l'année de base 2025 (note, D7) ; (a) retraites (écart COR à 2025) + santé -> sécurité sociale ;
   // (b) autres dépenses -> au prorata des dépenses des blocs ; les trajectoires santé et (b) sont des placeholders à 0.
   // INTERPRÉTATION : le solde primaire de référence est ancré jusqu'à la dernière année de ref.spb (2028), qui contient déjà la dérive
   // depuis 2025 ; on ne retranche ensuite que l'écart d(t) − d(2028) pour ne pas la compter deux fois. d(t) est publié depuis 2025.
   const BASE_YEAR = START_YEAR - 1
   const driftA = (t) => (corAt(START_YEAR + t) - corAt(BASE_YEAR)) / 100 + P['ref.derive.a_sante'] / 100 * (t + 1)
   const driftB = (t) => (P['ref.derive.b_autres'] / 100) * (t + 1)
+  // (c) taxes existantes sur les énergies fossiles : même assiette que les mesures (assiette.fossile), donc même choix du lecteur.
+  const driftC = (t) => (P['ref.accises_fossiles'] / P['base.pib.2025']) * (1 - assietteFossile(P, t))
+  const partC = { centrales: 1 - P['ref.accises_fossiles.part_locale'], securiteSociale: 0, locales: P['ref.accises_fossiles.part_locale'] }
 
   const g = (t) => (t === 0 ? P['macro.g.2026'] : t === 1 ? P['macro.g.2027'] : P['macro.g.potentielle']) / 100
   const pi = (t) => (t === 0 ? P['macro.pi.2026'] : t === 1 ? P['macro.pi.2027'] : P['macro.pi.long']) / 100
@@ -364,7 +367,9 @@ function project(options, { isCredible = () => false, noPremium = false }) {
     // E2/E3/E8 par bloc
     const dA = driftA(t)
     const dB = driftB(t)
+    const dC = driftC(t)
     const tAnchor = Math.min(t, lastAnchorT) // jusqu'à cette année, l'ancrage contient la dérive
+    const fossilLoss = dC - driftC(tAnchor) // recettes en moins depuis l'ancrage, part du PIB
     const blk = {}
     let exAnteTot = 0
     let behavTot = 0
@@ -374,7 +379,7 @@ function project(options, { isCredible = () => false, noPremium = false }) {
     let stabTot = 0
     const perInstrument = {}
     for (const b of BLOCKS) {
-      const refShare = spbAt(t) * share('primaire', b) - (b === 'securiteSociale' ? dA - driftA(tAnchor) : 0) - (dB - driftB(tAnchor)) * share('depenses', b)
+      const refShare = spbAt(t) * share('primaire', b) - (b === 'securiteSociale' ? dA - driftA(tAnchor) : 0) - (dB - driftB(tAnchor)) * share('depenses', b) - fossilLoss * partC[b]
       const ref = refShare * Yb
       refExogTot += refShare * YbExog
       let exAnte = 0
@@ -403,12 +408,12 @@ function project(options, { isCredible = () => false, noPremium = false }) {
     const primary = BLOCKS.reduce((s, b) => s + blk[b].primary, 0)
     // Recettes publiques (Md€), grandeur d'AFFICHAGE : le moteur n'a pas de série de recettes (il raisonne en solde primaire).
     // Dérivée ainsi : recettes de référence (part de recettes APU dans le PIB de 2025 × PIB, élasticité unitaire, comme la référence)
-    // + effet ex post (après θ) des seuls leviers de recette. Les leviers de dépense et les modules n'y figurent pas.
+    // − taxes perdues sur les énergies fossiles + effet ex post (après θ) des seuls leviers de recette. Les leviers de dépense et les modules n'y figurent pas.
     // Cohérence : cette série d'affichage prend la part de TOUTES les recettes APU dans le PIB (base.recettes.apu / base.pib.2025 ≈ 0,522, élasticité
     // unitaire) alors que le solde passe l'écart de PIB par ε (0,6, demande) et ε_offre (0,436, offre). L'écart sur X (intérêts / recettes) est ≤ 2 %
     // en valeur relative ; il est assumé, la série n'entre ni dans le solde ni dans la dette.
     // Elle sert au seul indicateur « intérêts / recettes » des avertissements ; elle n'entre jamais dans le solde ni dans la dette.
-    const revenue = (P['base.recettes.apu'] / P['base.pib.2025']) * Y
+    const revenue = (P['base.recettes.apu'] / P['base.pib.2025']) * Y - fossilLoss * Yb
       + Object.entries(perInstrument).reduce((sum, [id, v]) => sum + (LEVER_BY_ID[id]?.type === 'recette' ? v.exPost : 0), 0) + indexationTot // les prestations indexées sont une dépense, pas une recette en moins
     const balance = primary - INT
     // E11 : dette
@@ -439,7 +444,7 @@ function project(options, { isCredible = () => false, noPremium = false }) {
       balance, balanceRatio: balance / Y, primaryBalance: primary, primaryBalanceRatio: primary / Y,
       refPrimaryExog: refExogTot,
       revenue, interest: INT, interestRatio: INT / Y, avgRate: iAvg, newRate: iNew, riskPremium: premium, premiumCredited: credited, rateCapped,
-      debt: D, debtRatio: ratio, unemployment: u, uStar, uGap, uReforms, uDemand, byInstrument: perInstrument, driftA: dA, driftB: dB, issuanceRate: iStar,
+      debt: D, debtRatio: ratio, unemployment: u, uStar, uGap, uReforms, uDemand, byInstrument: perInstrument, driftA: dA, driftB: dB, driftC: dC, fossilLoss, issuanceRate: iStar,
       slackProb, deltaPiCpi, deltaPiDefl, inflFiscal, oatiAdj,
     })
 
@@ -487,7 +492,7 @@ function project(options, { isCredible = () => false, noPremium = false }) {
 
 export const DECOMPOSITION_LABELS = {
   refGrowth: 'Croissance de l\'économie sur le solde de référence',
-  refDrift: 'Dérive de référence (vieillissement, autres dépenses)',
+  refDrift: 'Dérive de référence (vieillissement, autres dépenses, taxes sur les énergies fossiles)',
   leviers: 'Mesures (effet ex ante)',
   comportement: 'Réactions : contribuables et prestations (θ)',
   stabilisateurs: 'Stabilisateurs automatiques (écart de PIB dû à la demande)',

@@ -76,9 +76,9 @@ export const FOSSIL_OPTIONS = [
 
 export const IA_OPTIONS = [
   { id: 'non', label: 'Non comptés (défaut)' },
-  { id: 'prudents', label: 'Prudents (+0,6 % de PIB en 2044)' },
-  { id: 'centraux', label: 'Centraux (+1,8 %)' },
-  { id: 'ambitieux', label: 'Ambitieux (+4,0 %)' },
+  { id: 'prudents', label: 'Prudents (+0,7 % de PIB en 2044)' },
+  { id: 'centraux', label: 'Centraux (+2,1 %)' },
+  { id: 'ambitieux', label: 'Ambitieux (+4,6 %)' },
 ]
 
 /** Valeur qui remplace celle du catalogue : nombre, ou dernière année d'une série (« 2050 : 0,05 … »). */
@@ -91,7 +91,7 @@ export function overrideText(v, unit = '') {
 /** Options de lecture qui s'écartent du défaut, en toutes lettres ([] sinon). */
 export const readerLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES, ia = DEFAULT_IA } = {}) => [
   ...(reactions !== DEFAULT_REACTIONS ? [`Réactions des contribuables ${reactions}`] : []),
-  ...(fossiles !== DEFAULT_FOSSILES ? ['Sortie des énergies fossiles conforme aux objectifs climatiques'] : []),
+  ...(fossiles !== DEFAULT_FOSSILES ? ['Sortie des énergies fossiles conforme aux objectifs climatiques, avec et sans mesures'] : []),
   ...(ia !== DEFAULT_IA ? [`Gains ${ia} de l'IA comptés, avec et sans mesures`] : []),
 ]
 
@@ -329,8 +329,8 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     lines.push({
       key: 'macro',
       kind: 'macro',
-      label: 'Hypothèses macroéconomiques (écart de référence)',
-      detail: 'Écart de solde primaire de référence dû aux hypothèses de croissance et d\'inflation (comparateur).',
+      label: 'Hypothèses macroéconomiques et énergies fossiles (écart de référence)',
+      detail: 'Écart de solde primaire sans mesure dû aux hypothèses de croissance et d\'inflation, ou à la consommation d\'énergies fossiles choisie (taxes sur les carburants et le gaz).',
       montant: macroRefDelta,
     })
   }
@@ -531,9 +531,9 @@ export function evaluateFiscalTargets(result, P) {
     const revShare = P['base.recettes.apu'] / P['base.pib.2025']
     const ne = [0, 1, 2, 3].map((t) => {
       const row = result.total[t]
-      // Dépense primaire de référence = recettes (part constante du PIB) − solde primaire de référence. Une mesure de recettes contenue
+      // Dépense primaire de référence = recettes (part constante du PIB, moins les taxes perdues sur les énergies fossiles) − solde primaire de référence. Une mesure de recettes contenue
       // dans la prévision de la Commission compte comme une dépense en moins, comme dans la règle européenne.
-      const refPrimSpend = (revShare - row.refPrimaryExog / row.gdpBaseExog) * row.gdpBase
+      const refPrimSpend = (revShare - (row.fossilLoss ?? 0) - row.refPrimaryExog / row.gdpBaseExog) * row.gdpBase
       const discEffort = Object.entries(row.byInstrument ?? {}).reduce((sum, [id, v]) => {
         if (id === 'taxe_valeur_sol') return sum
         if (id === 'age_legal') return sum + v.exPost
@@ -701,7 +701,7 @@ export const leverBaseParams = (l) => [
 
 export function paramIdsFor(values, result, macroId = null, stressId = null) {
   const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.taux_base', 'dette.beta', 'dette.seuil_prime', 'dette.beta_credible',
-    'dette.taux_max', 'dette.restructuration.dette', 'dette.restructuration.taux',
+    'dette.taux_max', 'dette.restructuration.dette', 'dette.restructuration.taux', 'ref.accises_fossiles', 'assiette.fossile',
     'base.chomage', 'emploi.u_star.2025', 'emploi.u_star.2040', 'emploi.prev.2027', 'emploi.prev.2029', 'emploi.ecart.annee_fermeture', 'emploi.ecart.persistance']
   if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) ids.push(...MACRO_VARIANT_BY_ID[macroId].paramIds)
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) ids.push(...STRESS_TEST_BY_ID[stressId].paramIds)

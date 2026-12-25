@@ -23,7 +23,8 @@ describe('retraites par capitalisation', () => {
   })
 
   it('même dette que france-2040-sim avec Équinoxe 2025, à 0,5 point près jusqu\'en 2040', () => {
-    const r = run({ ...BASCULE, equinoxe: 100 }).total
+    // france-2040-sim ne compte pas encore la baisse des taxes sur les énergies fossiles : comparaison sans elle.
+    const r = projectScenario({ levers: { ...BASCULE, equinoxe: 100 }, horizon: 'trenteAns', overrides: { 'ref.accises_fossiles': 0 } }).total
     for (const [year, dette] of [[2027, 130.63], [2032, 167.1], [2040, 224.94]]) expect(Math.abs(100 * r[year - 2026].debtRatio - dette), String(year)).toBeLessThan(0.5)
   })
 
@@ -70,6 +71,17 @@ describe('retraites par capitalisation', () => {
     expect(inc({ ir: 10 }).capiNote).toBeNull()
     const valeur = (levers) => inc(levers).benchmarks.find((b) => b.id === 'total_per_household').valueEur
     expect(valeur({ ...BASCULE, ir: 10 })).toBeCloseTo(valeur({ ir: 10 }), 4)
+  })
+
+  it('« Qui paie ? » : la mention reste affichée même quand coût et prélèvements se compensent', () => {
+    // Même trajectoire pour les deux flux : leur somme est nulle chaque année, alors que des centaines de Md€ se déplacent.
+    const egaux = { 'capi.prelevements': resolveParams()['capi.cout'] }
+    const r = projectScenario({ levers: BASCULE, horizon: 'trenteAns', overrides: egaux })
+    for (const t of [1, 19, 30]) {
+      const b = r.total[t].byInstrument
+      expect(b.capitalisation.exAnte + b.capi_prelevements.exAnte).toBeCloseTo(0, 6)
+      expect(computeIncidenceAtYear(r, t, resolveParams(egaux)).capiNote).toContain('compte bloqué')
+    }
   })
 
   it('« Tout au maximum » garde le réglage du lecteur pour la capitalisation', () => {
