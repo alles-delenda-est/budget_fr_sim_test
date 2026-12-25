@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { projectScenario, HORIZONS } from '../../engine/project.js'
+import { projectScenario, HORIZONS, DEFAULT_MICRO_CALIBRATION } from '../../engine/project.js'
+import { decodeScenario, encodeScenario } from './share.js'
 import { LEVERS, STRUCTURAL_LEVERS } from '../../engine/levers.js'
 import { PARAM_BY_ID } from '../../engine/params.js'
 import { NDC_MODULE } from '../../engine/ndc-module.js'
@@ -572,6 +573,13 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(defaultScenarioLabel({ values: NEUTRAL_SCENARIOS[4].levers })).toContain('Ajustement par les recettes')
     expect(scenariosEqual({ values: { ir: 5 }, ysCase: 'central' }, { values: { ir: 5 }, ysCase: 'central' })).toBe(true)
     expect(scenariosEqual({ values: { ir: 5 }, ysCase: 'central' }, { values: { ir: 6 }, ysCase: 'central' })).toBe(false)
+  })
+  it('scénario épinglé relu depuis un lien : une option absente vaut l\'option par défaut de la page', () => {
+    const page = { values: { ir: 5 }, ysCase: 'central', microCalibration: DEFAULT_MICRO_CALIBRATION }
+    const { pinned } = decodeScenario(encodeScenario({ pinned: { ...page, label: 'A' } }))
+    expect(pinned.microCalibration).toBeUndefined() // le lien n'écrit pas la valeur par défaut
+    expect(scenariosEqual(page, pinned)).toBe(true)
+    expect(scenariosEqual({ ...page, microCalibration: 'off' }, pinned)).toBe(false)
   })
 })
 
