@@ -40,7 +40,7 @@ const DEFINITIONS = {
     + 'emploi : pour les impôts sur le travail, emplois liés à son coût, à ajouter à offre ; null : rien à ajouter. '
     + 'low, value, high : petite, centrale, grande ampleur (si signe_incertain : PIB le plus bas, central, le plus haut). L : années pour atteindre le plein effet ; t0 : années sans aucun effet au début ; l\'effet monte en ligne droite de t0 à L. '
     + 'Les deux se comptent depuis l\'année d\'entrée en vigueur (debut, selon le sens de la mesure), où l\'effet est nul. '
-    + 'part_assiette (taxes sur les énergies fossiles) : assiette taxée rapportée au PIB, 2025 = 1 ; l\'effet de l\'année est offre × part_assiette.',
+    + 'part_assiette (taxes sur les énergies fossiles) : assiette taxée rapportée au PIB, 2025 = 1 ; l\'effet de l\'année est offre × montée en charge (t0, L) × part_assiette.',
   pertes_long_terme: 'Part du rendement d\'un impôt perdue (hausse) ou regagnée (baisse) à long terme sans passer par le PIB, pour +1 et −1 unité : évitement de l\'impôt et, '
     + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib ; pour la TVA, fraude et pensions et prestations indexées sur les prix ; pour carbone et accise_electricite, consommation réduite et pensions et prestations indexées. null : la mesure ne peut pas aller dans ce sens. La part varie avec la taille de la mesure, sauf pour l\'impôt sur le revenu.',
   restructuration: 'Sans réforme : première année où la restructuration de la dette est forcée (dette au-delà de dette.restructuration.dette, ou emprunts nouveaux à dette.restructuration.taux), '

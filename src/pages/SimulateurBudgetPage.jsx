@@ -399,7 +399,7 @@ export default function SimulateurBudgetPage() {
   }
 
   const captureCurrentAsPin = useCallback((labelOverride = null) => ({
-    label: labelOverride || defaultScenarioLabel({ values, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, phasingYears }),
+    label: labelOverride || defaultScenarioLabel({ values, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, phasingYears, reactions, fossiles, ia }),
     values: { ...values },
     ysCase,
     macroId: activeStress ? null : macroId,
