@@ -316,7 +316,7 @@
     "ia.annee_pointe": {"value":2033,"low":null,"high":null,"unite":"année","statut":"estimé (analyse interne)"},
     "ia.largeur": {"value":3.5,"low":null,"high":null,"unite":"années","statut":"estimé (analyse interne)"},
     "ia.derniere_annee": {"value":2044,"low":null,"high":null,"unite":"année","statut":"estimé (analyse interne)"},
-    "ia.captation": {"value":0.62,"low":0.5,"high":0.83,"unite":"part","statut":"estimé (analyse interne)"},
+    "ia.captation": {"value":0.72,"low":0.62,"high":0.82,"unite":"part","statut":"estimé (littérature)"},
     "ia.captation.plafond": {"value":0.85,"low":0.83,"high":0.95,"unite":"part","statut":"estimé (analyse interne)"},
     "ia.poids.energie_permis": {"value":0.5,"low":0,"high":0.65,"unite":"part","statut":"estimé (analyse interne)"},
     "capi.cotisations": {"value":356.4,"low":null,"high":null,"unite":"Md€ 2026","statut":"estimé (analyse interne)"},

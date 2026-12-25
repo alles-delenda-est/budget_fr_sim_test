@@ -76,9 +76,9 @@ export const FOSSIL_OPTIONS = [
 
 export const IA_OPTIONS = [
   { id: 'non', label: 'Non comptés (défaut)' },
-  { id: 'prudents', label: 'Prudents (+0,6 % de PIB en 2044)' },
-  { id: 'centraux', label: 'Centraux (+1,8 %)' },
-  { id: 'ambitieux', label: 'Ambitieux (+4,0 %)' },
+  { id: 'prudents', label: 'Prudents (+0,7 % de PIB en 2044)' },
+  { id: 'centraux', label: 'Centraux (+2,1 %)' },
+  { id: 'ambitieux', label: 'Ambitieux (+4,6 %)' },
 ]
 
 /** Valeur qui remplace celle du catalogue : nombre, ou dernière année d'une série (« 2050 : 0,05 … »). */
