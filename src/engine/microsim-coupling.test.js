@@ -47,6 +47,37 @@ describe('Couplage microsimulé opt-in C1–C4', () => {
     expect(endMic.balanceRatio).not.toBe(endOff.balanceRatio)
   })
 
+  it('cas « bas » et « haut » : le bas est le moins favorable aux finances publiques, pour une hausse comme pour une baisse', () => {
+    const recette = (levers, ysCase, microCalibration) => {
+      const id = Object.keys(levers)[0]
+      return projectScenario({ levers, ysCase, microCalibration, horizon: 'dixAns' }).total[1].byInstrument[id].exPost
+    }
+    for (const mode of ['micro', 'micro_emigration']) for (const [id, x] of [['ir', 10], ['csg', 1], ['tva_normal', 1], ['tva_tous_taux', 1]]) for (const signe of [1, -1]) {
+      const [bas, central, haut] = ['bas', 'central', 'haut'].map((c) => recette({ [id]: signe * x }, c, mode))
+      expect(bas, `${mode} ${id} ${signe * x}`).toBeLessThan(central)
+      expect(central, `${mode} ${id} ${signe * x}`).toBeLessThan(haut)
+    }
+    // Demande : la perte est forte dans le cas bas d'une mesure qui améliore les comptes, faible dans celui d'une mesure qui les dégrade.
+    const m = (id, x, ysCase) => microBehavioralForLever(id, x, { mode: 'micro_emigration', ysCase }).mEffective
+    for (const [id, x] of [['tva_normal', 1], ['csg', 1], ['indexation_pensions', -1], ['travail_assurance_chomage', -10]]) {
+      expect(m(id, x, 'bas'), `${id} ${x}`).toBeGreaterThan(m(id, x, 'haut'))
+      expect(m(id, -x, 'bas'), `${id} ${-x}`).toBeLessThan(m(id, -x, 'haut'))
+    }
+    // Solde public de la première année : même ordre, tous effets compris.
+    const solde = (levers, ysCase) => {
+      const an1 = (l) => projectScenario({ levers: l, ysCase, horizon: 'dixAns' }).total[1].balance
+      return an1(levers) - an1({})
+    }
+    for (const levers of [{ tva_normal: 1 }, { tva_normal: -1 }, { ir: 10 }, { ir: -10 }, { indexation_pensions: -1 }, { indexation_pensions: 1 }]) {
+      const [bas, central, haut] = ['bas', 'central', 'haut'].map((c) => solde(levers, c))
+      expect(bas, JSON.stringify(levers)).toBeLessThan(central)
+      expect(central, JSON.stringify(levers)).toBeLessThan(haut)
+    }
+    // Baisse de 10 % de l'IR en 2027 : l'État perd 8,1 Md€ dans le cas bas, 7,0 au centre, 5,5 dans le cas haut.
+    expect(recette({ ir: -10 }, 'bas', 'micro_emigration')).toBeCloseTo(-8.09, 1)
+    expect(recette({ ir: -10 }, 'haut', 'micro_emigration')).toBeCloseTo(-5.54, 1)
+  })
+
   it('C3 & C4 : micro_emigration >= micro en érosion et sans double compte sur cas randomisés', () => {
     const mbMicro = microBehavioralForLever('ir', 10, { mode: 'micro', ysCase: 'central' })
     const mbEmig = microBehavioralForLever('ir', 10, { mode: 'micro_emigration', ysCase: 'central' })

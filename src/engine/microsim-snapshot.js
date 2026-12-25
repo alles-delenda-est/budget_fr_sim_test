@@ -205,25 +205,28 @@ export function interpolateLeverKnot(leverId, x, snapshot = MICROSIM_SNAPSHOT) {
 
 /**
  * Paramètres comportementaux microsimulés (m_effective, θ_réel, θ_ETI, θ_émig, θ_total) pour le couplage macro opt-in.
- * En mode `micro` ou `micro_emigration`, renvoie les scalaires alignés sur `ysCase` (`bas` -> érosion haute, `haut` -> érosion basse).
+ * En mode `micro` ou `micro_emigration`, renvoie les scalaires alignés sur `ysCase` (`bas` : le moins favorable aux finances publiques).
  */
 export function microBehavioralForLever(leverId, x, { mode = 'off', ysCase = 'central', snapshot = MICROSIM_SNAPSHOT } = {}) {
   if (mode === 'off' || !MICROSIM_COVERED_LEVERS.includes(leverId) || !Number.isFinite(x) || x === 0) return null
   const interp = interpolateLeverKnot(leverId, x, snapshot)
   if (!interp) return null
 
-  const thetaBand = ysCase === 'central' ? 'central' : ysCase === 'bas' ? 'high' : 'low'
-  const mBand = ysCase === 'central' ? 'central' : ysCase === 'bas' ? 'low' : 'high'
+  // « bas » = cas le moins favorable aux finances publiques, « haut » = le plus favorable. Pour une mesure qui améliore les
+  // comptes (hausse d'impôt, économie), une forte réaction et une forte perte de demande sont défavorables ; pour une mesure
+  // qui les dégrade (baisse d'impôt, dépense), elles sont favorables, car davantage d'argent revient.
+  const amelioreComptes = interp.r_stat_meur > 0
+  const band = ysCase === 'central' ? 'central' : (ysCase === 'bas') === amelioreComptes ? 'high' : 'low'
 
-  const thetaReal = clamp(interp.theta_real_micro[thetaBand], 0, 0.92)
-  const thetaEti = clamp(Math.max(thetaReal, interp.theta_eti_micro[thetaBand]), 0, 0.95)
-  const thetaEmig = mode === 'micro_emigration' ? clamp(interp.theta_emigration[thetaBand], 0, 0.95) : 0
+  const thetaReal = clamp(interp.theta_real_micro[band], 0, 0.92)
+  const thetaEti = clamp(Math.max(thetaReal, interp.theta_eti_micro[band]), 0, 0.95)
+  const thetaEmig = mode === 'micro_emigration' ? clamp(interp.theta_emigration[band], 0, 0.95) : 0
   const thetaTotal = mode === 'micro_emigration'
-    ? clamp(Math.max(thetaEti, interp.theta_total_with_emigration[thetaBand]), 0, 0.95)
+    ? clamp(Math.max(thetaEti, interp.theta_total_with_emigration[band]), 0, 0.95)
     : thetaEti
 
   return {
-    mEffective: clamp(interp.m_effective[mBand], 0.05, 0.95),
+    mEffective: clamp(interp.m_effective[band], 0.05, 0.95),
     thetaReal,
     thetaEti,
     thetaEmig,
