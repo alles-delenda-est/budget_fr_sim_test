@@ -89,8 +89,8 @@ export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, m
   }
   for (const m of modules ?? []) headerRows.push(m.map(String))
   const leverHeading = Number.isInteger(phasingYears) && phasingYears > 1
-    ? `Leviers (étalés sur ${phasingYears} ans [2027–${2026 + phasingYears}], âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l'État sur 6 ans, Équinoxe 2025 sur 10 ans)`
-    : 'Leviers (dès 2027, âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l\'État sur 6 ans, Équinoxe 2025 sur 10 ans)'
+    ? `Leviers (étalés sur ${phasingYears} ans [2027–${2026 + phasingYears}], âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l'État sur 6 ans, Équinoxe 2025 sur 10 ans, successions sur 2 ans)`
+    : 'Leviers (dès 2027, âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l\'État sur 6 ans, Équinoxe 2025 sur 10 ans, successions sur 2 ans)'
   headerRows.push([leverHeading])
   const lines = headerRows.map((cells) => cells.map(csvText).join(SEP))
   const active = LEVERS.filter((l) => typeof values?.[l.id] === 'number' && Number.isFinite(values[l.id]) && values[l.id] !== 0)

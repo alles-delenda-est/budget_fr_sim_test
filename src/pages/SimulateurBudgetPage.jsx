@@ -22,7 +22,7 @@ import { InfoPopover, ParamInfo, StatusBadge } from './budget/InfoPopover'
 import {
   buildSeries, snapshotAt, lastValidIdx, decomposeAtYear, hasSupplyEffect, mayHaveSupplySpread, blocksAt, paramIdsFor,
   extremeLevers, fmt, evaluateFiscalTargets, defaultScenarioLabel, scenariosEqual,
-  SUPPLY_CASES, DEMAND_REGIME_OPTIONS, MICRO_CALIBRATION_OPTIONS, PHASING_OPTIONS, REACTION_OPTIONS, FOSSIL_OPTIONS, IA_OPTIONS, readerLabels, FLAGGED_STATUSES,
+  SUPPLY_CASES, DEMAND_REGIME_OPTIONS, MICRO_CALIBRATION_OPTIONS, PHASING_OPTIONS, REACTION_OPTIONS, FOSSIL_OPTIONS, IA_OPTIONS, readerLabels, overrideText, FLAGGED_STATUSES,
 } from './budget/helpers'
 import { NEUTRAL_SCENARIOS, MACRO_VARIANT_BY_ID, overridesForMacro, matchesScenario, readerOverrides, mergeOverrides, DEFAULT_REACTIONS, DEFAULT_FOSSILES, DEFAULT_IA } from './budget/presets'
 import './SimulateurBudgetPage.css'
@@ -364,7 +364,7 @@ export default function SimulateurBudgetPage() {
       stressLabel: activeStress?.titre ?? null,
       dynamicsLabel,
       crisisLabel,
-      pinnedMeta: { label: pinnedScenario.label },
+      pinnedMeta: { label: [pinnedScenario.label, ...readerLabels(pinnedScenario)].join(' ; ') },
       values, rows: buildExportRows(result, resultA, EPS, EPS_OFFRE), columns: COLUMNS_VS_A,
       modulesActifs, modules: lvtScenario ? [[`Module ${LVT_MODULE.titre}`, `${lvtScenario.libelle}${lvtSetting.ocde ? ' ; borne haute OCDE incluse dans le cas « haut »' : ''}`]] : [],
     })
@@ -482,7 +482,7 @@ export default function SimulateurBudgetPage() {
               </select>
             </div>
             <div>
-              <label htmlFor="sb-reactions">Réactions des contribuables</label>
+              <label htmlFor="sb-reactions">Réactions des contribuables (hors CSG)</label>
               <select id="sb-reactions" value={reactions} onChange={(e) => setReactions(e.target.value)}>
                 {REACTION_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
@@ -668,12 +668,9 @@ export default function SimulateurBudgetPage() {
                 {paramIds.map((id) => {
                   const param = PARAM_BY_ID[id]
                   const overridden = overrides && Object.hasOwn(overrides, id) ? overrides[id] : null
-                  const ovLabel = activeStress ? 'stress-test' : 'comparateur'
-                  const ovVal = overridden !== null
-                    ? (typeof overridden === 'object' && overridden[2070] !== undefined
-                        ? `2070 : ${fmt(overridden[2070], 1)} ${param.unit}`
-                        : `${fmt(overridden, Math.abs(overridden) < 1 ? 3 : 2)} ${param.unit}`)
-                    : null
+                  const choisi = Object.hasOwn(readerOverrides({ reactions, fossiles, ia }) ?? {}, id)
+                  const ovLabel = choisi ? 'votre choix' : activeStress ? 'stress-test' : 'comparateur'
+                  const ovVal = overridden !== null ? overrideText(overridden, param.unit) : null
                   return (
                     <li key={id}>
                       <code>{id}</code> <StatusBadge status={param.status} />
@@ -682,7 +679,7 @@ export default function SimulateurBudgetPage() {
                       )}
                       <InfoPopover label={id}>
                         {overridden !== null && (
-                          <span className="sb-info-line"><strong>Valeur {activeStress ? 'du stress-test' : 'du comparateur'} actif :</strong> {ovVal} (remplace la valeur de référence ci-dessous).</span>
+                          <span className="sb-info-line"><strong>Valeur {choisi ? 'que vous avez choisie' : activeStress ? 'du stress-test actif' : 'du comparateur actif'} :</strong> {ovVal} (remplace la valeur de référence ci-dessous).</span>
                         )}
                         <ParamInfo param={param} />
                       </InfoPopover>

@@ -219,12 +219,11 @@ function project(options, { isCredible = () => false, noPremium = false }) {
       : (inst.mByYear ? inst.mByYear[t] : P[`dem.m.${cat}`])
     return cat ? effectiveMultiplier(cat, baseM, demandRegime, slackProb, P) : baseM
   }
-  const tvaShareAt = (t) => instruments.reduce((s, inst) => (LEVER_BY_ID[inst.id]?.prix ? s + aTot(inst, t) : s), 0)
+  const tvaShareAt = (t) => instruments.reduce((s, inst) => s + (inst.prix?.[t] ?? 0), 0)
 
   // Pensions et prestations suivent les prix avec un an de retard : une part du rendement de la TVA et des taxes sur l'énergie est reversée par la sécurité
   // sociale. L'inflation endogène calcule déjà cet effet (inflFiscal) : pas de double compte.
-  const indexationTva = (inst, t) => (!endogenousInflation && t > 0 && LEVER_BY_ID[inst.id]?.prix
-    ? P['comp.offset.tva_indexation'] * aTot(inst, t - 1) : 0)
+  const indexationTva = (inst, t) => (!endogenousInflation && t > 0 && inst.prix ? P['comp.offset.tva_indexation'] * inst.prix[t - 1] : 0)
 
   // ---- Paramètres convertis ----
   const lambda = P['dem.lambda']
