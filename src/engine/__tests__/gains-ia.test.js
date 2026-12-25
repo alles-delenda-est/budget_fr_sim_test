@@ -28,6 +28,10 @@ describe('gains de l\'IA', () => {
     expect(aiLevel(ON, 30)[30]).toBe(aiLevel(ON, 30)[18]) // acquis après 2044
   })
 
+  it('étalement nul, négatif ou non fini : aucun gain, jamais de NaN', () => {
+    for (const s of [0, -1, NaN]) expect(aiLevel({ ...ON, 'ia.largeur': s }, 30)).toEqual(Array(31).fill(0))
+  })
+
   it('part obtenue par la France : 72 %, 78,5 % avec la réforme complète, jamais plus que le plafond', () => {
     expect(aiCapture(P)).toBeCloseTo(0.72, 12)
     expect(aiCapture(P, 1)).toBeCloseTo(0.72 + 0.13 * 0.5, 12)

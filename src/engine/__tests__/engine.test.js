@@ -362,7 +362,7 @@ describe('robustesse', () => {
         expect(finiteDeep(r.decomposition.filter(Boolean))).toBe(true)
       }
     }
-  })
+  }, 30_000) // 360 projections complètes : plus de 5 s sur une machine lente
   it('entrées non finies : traitées comme zéro', () => {
     const r = projectScenario({ levers: { ir: NaN, tva_normal: undefined, csg: Infinity } })
     expect(r.total.every((x) => Number.isFinite(x.debt))).toBe(true)
