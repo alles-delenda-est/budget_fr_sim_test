@@ -6,8 +6,9 @@
 // Convention : a > 0 améliore le solde. Les blocs sont : centrales, securiteSociale, locales.
 
 import { supplyForCase, supplyPhase, partReelle, thetaNonReel } from './supply.js'
-import { PARAM_BY_ID, resolveParams } from './params.js'
+import { PARAM_BY_ID, interpolateSeries, resolveParams } from './params.js'
 import { microBehavioralForLever } from './microsim-snapshot.js'
+import { LVT_SCENARIO_BY_CODE } from './lvt-snapshot.js'
 
 // Textes d'aide calculés depuis le catalogue (aucun chiffre saisi en dur).
 const fr = (v, d = 1) => (d === 1 && Number.isInteger(v) ? String(v) : v.toFixed(d).replace('.', ','))
@@ -62,6 +63,30 @@ function rendementRgdu(P, x = 100) {
   return (at(i) + (at(i + 1) - at(i)) * (x / 25 - i)) / x
 }
 
+// ---------- Assiettes qui ne suivent pas le PIB ----------
+// Le moteur exprime une mesure en part du PIB. Une assiette qui croît moins (énergies fossiles) ou plus vite (successions) que le PIB
+// multiplie cette part par un facteur, égal à 1 en 2025. t = 0 pour 2026.
+const ANNEE_T0 = 2026
+/** PIB en volume, 2025 = 1. */
+const pibVolume = (P, t) => {
+  let y = 1 + P['macro.g.2026'] / 100
+  if (t >= 1) y *= 1 + P['macro.g.2027'] / 100
+  return y * (1 + P['macro.g.potentielle'] / 100) ** Math.max(0, t - 1)
+}
+/** Volumes fossiles taxés, rapportés au PIB en volume (le taux de la taxe suit les prix). */
+const assietteFossile = (P, t) => interpolateSeries(P['assiette.fossile'], ANNEE_T0 + t) / pibVolume(P, t)
+/** Successions : croissance de d % par an de plus que le PIB jusqu'en 2040, moitié moins jusqu'en 2050, puis comme le PIB. */
+const assietteDmtg = (P, t) => {
+  const d = P['assiette.dmtg.derive'] / 100
+  const annee = ANNEE_T0 + t
+  return (1 + d) ** (Math.min(annee, 2040) - 2025) * (1 + d / 2) ** Math.min(10, Math.max(0, annee - 2040))
+}
+/** Fortune taxée : baisse de x % par an sous l'effet de l'impôt, dès sa première année. */
+const erosion = (id) => (P, t) => (1 - P[`assiette.erosion.${id}`] / 100) ** Math.max(0, t)
+
+/** Identifiant fictif : un scénario de taxe sur la valeur du sol qui remplace aussi l'IFI est choisi. */
+export const LVT_REMPLACE_IFI = 'taxe_valeur_sol:ifi'
+
 // Répartition de fonctions de dépense entre État/ODAC (S1311) et collectivités locales (S1313) : Eurostat COFOG 2024 (gov_10a_exp).
 const cofogBlocks = (slug) => (P) => ({
   centrales: P[`bloc.cofog.${slug}.centrales`], securiteSociale: 0, locales: P[`bloc.cofog.${slug}.locales`],
@@ -73,10 +98,10 @@ const cofogBlocks = (slug) => (P) => ({
  */
 export const LEVERS = [
   { id: 'tva_normal', titre: 'TVA, taux normal', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.tva_normal'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
+    rendement: (P) => P['rend.tva_normal'], categorie: 'tva', prix: true, theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
     blocs: () => ALL_CENTRAL, statut: 'sourcé (secondaire)', aide: 'Un point de TVA au taux normal : environ 7,5 Md€ (DG Trésor, chiffre relayé par Vie-publique).' },
   { id: 'tva_tous_taux', titre: 'TVA, tous les taux', unite: 'points de taux', min: -5, max: 5, type: 'recette', signe: 1,
-    rendement: (P) => P['rend.tva_tous_taux'], categorie: 'tva', theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
+    rendement: (P) => P['rend.tva_tous_taux'], categorie: 'tva', prix: true, theta: { id: 'comp.theta.tva', tau0: 'comp.tau0.tva', mode: 'point', form: 'elasticite', nonReel: true },
     blocs: () => ALL_CENTRAL, statut: 'sourcé (secondaire)', aide: 'Un point sur tous les taux : environ 11,4 Md€ nets (DG Trésor, chiffre relayé). Ne pas cumuler avec le levier « taux normal ».' },
   { id: 'csg', titre: 'CSG, toutes assiettes', unite: 'points de taux', min: -3, max: 3, type: 'recette', signe: 1,
     rendement: (P) => P['rend.csg'], categorie: 'ir_csg', theta: { id: 'comp.theta.csg', tau0: 'comp.tau0.csg', mode: 'point', form: 'elasticite' },
@@ -105,6 +130,55 @@ export const LEVERS = [
   { id: 'rgdu', titre: 'Refonte des allègements de cotisations', unite: '% de la réforme', min: 0, max: 100, step: 25, type: 'recette', signe: -1,
     rendement: rendementRgdu, categorie: 'cotisations', blocs: () => ALL_SECU, rendParams: ['rend.rgdu.25', 'rend.rgdu.50', 'rend.rgdu.75', 'rend.rgdu.100'], nonLineaire: true, statut: 'estimé (analyse interne)',
     aide: 'Des allègements qui baissent régulièrement jusqu\'à 2,5 SMIC, pour qu\'une hausse de salaire coûte moins à l\'employeur. Le coût ne suit pas une ligne droite : une petite économie jusqu\'à la moitié de la réforme, 2,1 Md€ de coût à 100 %. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },
+  // Énergie
+  { id: 'carbone', titre: 'Taxe carbone sur les carburants et le gaz', unite: '€ par tonne de CO₂', min: -40, max: 100, step: 10, type: 'recette', signe: 1, groupe: 'energie',
+    rendement: (P) => P['rend.carbone'], categorie: 'tva', theta: { id: 'comp.theta.carbone', form: 'constante', progressif: true }, blocs: () => ALL_CENTRAL, prix: 'incid.carbone.part_menages', assiette: assietteFossile, assietteSurPib: true, statut: 'sourcé (calcul)',
+    aide: '44,6 € par tonne aujourd\'hui. Dix euros de plus : environ 3,2 centimes par litre de gazole, TVA comprise, et 1,7 Md€. Le rendement baisse avec la sortie des énergies fossiles : choisissez la trajectoire dans les options. À partir de 2028, le marché européen du carbone (ETS2) s\'y ajoutera ; il n\'est pas compté ici. Rien n\'est rendu aux ménages. Une part repart en pensions et prestations, qui suivent les prix : si les objectifs climatiques sont tenus, ce coût finit par dépasser la recette, vers 2045.' },
+  { id: 'accise_electricite', titre: 'Accise sur l\'électricité', unite: '€ par MWh', min: -20, max: 20, step: 1, type: 'recette', signe: 1, groupe: 'energie',
+    rendement: (P) => P['rend.accise_electricite'], categorie: 'tva', theta: { id: 'comp.theta.accise_electricite', form: 'constante', progressif: true }, blocs: () => ALL_CENTRAL, prix: 'incid.electricite.part_menages', statut: 'sourcé (calcul)',
+    aide: 'Environ 30 € par MWh pour les ménages. Un euro de plus : 0,31 Md€. Une hausse freine le passage du pétrole et du gaz à l\'électricité, ce qui n\'est pas compté.' },
+  { id: 'gazole_pro', titre: 'Fin des tarifs réduits sur le gazole professionnel', unite: '% supprimé', min: 0, max: 100, step: 10, type: 'recette', signe: 1, groupe: 'energie',
+    rendement: (P) => euros2025('rend.gazole_pro', P), categorie: 'tva', theta: { id: 'comp.theta.gazole_pro', form: 'constante', progressif: true }, blocs: () => ALL_CENTRAL, assiette: assietteFossile, assietteSurPib: true, statut: 'sourcé (calcul)',
+    aide: 'Transport routier et agriculture : 2,9 Md€ d\'avantage en 2026, soit 2,8 en euros de 2025. Les camions peuvent faire le plein à l\'étranger. La hausse des prix alimentaires et du transport qui suivrait n\'est pas comptée.' },
+  // Patrimoine
+  { id: 'droits_succession', titre: 'Droits de succession et de donation', unite: '% du produit', min: -50, max: 30, step: 5, type: 'recette', signe: 1, groupe: 'patrimoine',
+    rendement: (P) => P['rend.droits_succession'], categorie: 'ir_csg', theta: { id: 'comp.theta.droits_succession', form: 'constante' }, blocs: () => ALL_CENTRAL, assiette: assietteDmtg, defaultRamp: { start: 1, years: 2, profile: [0.4, 1] }, statut: 'sourcé',
+    aide: 'Environ 21 Md€ par an. Tous les taux changent dans la même proportion. Première année à 40 %, le temps que les successions soient déclarées. Les successions devraient augmenter plus vite que le PIB jusqu\'en 2050. Au-delà de +10 %, le risque de censure constitutionnelle n\'est pas évalué.' },
+  { id: 'abattement_succession', titre: 'Abattement par enfant sur les successions', unite: 'milliers d\'euros', min: -50, max: 50, step: 10, type: 'recette', signe: -1, groupe: 'patrimoine',
+    rendement: (P) => P['rend.abattement_succession'], categorie: 'ir_csg', theta: { id: 'comp.theta.abattement_succession', form: 'constante' }, blocs: () => ALL_CENTRAL, assiette: assietteDmtg, defaultRamp: { start: 1, years: 2, profile: [0.4, 1] }, statut: 'sourcé (calcul)',
+    aide: '100 000 € par enfant et par parent aujourd\'hui. Dix mille euros de plus coûtent environ 0,35 Md€ et ne profitent qu\'aux enfants qui reçoivent davantage. Approximation : le coût baisse un peu à chaque tranche.' },
+  { id: 'dutreil', titre: 'Pacte Dutreil : baisse de l\'exonération', unite: 'points (de 75 %)', min: 0, max: 25, step: 5, type: 'recette', signe: 1, groupe: 'patrimoine',
+    rendement: (P) => P['rend.dutreil'], categorie: 'ir_csg', theta: { id: 'comp.theta.dutreil', form: 'constante' }, blocs: () => ALL_CENTRAL, assiette: assietteDmtg, defaultRamp: { start: 1, years: 2, profile: [0.4, 1] }, statut: 'sourcé (calcul)',
+    aide: 'Les entreprises familiales sont transmises avec 75 % d\'exonération. La ramener à 50 % rapporterait 1,3 Md€ avant réaction. Très variable d\'une année à l\'autre : quelques transmissions pèsent des milliards.' },
+  { id: 'assurance_vie', titre: 'Assurance-vie transmise : barème des successions', unite: 'réforme', min: 0, max: 1, step: 1, type: 'recette', signe: 1, groupe: 'patrimoine',
+    rendement: (P) => P['rend.assurance_vie'], categorie: 'ir_csg', theta: { id: 'comp.theta.assurance_vie', form: 'constante' }, blocs: () => ALL_CENTRAL, interrupteur: true, assiette: assietteDmtg, defaultRamp: { start: 1, years: 2, profile: [0.4, 1] }, statut: 'sourcé',
+    aide: 'Applique le barème des successions aux gros contrats, à partir de la tranche à 20 %. Environ 1,25 Md€. L\'assurance-vie finance une part de la dette publique : l\'effet d\'un recul des placements n\'est pas compté.' },
+  { id: 'ifi', titre: 'Impôt sur la fortune immobilière (IFI)', unite: '% du produit', min: -100, max: 50, step: 10, type: 'recette', signe: 1, groupe: 'patrimoine',
+    rendement: (P) => P['rend.ifi'], categorie: 'ir_csg', theta: { id: 'comp.theta.ifi', form: 'constante' }, blocs: () => ALL_CENTRAL, remplacePar: ['isf_2017', LVT_REMPLACE_IFI], statut: 'sourcé',
+    aide: '2,8 Md€ en 2025, payés par environ 190 000 foyers. À −100 %, l\'impôt disparaît.' },
+  { id: 'isf_2017', titre: 'Retour de l\'impôt sur la fortune de 2017 (ISF)', unite: 'réforme', min: 0, max: 1, step: 1, type: 'recette', signe: 1, groupe: 'patrimoine',
+    rendement: (P) => P['rend.isf_2017'], categorie: 'ir_csg', theta: { id: 'comp.theta.isf_2017', form: 'constante' }, blocs: () => ALL_CENTRAL, interrupteur: true, assiette: erosion('isf_2017'), statut: 'sourcé (fourchette), centre choisi',
+    aide: 'Remplace l\'IFI par l\'impôt en vigueur en 2017, avec son plafonnement : environ 4,5 Md€ de plus avant réaction. Si une taxe sur le sol supprime déjà l\'IFI, seul ce supplément est compté. Les études divergent fortement sur les départs et sur l\'activité.' },
+  { id: 'plancher_100m', titre: 'Impôt minimal de 2 % sur les patrimoines de plus de 100 M€', unite: 'réforme', min: 0, max: 1, step: 1, type: 'recette', signe: 1, groupe: 'patrimoine',
+    rendement: (P) => P['rend.plancher_100m'], categorie: 'ir_csg', theta: { id: 'comp.theta.plancher_100m', form: 'constante' }, blocs: () => ALL_CENTRAL, interrupteur: true, remplacePar: ['isf_2017'], assiette: erosion('plancher_100m'), statut: 'sourcé (fourchette), centre choisi',
+    aide: 'Environ 1 800 foyers. Les évaluations vont de 4 à 20 Md€ par an, selon la réaction supposée et selon que l\'on déduit ou non l\'impôt déjà payé par leurs entreprises. Voyez aussi les réactions faibles et fortes dans les options. Aucun pays n\'a appliqué un tel impôt, et le risque de censure constitutionnelle est élevé.' },
+  { id: 'plancher_2m', titre: 'Impôt minimal de 0,5 % sur les patrimoines de plus de 2 M€', unite: 'réforme', min: 0, max: 1, step: 1, type: 'recette', signe: 1, groupe: 'patrimoine',
+    rendement: (P) => P['rend.plancher_2m'], categorie: 'ir_csg', theta: { id: 'comp.theta.plancher_2m', form: 'constante' }, blocs: () => ALL_CENTRAL, interrupteur: true, remplacePar: ['isf_2017', 'plancher_100m'], assiette: erosion('plancher_2m'), statut: 'sourcé',
+    aide: 'Projet du gouvernement en 2025, non retenu : biens professionnels exclus, 133 000 foyers. 2,1 Md€ avant réaction, 1,5 après selon le ministère.' },
+  // Niches fiscales
+  { id: 'cir', titre: 'Crédit d\'impôt recherche', unite: '% supprimé', min: 0, max: 50, step: 5, type: 'recette', signe: 1, groupe: 'niches',
+    rendement: (P) => P['rend.cir'], categorie: 'is', theta: { id: 'comp.theta.cir', form: 'constante' }, blocs: () => ALL_CENTRAL, statut: 'sourcé',
+    aide: '7,3 Md€ en 2025. Dix pour cent de moins : 0,73 Md€. L\'effet sur le PIB va de nul à fort selon les études : comparez les cas bas et haut.' },
+  { id: 'services_domicile', titre: 'Crédit d\'impôt pour les services à domicile', unite: '% supprimé', min: 0, max: 50, step: 5, type: 'recette', signe: 1, groupe: 'niches',
+    rendement: (P) => P['rend.services_domicile'], categorie: 'ir_csg', theta: { id: 'comp.theta.services_domicile', form: 'constante' }, blocs: () => ALL_CENTRAL, statut: 'sourcé',
+    aide: '6,9 Md€ en 2025. À 10 %, le taux passe de 50 à 45 % des dépenses. Une partie des heures ne serait plus déclarée.' },
+  { id: 'heures_sup', titre: 'Exonération d\'impôt des heures supplémentaires', unite: '% supprimé', min: 0, max: 100, step: 10, type: 'recette', signe: 1, groupe: 'niches',
+    rendement: (P) => P['rend.heures_sup'], categorie: 'ir_csg', theta: { id: 'comp.theta.heures_sup', form: 'constante' }, blocs: () => ALL_CENTRAL, statut: 'sourcé',
+    aide: '2,2 Md€ d\'impôt sur le revenu en 2025, un ordre de grandeur. L\'exonération de cotisations n\'est pas comprise.' },
+  { id: 'dons', titre: 'Réduction d\'impôt pour les dons des particuliers', unite: '% supprimé', min: 0, max: 50, step: 10, type: 'recette', signe: 1, groupe: 'niches',
+    rendement: (P) => P['rend.dons'], categorie: 'ir_csg', theta: { id: 'comp.theta.dons', form: 'constante' }, blocs: () => ALL_CENTRAL, statut: 'sourcé',
+    aide: '2,2 Md€ en 2025. La perte des associations n\'est pas comptée dans le solde public.' },
+  // Dépenses et prestations
   { id: 'dep_enseignement', titre: 'Dépenses d\'enseignement', unite: '% de la ligne', min: -30, max: 30, type: 'depense', signe: -1,
     rendement: (P) => P['base.cofog.enseignement'] / 100, categorie: 'remunerations', blocs: cofogBlocks('enseignement'),
     statut: 'sourcé', aide: '1 % de la fonction « enseignement » (COFOG 2025) : environ 1,5 Md€ (69,8 % État / 30,2 % collectivités, Eurostat 2024).' },
@@ -222,6 +296,7 @@ export function leverTheta(lever, x, P) {
   if (lever.type === 'recette') {
     const t = lever.theta
     if (!t) return 0 // aucune réaction estimée
+    if (!t.tau0) return P[t.id] // part fixe, sans taux de départ
     const tau0 = clampTau(P[t.tau0] / 100)
     const tau1 = postReformRate(lever, x, P)
     const theta = thetaAtRate(P[t.id], tau0, tau1, t.form)
@@ -259,8 +334,22 @@ export const composeTheta = (a, b) => 1 - (1 - clampUnit(a)) * (1 - clampUnit(b)
 /** Étalon statique en Md€ (ex ante) pour x unités : signe × rendement(P, x) × x. */
 export const staticYield = (lever, x, P) => lever.signe * lever.rendement(P, x) * x
 
-/** Vrai si un module actif remplace déjà l'impôt que règle ce levier : le levier est alors sans effet. */
-export const isReplaced = (lever, modulesActifs) => Boolean(lever.remplacePar && modulesActifs?.includes(lever.remplacePar))
+/** Ce que remplace la taxe sur la valeur du sol dans un scénario donné (code 0 : module inactif). */
+export const lvtActifs = (code) => (code > 0 ? ['taxe_valeur_sol', ...(LVT_SCENARIO_BY_CODE[code]?.ifi ? [LVT_REMPLACE_IFI] : [])] : [])
+
+/** Vrai si le levier a un réglage valide non nul (mêmes bornes que le moteur : une valeur aberrante ne remplace rien). */
+const isActive = (lever, values) => Boolean(lever) && sane(values?.[lever.id], lever.min, lever.max) !== 0
+
+/** Module ou autre levier actif qui remplace déjà l'impôt que règle ce levier (celui-ci est alors sans effet), ou null. */
+export const replacedBy = (lever, modulesActifs, values) =>
+  [lever.remplacePar ?? []].flat().find((id) => modulesActifs?.includes(id) || isActive(LEVER_BY_ID[id], values)) ?? null
+export const isReplaced = (lever, modulesActifs, values) => replacedBy(lever, modulesActifs, values) !== null
+
+/** Réaction progressive (énergie) : une part dès la première année, le reste en ligne droite. */
+const partReaction = (P, annees) => {
+  const p1 = P['comp.energie.part_an1']
+  return Math.min(1, p1 + (1 - p1) * Math.max(0, annees) / Math.max(1, P['comp.energie.annees'] - 1))
+}
 
 /**
  * Convertit des valeurs de leviers { id: x } en instruments du moteur.
@@ -269,7 +358,7 @@ export const isReplaced = (lever, modulesActifs) => Boolean(lever.remplacePar &&
 export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
   const out = []
   for (const lever of LEVERS) {
-    if (isReplaced(lever, supply.modulesActifs)) continue // l'impôt n'existe plus
+    if (isReplaced(lever, supply.modulesActifs, values)) continue // l'impôt n'existe plus
     const x = sane(values?.[lever.id], lever.min, lever.max)
     if (x === 0) continue
     const shares = lever.blocs(P)
@@ -310,16 +399,21 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
       const phase = supplyPhase(t - start, sup.L, sup.t0)
       return evitement ? (r === 0 ? 0 : composeTheta(thReel * (1 - phase), theta)) : thetaNonReel(theta, thReel * phase)
     })
+    if (lever.theta?.progressif) for (let t = 0; t <= nYears; t++) thetaByYear[t] *= partReaction(P, t - start)
+    const assiette = (t) => (lever.assiette ? lever.assiette(P, t) : 1)
+    // Part du rendement qui passe dans les prix à la consommation. La hausse de prix est durable : elle ne recule pas avec l'assiette.
+    const partPrix = lever.prix === true ? 1 : lever.prix ? P[lever.prix] : 0
+    const prix = Array.from({ length: nYears + 1 }, (_, t) => partPrix * total * ramp(t, leverRamp))
     const aBlocks = { centrales: [], securiteSociale: [], locales: [] }
-    for (let t = 0; t <= nYears; t++) for (const b of BLOCKS) aBlocks[b].push(total * shares[b] * ramp(t, leverRamp))
+    for (let t = 0; t <= nYears; t++) for (const b of BLOCKS) aBlocks[b].push(total * shares[b] * ramp(t, leverRamp) * assiette(t))
     // x : valeur signée du levier ; start : année (t) d'entrée en vigueur ; sizeByYear : taille de la mesure
     // dans l'unité du levier (sert à l'effet d'offre E5, voir supply.js). Quand `rampInSupplyLag` est vrai et qu'aucun
     // `rampOpts` explicite ne remplace `defaultRamp`, offre.lag.* porte déjà la montée en charge des cohortes :
     // sizeByYear passe à x dès `start` pour ne pas compter la rampe deux fois. Un `rampOpts` explicite reste honoré.
     const useSupplyLagOnly = Boolean(lever.rampInSupplyLag && !rampOpts)
-    const sizeByYear = Array.from({ length: nYears + 1 }, (_, t) => (useSupplyLagOnly ? (t >= start ? x : 0) : x * ramp(t, leverRamp)))
+    const sizeByYear = Array.from({ length: nYears + 1 }, (_, t) => (useSupplyLagOnly ? (t >= start ? x : 0) : x * ramp(t, leverRamp) * (lever.assietteSurPib ? assiette(t) : 1)))
     const inst = { id: lever.id, source: 'levier', categorie: lever.categorie, aBlocks, theta: thetaByYear,
-      x, start, sizeByYear }
+      x, start, sizeByYear, ...(partPrix ? { prix } : {}) }
     if (microAtFull) inst.mMicro = microAtFull.mEffective
     out.push(inst)
   }

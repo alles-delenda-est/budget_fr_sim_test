@@ -2,8 +2,8 @@
 // le téléchargement lui-même est dans downloadCsv. Format pour Excel français : séparateur « ; », virgule décimale,
 // UTF-8 avec BOM, fins de ligne CRLF.
 
-import { LEVERS, isReplaced } from '../../engine/levers.js'
-import { decomposeAtYear, rowAt, lastValidIdx, OWN_CALENDAR_NOTE, REPLACED_NOTE } from './helpers.js'
+import { LEVERS } from '../../engine/levers.js'
+import { decomposeAtYear, rowAt, lastValidIdx, OWN_CALENDAR_NOTE, replacedNote } from './helpers.js'
 
 const SEP = ';'
 const EOL = '\r\n'
@@ -89,8 +89,8 @@ export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, m
   }
   for (const m of modules ?? []) headerRows.push(m.map(String))
   const leverHeading = Number.isInteger(phasingYears) && phasingYears > 1
-    ? `Leviers (étalés sur ${phasingYears} ans [2027–${2026 + phasingYears}], âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l'État sur 6 ans, Équinoxe 2025 sur 10 ans)`
-    : 'Leviers (dès 2027, âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l\'État sur 6 ans, Équinoxe 2025 sur 10 ans)'
+    ? `Leviers (étalés sur ${phasingYears} ans [2027–${2026 + phasingYears}], âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l'État sur 6 ans, Équinoxe 2025 sur 10 ans, successions sur 2 ans)`
+    : 'Leviers (dès 2027, âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l\'État sur 6 ans, Équinoxe 2025 sur 10 ans, successions sur 2 ans)'
   headerRows.push([leverHeading])
   const lines = headerRows.map((cells) => cells.map(csvText).join(SEP))
   const active = LEVERS.filter((l) => typeof values?.[l.id] === 'number' && Number.isFinite(values[l.id]) && values[l.id] !== 0)
@@ -98,7 +98,7 @@ export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, m
     const why = modules?.length ? 'Aucun levier actif (modules seuls)' : stressLabel ? 'Aucun levier actif (stress-test macroéconomique seul)' : macroLabel ? 'Aucun levier actif (comparateur macroéconomique seul)' : 'Aucun levier actif (scénario identique à la référence)'
     lines.push(csvText(why))
   }
-  for (const l of active) lines.push([csvText(l.titre), csvNumber(values[l.id], 2), csvText(l.unite), ...(isReplaced(l, modulesActifs) ? [csvText(REPLACED_NOTE)] : [])].join(SEP))
+  for (const l of active) lines.push([csvText(l.titre), csvNumber(values[l.id], 2), csvText(l.unite), ...(replacedNote(l, modulesActifs, values) ? [csvText(replacedNote(l, modulesActifs, values))] : [])].join(SEP))
   lines.push('')
   lines.push(columns.map(csvText).join(SEP))
   for (const row of rows) lines.push(row.map((v, i) => (i === 0 ? String(v) : csvNumber(v))).join(SEP))

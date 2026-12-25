@@ -1,14 +1,14 @@
 // Export « Note de synthèse » (Markdown GFM + données structurées pour l'impression A4).
 // Fonctions pures sans dépendance externe, conformes CSP (vercel.json) et CWE-74 (assainissement URL & cellules).
 
-import { LEVERS, effectiveRampFor, isReplaced } from '../../engine/levers.js'
+import { LEVERS, effectiveRampFor, lvtActifs } from '../../engine/levers.js'
 import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
 import { PARAM_BY_ID, resolveParams } from '../../engine/params.js'
 import { HORIZONS, START_YEAR } from '../../engine/project.js'
 import { LVT_MODULE } from '../../engine/lvt-module.js'
 import { APP_VERSION, versionStamp } from '../../version.js'
 import {
-  OWN_CALENDAR_NOTE, REPLACED_NOTE,
+  OWN_CALENDAR_NOTE, replacedNote, leverSetting, readerLabels, overrideText,
   fmt,
   leverGroup,
   SUPPLY_CASES,
@@ -30,6 +30,9 @@ import { betaRegimeText, restructuringText, crisisPhrase } from './warnings.js'
 
 const FAMILY_LABELS = {
   recettes: 'Recettes',
+  energie: 'Énergie',
+  patrimoine: 'Successions et fortune',
+  niches: 'Niches fiscales',
   depenses: 'Dépenses',
   prestations: 'Prestations',
 }
@@ -113,16 +116,6 @@ function formatMilestoneTitle(t, N, year, crisisNote = '') {
   if (t === 10 && N > 10) return `${year} (10 ans)`
   if (t === N) return `${year} (Fin)`
   return `${year}`
-}
-
-function formatOverrideValue(v, unit = '') {
-  if (typeof v === 'number' && Number.isFinite(v)) {
-    return `${fmt(v, Math.abs(v) < 1 ? 3 : 2)} ${unit}`.trim()
-  }
-  if (v && typeof v === 'object' && Number.isFinite(v[2070])) {
-    return `2070 : ${fmt(v[2070], 1)} ${unit}`.trim()
-  }
-  return '—'
 }
 
 function milestoneIndices(N) {
@@ -220,6 +213,8 @@ export function buildBriefData({
   lvtScenario = null,
   demandRegime = 'normal',
   endogenousInflation = false,
+  reactions,
+  fossiles,
   targets = null,
   incidence = null,
   warnings = null,
@@ -246,6 +241,7 @@ export function buildBriefData({
   if (demandRegime && demandRegime !== 'normal') {
     dynParts.push(`Régime E4 : ${DEMAND_REGIME_OPTIONS.find((o) => o.id === demandRegime)?.label ?? demandRegime}`)
   }
+  dynParts.push(...readerLabels({ reactions, fossiles }))
   if (endogenousInflation) dynParts.push('Inflation endogène et répercussion TVA actives')
   const dynamicsLabel = dynParts.length ? dynParts.join(' · ') : 'Standards'
 
@@ -287,7 +283,7 @@ export function buildBriefData({
   for (const l of LEVERS) {
     const x = values?.[l.id]
     if (typeof x !== 'number' || !Number.isFinite(x) || x === 0) continue
-    const replaced = isReplaced(l, lvtScenario ? [LVT_MODULE.id] : [])
+    const replaced = replacedNote(l, lvtActifs(lvtScenario?.code), values)
     const yieldMd = replaced ? 0 : l.signe * l.rendement(P, x) * x
     totalExAnteMd += yieldMd
     if (l.type === 'recette') grossRevMd += yieldMd
@@ -296,7 +292,7 @@ export function buildBriefData({
     else if (yieldMd < -1e-6) grossNegMd += yieldMd
 
     const fam = FAMILY_LABELS[leverGroup(l)] ?? l.type
-    let status = replaced ? REPLACED_NOTE : l.statut
+    let status = replaced ?? l.statut
     if (l.id === 'ir') status = `${l.statut} ; Effet d'offre de l'IR : ${SUPPLY_BY_LEVER.ir.statut}`
     else if (l.id === 'age_legal') {
       const jn = jobsNote('age_legal', x, P, ysCase)
@@ -309,7 +305,7 @@ export function buildBriefData({
       id: l.id,
       titre: l.titre,
       family: fam,
-      setting: `${fmt(x, Math.abs(x) % 1 ? 1 : 0, { signed: true })} ${l.unite}`,
+      setting: leverSetting(l, x, Math.abs(x) % 1 ? 1 : 0),
       exAnteMd: yieldMd,
       calendar: measureCalendarWithPhasing(l, x, phasingYears),
       status,
@@ -467,8 +463,10 @@ export function buildBriefData({
     `Élasticités budgétaires : stabilisateurs ε = ${fmt(P['fisc.eps'], 2)}, offre ε_offre = ${fmt(P['fisc.eps_offre'], 3)}, persistance λ = ${fmt(P['dem.lambda'], 2)}, Okun κ = ${fmt(P['emploi.kappa'], 2)}`,
   ]
   if (overrides && Object.keys(overrides).length > 0) {
-    const ovStr = Object.entries(overrides).map(([k, v]) => `${k} = ${formatOverrideValue(v, PARAM_BY_ID[k]?.unit ?? '')}`).join(' ; ')
-    anchors.push(`Surcharges actives : ${ovStr}`)
+    // Les réactions des mesures absentes du scénario ne pèsent sur rien : elles ne sont pas citées.
+    const ovStr = Object.entries(overrides).filter(([k]) => !k.startsWith('comp.theta.') || (paramIds ?? []).includes(k))
+      .map(([k, v]) => `${k} = ${overrideText(v, PARAM_BY_ID[k]?.unit ?? '')}`).join(' ; ')
+    if (ovStr) anchors.push(`Surcharges actives : ${ovStr}`)
   }
 
   const flaggedParams = (paramIds ?? [])

@@ -172,17 +172,21 @@ export function formatParamValue(q) {
   if (q.value && typeof q.value === 'object') {
     // Série annuelle longue (COR) : résumée aux années clés (première, décennies, dernière).
     const sorted = Object.entries(q.value).sort(([a], [b]) => Number(a) - Number(b))
+    // Les séries sont en % du PIB, sauf les parts et indices (2025 = 1).
+    const pct = q.unit.startsWith('%') ? ' %' : ''
+    const dec = q.id === 'ref.spb' || !pct ? 2 : 1
     const keep = sorted.length > 8
       ? sorted.filter(([y], i) => i === 0 || i === sorted.length - 1 || Number(y) % 10 === 0)
       : sorted
     const entries = keep
-      .map(([y, v]) => `${y} : ${fmt(v, q.id === 'ref.spb' ? 2 : 1)} %`)
+      .map(([y, v]) => `${y} : ${fmt(v, dec)}${pct}`)
       .join(' · ')
     const lastYear = Object.keys(q.value).map(Number).sort((a, b) => a - b).at(-1)
     const lo = q.low?.[lastYear]
     const hi = q.high?.[lastYear]
+    if (Number.isFinite(lo) && !Number.isFinite(hi)) return `${entries} (${lastYear} : bas ${fmt(lo, dec)}${pct})`
     const range = Number.isFinite(lo) && Number.isFinite(hi) && (lo !== q.value[lastYear] || hi !== q.value[lastYear])
-      ? ` (${lastYear} : bas ${fmt(lo, q.id === 'ref.spb' ? 2 : 1)} % / haut ${fmt(hi, q.id === 'ref.spb' ? 2 : 1)} %)`
+      ? ` (${lastYear} : bas ${fmt(lo, dec)}${pct} / haut ${fmt(hi, dec)}${pct})`
       : ''
     return `${entries}${range}`
   }
@@ -196,6 +200,7 @@ export const PARAM_GROUP_DEFS = [
   { id: 'dem', titre: 'Demande et multiplicateurs (E4)', match: (id) => id.startsWith('dem.') },
   { id: 'infl', titre: 'Inflation endogène et répercussion TVA (options avancées)', match: (id) => id.startsWith('infl.') },
   { id: 'comp', titre: 'Réaction comportementale et fiscalité (E3)', match: (id) => id.startsWith('comp.') },
+  { id: 'assiette', titre: 'Assiettes qui ne suivent pas le PIB (énergie, successions, fortune)', match: (id) => id.startsWith('assiette.') },
   { id: 'offre', titre: 'Effets d\'offre (E5)', match: (id) => id.startsWith('offre.') },
   { id: 'lvt', titre: 'Module taxe sur la valeur du sol (D11, D12)', match: (id) => id.startsWith('lvt.') },
   { id: 'fisc', titre: 'Stabilisateurs et prélèvements obligatoires (E7, D13)', match: (id) => id.startsWith('fisc.') },

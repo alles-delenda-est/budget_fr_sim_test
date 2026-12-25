@@ -1,21 +1,20 @@
 import { useId, memo } from 'react'
-import { staticYield, isReplaced, effectiveRampFor, STRUCTURAL_LEVERS, QUALITATIVE_NOTES } from '../../engine/levers.js'
+import { staticYield, effectiveRampFor, STRUCTURAL_LEVERS, QUALITATIVE_NOTES } from '../../engine/levers.js'
 import { START_YEAR } from '../../engine/project.js'
 import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
 import { hasWedgeChannel } from '../../engine/unemployment.js'
 import { PARAM_BY_ID, isEstimated } from '../../engine/params.js'
-import { fmt, groupedLevers, sliderStep, REPLACED_NOTE } from './helpers'
+import { fmt, groupedLevers, sliderStep, replacedNote, leverSetting, leverBaseParams } from './helpers'
 import { InfoPopover, StatusBadge, ParamInfo } from './InfoPopover'
 import JobsNote from './JobsNote'
 
 const GROUPED_LEVERS = groupedLevers()
 
-const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCase, phasingYears = 1, modulesActifs = null }) {
+const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCase, phasingYears = 1, replaced = null }) {
   const id = useId()
-  const replaced = isReplaced(lever, modulesActifs)
   const yieldMd = staticYield(lever, value, P)
   const rendIds = lever.rendParams ?? [`rend.${lever.id}`]
-  const params = [...rendIds, lever.offsetParam, lever.theta?.id, lever.categorie && `dem.m.${lever.categorie}`, SUPPLY_BY_LEVER[lever.id]?.emplois].filter((p) => p && PARAM_BY_ID[p])
+  const params = [...rendIds, lever.offsetParam, lever.theta?.id, ...leverBaseParams(lever), lever.categorie && `dem.m.${lever.categorie}`, SUPPLY_BY_LEVER[lever.id]?.emplois].filter((p) => p && PARAM_BY_ID[p])
   const activeRamp = effectiveRampFor(lever, value, phasingYears)
   const startYear = activeRamp ? START_YEAR + activeRamp.start : null
   const fullYear = activeRamp ? startYear + activeRamp.years - 1 : null
@@ -49,12 +48,14 @@ const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCas
           ))}
         </InfoPopover>
       </div>
-      <input id={id} type="range" className="sb-slider" min={lever.min} max={lever.max} step={sliderStep(lever)}
-        value={value} onChange={(e) => onChange(lever.id, parseFloat(e.target.value))} />
+      {lever.interrupteur
+        ? <input id={id} type="checkbox" className="sb-lever-switch" checked={value > 0} onChange={(e) => onChange(lever.id, e.target.checked ? 1 : 0)} />
+        : <input id={id} type="range" className="sb-slider" min={lever.min} max={lever.max} step={sliderStep(lever)}
+            value={value} onChange={(e) => onChange(lever.id, parseFloat(e.target.value))} />}
       <div className="sb-lever-foot">
-        <span className="sb-lever-value">{fmt(value, 1, { signed: true })} {lever.unite}</span>
+        <span className="sb-lever-value">{leverSetting(lever, value)}</span>
         <span className="sb-lever-yield" title={yieldTitle}>
-          {replaced ? REPLACED_NOTE : <>Étalon statique : <strong>{fmt(yieldMd, 1, { signed: true })} Md€</strong>/an{rampShort}</>}
+          {replaced ?? <>Étalon statique : <strong>{fmt(yieldMd, 1, { signed: true })} Md€</strong>/an{rampShort}</>}
         </span>
       </div>
       <JobsNote leverId={lever.id} x={value} P={P} ysCase={ysCase} />
@@ -69,7 +70,7 @@ export default function LeverPanel({ values, onChange, onReset, onExtreme, P, ys
   return (
     <section className="sb-section" aria-labelledby="sb-leviers">
       <h2 id="sb-leviers">Leviers</h2>
-      <p className="sb-help">Chaque curseur change une mesure {phasingDesc} (sauf l&apos;âge légal de retraite : dès janvier 2028 en hausse ou 2029 en baisse selon le calendrier LFSS 2026 ; les économies sur l&apos;État s&apos;étalent sur 6 ans et Équinoxe 2025 sur 10 ans). L&apos;étalon statique est l&apos;effet brut en régime permanent sur le solde, avant reports et réaction comportementale : signe positif = solde amélioré.</p>
+      <p className="sb-help">Chaque curseur change une mesure {phasingDesc} (sauf l&apos;âge légal de retraite : dès janvier 2028 en hausse ou 2029 en baisse selon le calendrier LFSS 2026 ; les économies sur l&apos;État s&apos;étalent sur 6 ans, Équinoxe 2025 sur 10 ans et les mesures sur les successions sur 2 ans). L&apos;étalon statique est l&apos;effet brut en régime permanent sur le solde, avant reports et réaction comportementale : signe positif = solde amélioré.</p>
       <div className="sb-toolbar">
         <button type="button" className="sb-btn" onClick={onReset}>Tout remettre à zéro</button>
         <button type="button" className="sb-btn" onClick={() => onExtreme('min')}>Tout au minimum</button>
@@ -79,7 +80,7 @@ export default function LeverPanel({ values, onChange, onReset, onExtreme, P, ys
         <fieldset key={g.id} className="sb-group">
           <legend>{g.titre}</legend>
           <p className="sb-help">{g.aide}</p>
-          {g.leviers.map((l) => <LeverSlider key={l.id} lever={l} value={values[l.id] ?? 0} onChange={onChange} P={P} ysCase={ysCase} phasingYears={phasingYears} modulesActifs={modulesActifs} />)}
+          {g.leviers.map((l) => <LeverSlider key={l.id} lever={l} value={values[l.id] ?? 0} onChange={onChange} P={P} ysCase={ysCase} phasingYears={phasingYears} replaced={replacedNote(l, modulesActifs, values)} />)}
         </fieldset>
       ))}
       <fieldset className="sb-group sb-group-disabled">

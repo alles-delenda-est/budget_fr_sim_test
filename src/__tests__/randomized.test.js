@@ -76,12 +76,13 @@ function firstNonFinite(o, path = 'result', seen = new Set()) {
 const TOTAL_FIELDS = ['gdp', 'debt', 'debtRatio', 'balanceRatio', 'interest', 'avgRate', 'unemployment']
 const isFiniteOrNull = (v) => v === null || (typeof v === 'number' && Number.isFinite(v))
 const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b))
-const revenueLevers = LEVERS.filter((l) => l.type === 'recette' && !l.nonLineaire)
+// Impôts sur la fortune : ils se remplacent l'un l'autre, testés dans nouveaux-impots.test.js
+const revenueLevers = LEVERS.filter((l) => l.type === 'recette' && !l.nonLineaire && !l.remplacePar)
 const balanceUpLevers = LEVERS.filter((l) => l.signe > 0)
 // Refonte des allègements : le coût ne suit pas une ligne droite (une petite réforme rapporte), testée dans mesures-france-2040.test.js
 const balanceDownLevers = LEVERS.filter((l) => l.signe < 0 && !l.nonLineaire)
 /** Lien partagé : une mesure au coût non linéaire se cale sur son cran le plus proche. */
-const fromLink = (l, x) => (l.nonLineaire ? Math.round(x / l.step) * l.step : x)
+const fromLink = (l, x) => (l.nonLineaire || l.interrupteur ? Math.round(x / l.step) * l.step : x)
 const linearLevers = LEVERS.filter((l) => !l.nonLineaire)
 
 describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
@@ -105,11 +106,12 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
       c.info = { levers, horizon }
       const r = projectScenario({ levers, horizon, ysCase: pick(rng, CASES) })
       for (const row of r.total) {
-        expect(row.debtRatio, `debtRatio ${row.year}`).toBeGreaterThanOrEqual(0)
+        // Sur 30 ans, presque tous les impôts relevés ensemble effacent la dette et créent un avoir net (dette négative)
+        if (horizon !== 'trenteAns') expect(row.debtRatio, `debtRatio ${row.year}`).toBeGreaterThanOrEqual(0)
         // Bande de la spécification : 0 à 1000 % du PIB jusqu'à 2040. Sur 30 ans avec tous les leviers tirés au hasard, la dette peut
         // exploser (effet boule de neige : 1055 % en 2055 avec la graine 20261120, cas 14 ; 3033 % en 2056 avec la graine 102, cas 7,
         // après les effets d'offre fiscaux). Ce n'est pas un défaut du moteur : sur cet horizon, on vérifie seulement que la dette
-        // reste finie et positive (le test 01 couvre déjà les valeurs non finies).
+        // reste finie (le test 01 couvre déjà les valeurs non finies).
         if (horizon === 'trenteAns') expect(Number.isFinite(row.debtRatio), `debtRatio fini ${row.year}`).toBe(true)
         else expect(row.debtRatio, `debtRatio ${row.year}`).toBeLessThanOrEqual(10)
         for (const k of ['avgRate', 'newRate']) {

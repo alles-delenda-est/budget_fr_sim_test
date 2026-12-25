@@ -3,7 +3,7 @@
 // Interprétations (la note est silencieuse) : voir les commentaires « INTERPRÉTATION ».
 
 import { resolveParams, interpolateSeries } from './params.js'
-import { BLOCKS, LEVER_BY_ID, leversToInstruments } from './levers.js'
+import { BLOCKS, LEVER_BY_ID, leversToInstruments, lvtActifs } from './levers.js'
 import { runModule } from './modules.js'
 import { coreSupplyLines } from './supply.js'
 import { structuralRate, transitoryGap, unemploymentLines, wedgeEmploymentLines, thetaNetOfEmployment } from './unemployment.js'
@@ -168,7 +168,7 @@ export function crisisYears(options = {}) {
 }
 
 /** Modules qui remplacent un impôt existant : la taxe sur la valeur du sol, dès qu'un scénario est choisi. */
-export const activeModules = (modules = []) => modules.filter(({ module, levers }) => module.id === 'taxe_valeur_sol' && levers?.scenario > 0).map(({ module }) => module.id)
+export const activeModules = (modules = []) => modules.flatMap(({ module, levers }) => (module.id === 'taxe_valeur_sol' ? lvtActifs(levers?.scenario) : []))
 
 /** Projection proprement dite (options : voir projectScenario). `isCredible` et `noPremium` règlent la prime de risque (E9). */
 function project(options, { isCredible = () => false, noPremium = false }) {
@@ -218,12 +218,11 @@ function project(options, { isCredible = () => false, noPremium = false }) {
       : (inst.mByYear ? inst.mByYear[t] : P[`dem.m.${cat}`])
     return cat ? effectiveMultiplier(cat, baseM, demandRegime, slackProb, P) : baseM
   }
-  const tvaShareAt = (t) => instruments.reduce((s, inst) => (inst.id === 'tva_normal' || inst.id === 'tva_tous_taux' ? s + aTot(inst, t) : s), 0)
+  const tvaShareAt = (t) => instruments.reduce((s, inst) => s + (inst.prix?.[t] ?? 0), 0)
 
-  // Pensions et prestations suivent les prix avec un an de retard : une part du rendement de la TVA est reversée par la sécurité
+  // Pensions et prestations suivent les prix avec un an de retard : une part du rendement de la TVA et des taxes sur l'énergie est reversée par la sécurité
   // sociale. L'inflation endogène calcule déjà cet effet (inflFiscal) : pas de double compte.
-  const indexationTva = (inst, t) => (!endogenousInflation && t > 0 && (inst.id === 'tva_normal' || inst.id === 'tva_tous_taux')
-    ? P['comp.offset.tva_indexation'] * aTot(inst, t - 1) : 0)
+  const indexationTva = (inst, t) => (!endogenousInflation && t > 0 && inst.prix ? P['comp.offset.tva_indexation'] * inst.prix[t - 1] : 0)
 
   // ---- Paramètres convertis ----
   const lambda = P['dem.lambda']

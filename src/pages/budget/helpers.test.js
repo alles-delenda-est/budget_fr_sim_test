@@ -43,9 +43,9 @@ describe('formats', () => {
 })
 
 describe('leviers', () => {
-  it('répartit tous les leviers en trois groupes', () => {
+  it('répartit tous les leviers en six groupes', () => {
     const groups = groupedLevers()
-    expect(groups.map((g) => g.id)).toEqual(['recettes', 'depenses', 'prestations'])
+    expect(groups.map((g) => g.id)).toEqual(['recettes', 'energie', 'patrimoine', 'niches', 'depenses', 'prestations'])
     expect(groups.flatMap((g) => g.leviers).length).toBe(LEVERS.length)
     groups.forEach((g) => expect(g.leviers.length).toBeGreaterThan(0))
     expect(leverGroup(LEVERS.find((l) => l.id === 'ondam'))).toBe('prestations')
