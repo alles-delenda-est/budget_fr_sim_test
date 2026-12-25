@@ -13,11 +13,10 @@ import {
   ReferenceLine,
   ReferenceArea,
 } from 'recharts'
-import { projectScenario, HORIZONS, START_YEAR } from '../engine/project.js'
+import { projectScenario, crisisYears, HORIZONS, START_YEAR } from '../engine/project.js'
 import { resolveParams, PARAM_BY_ID, COR_KEY_YEARS } from '../engine/params.js'
 import { LEVER_BY_ID, staticYield, defaultRampFor } from '../engine/levers.js'
 import { NDC_MODULE, NDC_START_T, NDC_RAMP_YEARS } from '../engine/ndc-module.js'
-import { WARNING_THRESHOLDS as W } from '../config.js'
 import {
   fmt,
   deltaTone,
@@ -28,9 +27,10 @@ import {
   evaluateFiscalTargets,
   FISCAL_BENCHMARKS,
   SUPPLY_CASES,
+  lastValidIdx,
 } from './budget/helpers'
-import { evaluateWarnings, splitSeriesAtYear, chartYDomain } from './budget/warnings'
-import { WarningBanner, DecompositionTable, BlocksTable, TargetsSummary } from './budget/Results'
+import { evaluateWarnings } from './budget/warnings'
+import { WarningBanner, CrisisOutlook, CrisisNotes, DecompositionTable, BlocksTable, TargetsSummary } from './budget/Results'
 import IncidencePanel from './budget/IncidencePanel'
 import { computeIncidenceAtYear } from './budget/incidence'
 import { InfoPopover, ParamInfo, StatusBadge } from './budget/InfoPopover'
@@ -82,24 +82,24 @@ function LeverStatus({ leverId }) {
 }
 
 function DeltaLine({ value, unit, lowerIsBetter }) {
+  if (!Number.isFinite(value)) return null // pas d'écart après une restructuration forcée
   const tone = deltaTone(value, lowerIsBetter)
   return <span className={`sb-delta sb-delta-${tone}`}>{fmt(value, 1, { signed: true })} {unit} vs réf.</span>
 }
 
-function extentOf(data, key, refKey, domain, isBalance = false, showBand = false) {
-  let base = domain
-  if (!base) {
-    const vals = data.flatMap((r) => {
-      const list = [r[key], r[refKey]]
-      if (showBand && Array.isArray(r[`${key}Band`])) list.push(...r[`${key}Band`])
-      return list
-    }).filter(Number.isFinite)
-    base = vals.length ? [Math.min(...vals), Math.max(...vals)] : [NaN, NaN]
-  }
-  if (isBalance && Number.isFinite(base[0]) && Number.isFinite(base[1])) {
-    return [base[0], Math.max(base[1], FISCAL_BENCHMARKS.maastrichtDeficitPct + 0.5)]
-  }
-  return base
+const CRISIS_DEBT_PCT = PARAM_BY_ID['dette.restructuration.dette'].value
+/** Le repère de restructuration n'est tracé que si une courbe s'en approche : sinon il écraserait l'échelle. */
+const CRISIS_LINE_FROM_PCT = 0.8 * CRISIS_DEBT_PCT
+
+function extentOf(data, key, refKey, isBalance = false, showBand = false) {
+  const vals = data.flatMap((r) => {
+    const list = [r[key], r[refKey]]
+    if (showBand && Array.isArray(r[`${key}Band`])) list.push(...r[`${key}Band`])
+    return list
+  }).filter(Number.isFinite)
+  if (vals.length === 0) return [NaN, NaN]
+  const [lo, hi] = [Math.min(...vals), Math.max(...vals)]
+  return isBalance ? [lo, Math.max(hi, FISCAL_BENCHMARKS.maastrichtDeficitPct + 0.5)] : [lo, hi]
 }
 
 function formatDualTooltip(v, name, item, dataKey, dec, unite) {
@@ -126,23 +126,19 @@ function formatDualTooltip(v, name, item, dataKey, dec, unite) {
   return [`${fmt(v, dec)} ${unite}`, name]
 }
 
-function DualLineChart({ id, titre, unite, data, dataKey, refKey, dec = 1, tier1 = null, tier2 = null, bandTier2Year = null, showBand = false, isDebt = false, isBalance = false }) {
+function DualLineChart({ id, titre, unite, data, dataKey, refKey, dec = 1, crisisYear = null, showBand = false, isDebt = false, isBalance = false }) {
   const tick = { fontSize: 11 }
-  const beyond = tier2 ? `${dataKey}Beyond` : null
-  const domain = chartYDomain(data, { key: dataKey, ref: refKey }, {
-    tier2Year: tier2?.year ?? null,
-    bandTier2Year: showBand ? bandTier2Year : null,
-  })
-  const nice = (domain !== null || isDebt || isBalance) ? niceAxis(...extentOf(data, dataKey, refKey, domain, isBalance, showBand), { minStep: isDebt ? 10 : 1 }) : null
+  const nice = (isDebt || isBalance) ? niceAxis(...extentOf(data, dataKey, refKey, isBalance, showBand), { minStep: isDebt ? 10 : 1 }) : null
   const firstYear = data.length ? data[0].year : null
   const lastYear = data.length ? data[data.length - 1].year : null
-  const showTier2Label = tier2 && lastYear > tier2.year && firstYear !== null && (lastYear - tier2.year) / Math.max(1, lastYear - firstYear) >= 0.22
+  const crisisInside = Number.isFinite(crisisYear) && lastYear > crisisYear
+  const showCrisisLabel = crisisInside && (lastYear - crisisYear) / Math.max(1, lastYear - firstYear) >= 0.22
   const maxDebt = isDebt ? Math.max(...data.flatMap((r) => [r[dataKey], r[refKey]]).filter(Number.isFinite), 0) : 0
 
   return (
     <figure className="sb-chart" aria-label={`${titre} (${unite})`} data-chart-id={id}>
       <figcaption>{titre} <span className="sb-muted">({unite})</span></figcaption>
-      <ResponsiveContainer width="100%" height={tier2 ? 260 : 235}>
+      <ResponsiveContainer width="100%" height={235}>
         <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
           <XAxis dataKey="year" tick={tick} minTickGap={24} />
@@ -150,9 +146,9 @@ function DualLineChart({ id, titre, unite, data, dataKey, refKey, dec = 1, tier1
             tick={tick}
             width={44}
             tickFormatter={(v) => fmt(v, dec === 1 ? 0 : 1)}
-            domain={nice?.domain ?? domain ?? ['auto', 'auto']}
+            domain={nice?.domain ?? ['auto', 'auto']}
             ticks={nice?.ticks}
-            allowDataOverflow={domain !== null || nice !== null}
+            allowDataOverflow={nice !== null}
           />
           <Tooltip
             formatter={(v, name, item) => formatDualTooltip(v, name, item, dataKey, dec, unite)}
@@ -160,27 +156,26 @@ function DualLineChart({ id, titre, unite, data, dataKey, refKey, dec = 1, tier1
             contentStyle={{ whiteSpace: 'normal', maxWidth: 280, fontSize: 12 }}
           />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          {tier2 && lastYear > tier2.year && (
+          {crisisInside && (
             <ReferenceArea
-              x1={tier2.year}
+              x1={crisisYear}
               x2={lastYear}
               fill="#9e9e9e"
               fillOpacity={0.12}
               stroke="none"
               ifOverflow="hidden"
-              label={showTier2Label ? { value: 'Hors expérience', position: 'insideTopRight', fontSize: 10, fill: '#6b6b6b' } : undefined}
+              label={showCrisisLabel ? { value: 'Restructuration', position: 'insideTopRight', fontSize: 10, fill: '#6b6b6b' } : undefined}
             />
           )}
-          {isDebt && (tier1 || maxDebt >= 220) && (
+          {isDebt && maxDebt >= CRISIS_LINE_FROM_PCT && (
             <ReferenceLine
-              y={W.tier1DebtPct}
+              y={CRISIS_DEBT_PCT}
               stroke="#bf4000"
               strokeDasharray="2 4"
               ifOverflow="hidden"
-              label={{ value: `${W.tier1DebtPct} %`, position: 'insideBottomLeft', fontSize: 10, fill: '#bf4000' }}
+              label={{ value: `${fmt(CRISIS_DEBT_PCT, 0)} %`, position: 'insideBottomLeft', fontSize: 10, fill: '#bf4000' }}
             />
           )}
-          {isDebt && tier1 && <ReferenceLine x={tier1.year} stroke="#bf4000" strokeDasharray="2 4" />}
           {isBalance && (
             <ReferenceLine
               y={FISCAL_BENCHMARKS.maastrichtDeficitPct}
@@ -192,7 +187,7 @@ function DualLineChart({ id, titre, unite, data, dataKey, refKey, dec = 1, tier1
               label={{ value: `Seuil UE ${fmt(FISCAL_BENCHMARKS.maastrichtDeficitPct, 0)} %`, position: 'insideTopLeft', fontSize: 10, fill: '#2e7d32' }}
             />
           )}
-          {tier2 && <ReferenceLine x={tier2.year} stroke="#b71c1c" strokeWidth={1.5} />}
+          {Number.isFinite(crisisYear) && <ReferenceLine x={crisisYear} stroke="#b71c1c" strokeWidth={1.5} />}
           {showBand && (
             <Area
               type="monotone"
@@ -212,20 +207,6 @@ function DualLineChart({ id, titre, unite, data, dataKey, refKey, dec = 1, tier1
             />
           )}
           <Line type="monotone" dataKey={dataKey} name="Scénario" stroke="#5c6bc0" strokeWidth={2.5} legendType="plainline" dot={false} connectNulls={false} isAnimationActive={false} />
-          {beyond && (
-            <Line
-              type="monotone"
-              dataKey={beyond}
-              name="Scénario (hors expérience)"
-              stroke="#9e9e9e"
-              strokeWidth={2}
-              strokeDasharray="1 4"
-              legendType="plainline"
-              dot={false}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-          )}
           <Line type="monotone" dataKey={refKey} name="Référence (sans levier)" stroke="#6b6b6b" strokeWidth={1.75} strokeDasharray="5 4" legendType="plainline" dot={false} connectNulls={false} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
@@ -287,18 +268,28 @@ export default function SimulateurRetraitesPage() {
     return { bas: runCase('bas'), central: runCase('central'), haut: runCase('haut') }
   }, [ageDelta, ysCase, result, levers, modules, horizon, overrides])
 
-  const N = result.years.length - 1
-  const yearIdx = Math.min(Math.max(yearIdxRaw, 1), N)
+  // Année de restructuration forcée d'ici 2056, avec et sans panique des marchés : scénario, puis absence de mesures.
+  const crisis = useMemo(() => {
+    const hasMeasures = modules.length > 0 || Object.keys(levers).length > 0
+    return {
+      scenario: crisisYears({ levers, modules, ysCase, overrides }),
+      reference: hasMeasures ? crisisYears({ levers: {}, ysCase, overrides }) : null,
+    }
+  }, [levers, modules, ysCase, overrides])
+
+  // Décomposition, incidence et blocs : pas d'année postérieure à une restructuration forcée du scénario ou de la référence.
+  const lastIdx = lastValidIdx(result, reference)
+  const pickableYears = useMemo(() => result.years.slice(0, lastIdx + 1), [result, lastIdx])
+  const yearIdx = Math.min(Math.max(yearIdxRaw, 1), lastIdx)
 
   const warnings = useMemo(() => evaluateWarnings(result), [result])
-  const warningsBas = useMemo(() => (supplyEnvelope ? evaluateWarnings(supplyEnvelope.bas) : null), [supplyEnvelope])
   const activeShowBand = Boolean(showBand && supplyEnvelope)
   const targets = useMemo(() => evaluateFiscalTargets(result, activeP), [result, activeP])
   const series = useMemo(
     () => buildPensionSeries(result, reference, activeP, activeShowBand ? supplyEnvelope : null),
     [result, reference, activeP, activeShowBand, supplyEnvelope],
   )
-  const splitSeries = useMemo(() => splitSeriesAtYear(series, warnings.tier2?.year), [series, warnings.tier2?.year])
+  const crisisYear = warnings.restructuring?.year ?? null
   const snapshots = useMemo(() => buildPensionSnapshots(result, reference, activeP), [result, reference, activeP])
   const decomposition = useMemo(() => decomposeAtYear(result, reference, yearIdx, EPS, EPS_OFFRE), [result, reference, yearIdx])
   const incidence = useMemo(() => computeIncidenceAtYear(result, yearIdx, activeP), [result, yearIdx, activeP])
@@ -623,11 +614,13 @@ export default function SimulateurRetraitesPage() {
             <p className="sb-help">
               Comparaison entre votre scénario et la référence (sans levier) sous les hypothèses COR et santé sélectionnées.
             </p>
+            <CrisisOutlook crisis={crisis} />
             <div className="sb-snaps">
               {snapshots.map((s) => (
                 <div key={s.year} className="sb-snap">
                   <h3>{s.titre} <span className="sb-muted">({s.year})</span></h3>
-                  <dl>
+                  <CrisisNotes snap={s} />
+                  {!s.crisisYear && <dl>
                     <div>
                       <dt>Dette publique</dt>
                       <dd>
@@ -669,7 +662,7 @@ export default function SimulateurRetraitesPage() {
                         <DeltaLine value={s.interestDelta} unit="Md€" lowerIsBetter />
                       </dd>
                     </div>
-                  </dl>
+                  </dl>}
                 </div>
               ))}
             </div>
@@ -681,8 +674,8 @@ export default function SimulateurRetraitesPage() {
             <h2 id="ret-charts">Trajectoires</h2>
             <p className="sb-help">
               Trait plein : votre scénario. Pointillés longs : la référence sans levier (pour les variantes COR et santé choisies).
-              {warnings.tier1 && ` Pointillé orangé : seuil de ${W.tier1DebtPct} % de dette (record du Japon) et année où il est franchi.`}
-              {warnings.tier2 && ' Trait gris pointillé après la ligne rouge : trajectoire hors de toute expérience historique (le modèle ne décrit plus une situation réaliste ; l\'axe vertical l\'ignore).'}
+              {lastIdx < result.years.length - 1 && ` Chaque courbe s'arrête l'année où la restructuration de la dette serait forcée (dette au-delà de ${fmt(CRISIS_DEBT_PCT, 0)} % du PIB, ou emprunts trop chers).`}
+              {crisisYear !== null && ' Ligne rouge : année de restructuration de votre scénario.'}
             </p>
             <div className="sb-charts">
               {/* Graphique 1 : Dérive vieillissement vs leviers retraites + effet d'offre */}
@@ -716,14 +709,12 @@ export default function SimulateurRetraitesPage() {
                 id="asso"
                 titre="Solde de la sécurité sociale (ASSO)"
                 unite="% du PIB"
-                data={splitSeries}
+                data={series}
                 dataKey="assoBalance"
                 refKey="assoBalanceRef"
                 dec={2}
-                tier1={warnings.tier1}
-                tier2={warnings.tier2}
+                crisisYear={crisisYear}
                 showBand={activeShowBand}
-                bandTier2Year={warningsBas?.tier2?.year ?? null}
               />
 
               {/* Graphique 3 : Dette publique */}
@@ -731,14 +722,12 @@ export default function SimulateurRetraitesPage() {
                 id="debt"
                 titre="Dette publique"
                 unite="% du PIB"
-                data={splitSeries}
+                data={series}
                 dataKey="debt"
                 refKey="debtRef"
                 dec={1}
-                tier1={warnings.tier1}
-                tier2={warnings.tier2}
+                crisisYear={crisisYear}
                 showBand={activeShowBand}
-                bandTier2Year={warningsBas?.tier2?.year ?? null}
                 isDebt
               />
 
@@ -747,21 +736,19 @@ export default function SimulateurRetraitesPage() {
                 id="balance"
                 titre="Solde public total (APU)"
                 unite="% du PIB"
-                data={splitSeries}
+                data={series}
                 dataKey="balance"
                 refKey="balanceRef"
                 dec={2}
-                tier1={warnings.tier1}
-                tier2={warnings.tier2}
+                crisisYear={crisisYear}
                 showBand={activeShowBand}
-                bandTier2Year={warningsBas?.tier2?.year ?? null}
                 isBalance
               />
             </div>
           </section>
 
           {/* DÉCOMPOSITION, INCIDENCE & BLOCS */}
-          <DecompositionTable decomposition={decomposition} years={result.years} yearIdx={yearIdx} onYear={setYearIdx} />
+          <DecompositionTable decomposition={decomposition} years={pickableYears} yearIdx={yearIdx} onYear={setYearIdx} />
           <IncidencePanel incidence={incidence} year={result.years[yearIdx]} />
           <BlocksTable blocks={blocks} year={result.years[yearIdx]} />
 

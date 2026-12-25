@@ -1,6 +1,6 @@
 # THEORY.MD — Simulateur Budget France
 
-*Living document: rewritten as understanding changes, not appended. Last rewrite: 22 Dec 2026, updated 24 Dec 2026 (no-reform path).*
+*Living document: rewritten as understanding changes, not appended. Last rewrite: 22 Dec 2026, updated 24 Dec 2026 (no-reform path, debt crisis).*
 
 ## Problem thesis
 
@@ -42,6 +42,11 @@ Commission's deficits (5.5, 5.4, 5.7 % of GDP); the 2027 figure already counts d
 GDP, so it is not pure "unchanged policy". After 2028 only ageing and a small drift in other spending move the balance. New debt
 costs 4.0 % before the risk margin, not the 4.39 % of the October 2026 market: one month of markets is not a 30-year assumption.
 This is the only place where an official forecast is an input and not a comparison.
+
+**Debt does not grow for ever: it ends in a restructuring (since 24 Dec 2026).** Showing 370 % of GDP in 2056 described a world
+that cannot exist, because no one would lend. The model now stops at the year when debt passes 250 % of GDP or new debt costs
+14.5 %: around 2049 without reform, 2044 if markets panic. What a reform changes is then the date of the crisis, or whether
+there is one. The thresholds are chosen, shared with CapiModel, and not estimated; only the slope of 3 basis points comes from studies.
 
 **Demand effects of transfers are asymmetric.** A pension cut reaches households with a higher propensity to
 spend than a pension rise does (liquidity-constrained retirees), so a single multiplier for both directions is

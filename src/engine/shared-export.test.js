@@ -78,6 +78,19 @@ describe('fichier partagé des hypothèses économiques', () => {
     expect(FILE.reference.map((r) => r.annee)).toEqual(Array.from({ length: 31 }, (_, t) => 2026 + t))
   })
 
+  it('donne l\'année de restructuration et ne publie plus la dette ensuite', () => {
+    expect(FILE.restructuration).toEqual({ calme: 2049, panique: 2044 })
+    for (const r of FILE.reference) {
+      expect(r.dette_pct === null, r.annee).toBe(r.annee > 2049)
+      expect(r.taux_emission_pct === null, r.annee).toBe(r.annee > 2049)
+      expect(Number.isFinite(r.pib_md) && Number.isFinite(r.solde_primaire_pct)).toBe(true)
+    }
+    for (const { id, ecarts, restructuration } of FILE.reformes_types) {
+      expect(restructuration.panique, id).toBeLessThan(restructuration.calme ?? 2057)
+      for (const e of ecarts) expect(e.dette_pct === null, `${id} ${e.annee}`).toBe(e.annee === 2056)
+    }
+  })
+
   it('s\'écrit sur une ligne par entrée et se relit à l\'identique', () => {
     const text = serializeSharedAssumptions(built)
     expect(JSON.parse(text)).toEqual(built)

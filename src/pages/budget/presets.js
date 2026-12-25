@@ -49,7 +49,7 @@ const tvaSocialeEcart = tvaSocialeTva - tvaSocialeCotis
 export const NEUTRAL_SCENARIOS = [
   {
     id: 'reference',
-    titre: 'Référence (politique inchangée)',
+    titre: 'Référence (sans mesure nouvelle)',
     resume: 'Aucun levier · prévisionnistes indépendants',
     description: 'Trajectoire de référence sans mesure nouvelle, ancrée sur la médiane des prévisionnistes indépendants. Réinitialise tous les curseurs et retire tout comparateur macroéconomique.',
     levers: {},

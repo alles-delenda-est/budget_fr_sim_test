@@ -1,51 +1,46 @@
 import { useMemo } from 'react'
-import { projectScenario, issuanceRate, HORIZONS, RATE_MAX, START_YEAR } from '../engine/project.js'
+import { projectScenario, crisisYears, issuanceRate, HORIZONS, START_YEAR } from '../engine/project.js'
 import { resolveParams, PARAM_BY_ID, macroGrowthSourceLabel } from '../engine/params.js'
 import { LEVERS, STRUCTURAL_LEVERS, LEVER_BY_ID, LEGAL_AGE_BASE } from '../engine/levers.js'
-import { WARNING_THRESHOLDS as W } from '../config.js'
 import { fmt, FLAGGED_STATUSES } from './budget/helpers'
-import { evaluateWarnings } from './budget/warnings'
+import { crisisPhrase } from './budget/warnings'
 import './IntroPage.css'
 
 const AGE_LEVER = LEVER_BY_ID['age_legal']
+/** Dette publique brute du Japon en 2020 (FMI, World Economic Outlook, série FRED GGGDTAJPA188N : 258,4 %), record des économies avancées. */
+const JAPAN_DEBT_PCT = 258
 /** Statuts distincts d'une liste de paramètres, joints par « / » (lus dans PARAM_BY_ID). */
 const statusOf = (...ids) => [...new Set(ids.map((id) => PARAM_BY_ID[id].status))].join(' / ')
 
 export default function IntroPage({ navigateTo }) {
   const data = useMemo(() => {
     const P = resolveParams()
-    const last = (r) => r.total[r.total.length - 1]
     const ref10 = projectScenario({ horizon: 'dixAns' })
-    const ref30 = projectScenario({ horizon: 'trenteAns' })
-    const betaLow = PARAM_BY_ID['dette.beta'].low
-    const betaHigh = PARAM_BY_ID['dette.beta'].high
-    const ref30Beta0 = projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': 0 } })
-    const ref30BetaLow = projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': betaLow } })
-    const ref30BetaHigh = projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': betaHigh } })
+    const { low: betaLow, high: betaHigh } = PARAM_BY_ID['dette.beta']
     const { low: rateLow, high: rateHigh } = PARAM_BY_ID['dette.taux_base']
-    const debt30AtRate = (r) => last(projectScenario({ horizon: 'trenteAns', overrides: { 'dette.taux_base': r } })).debtRatio * 100
-
-    const end10 = ref10.total[ref10.total.length - 1]
-    const end30 = ref30.total[ref30.total.length - 1]
+    const crisisWith = (id, value) => crisisYears({ overrides: { [id]: value } }).calm
     return {
       P,
       iStarPct: issuanceRate(P) * 100,
-      end10,
-      end30,
-      warnings30: evaluateWarnings(ref30),
+      end10: ref10.total[ref10.total.length - 1],
+      crisis: crisisYears(),
       betaLow,
       betaHigh,
       rateLow,
       rateHigh,
-      debt30RateLow: debt30AtRate(rateLow),
-      debt30RateHigh: debt30AtRate(rateHigh),
-      debt30Beta0: last(ref30Beta0).debtRatio * 100,
-      debt30BetaLow: last(ref30BetaLow).debtRatio * 100,
-      debt30BetaHigh: last(ref30BetaHigh).debtRatio * 100,
+      crisisBeta0: crisisWith('dette.beta', 0),
+      crisisBetaLow: crisisWith('dette.beta', betaLow),
+      crisisBetaHigh: crisisWith('dette.beta', betaHigh),
+      crisisRateLow: crisisWith('dette.taux_base', rateLow),
+      crisisRateHigh: crisisWith('dette.taux_base', rateHigh),
     }
   }, [])
 
-  const { P, iStarPct, end10, end30, warnings30, betaLow, betaHigh, debt30Beta0, debt30BetaLow, debt30BetaHigh, rateLow, rateHigh, debt30RateLow, debt30RateHigh } = data
+  const { P, iStarPct, end10, crisis, betaLow, betaHigh, crisisBeta0, crisisBetaLow, crisisBetaHigh, rateLow, rateHigh, crisisRateLow, crisisRateHigh } = data
+  const crisisDebtPct = P['dette.restructuration.dette']
+  const crisisRatePct = P['dette.restructuration.taux']
+  const LAST_YEAR = HORIZONS.trenteAns.endYear
+  const when = (year) => (year === null ? `après ${LAST_YEAR}` : `vers ${year}`)
   const debt2025 = P['base.dette.2025']
   const debtRatio2025 = P['base.dette.ratio_2025']
   const solde2025 = P['base.solde.apu']
@@ -124,21 +119,24 @@ export default function IntroPage({ navigateTo }) {
           <div className="mechanism-card">
             <h3>3. Taux de marché, prime β et inertie du stock (E9–E11)</h3>
             <p>
-              Une dette nouvelle coûte <code>i* = {fmt(iStarPct, 2)} %</code> avant la prime de risque. Au-delà du ratio de dette de 2026, une prime linéaire de{' '}
-              <code>β = {fmt(P['dette.beta'], 0)} pb/pt</code> (fourchette {fmt(betaLow, 0)}–{fmt(betaHigh, 0)}) s'ajoute ; le
-              taux à l'émission (i* + prime) est plafonné à {fmt(RATE_MAX * 100, 0)} %. Le stock de dette se renouvelle progressivement selon sa maturité moyenne (
+              Une dette nouvelle coûte <code>i* = {fmt(iStarPct, 2)} %</code> avant la prime de risque. Au-delà de {fmt(P['dette.seuil_prime'], 0)} % du PIB de dette, une prime de{' '}
+              <code>β = {fmt(P['dette.beta'], 0)} pb/pt</code> (fourchette {fmt(betaLow, 0)}–{fmt(betaHigh, 0)}) s'ajoute, ou de{' '}
+              {fmt(P['dette.beta_credible'], 0)} pb/pt pour une réforme jugée crédible, tant que la dette
+              ne monte plus ; le taux total est plafonné à {fmt(P['dette.taux_max'], 0)} %.
+              Le stock de dette se renouvelle progressivement selon sa maturité moyenne (
               <code>M = {fmt(P['dette.M'], 2)} ans</code>) augmentée de la dette nouvelle.
             </p>
           </div>
           <div className="mechanism-card">
-            <h3>4. Trois horizons et avertissements hors expérience</h3>
+            <h3>4. Trois horizons et une limite : la restructuration forcée</h3>
             <p>
               Les projections se lisent à 10 ans ({HORIZONS.dixAns.endYear}), en {HORIZONS.jusqua2040.endYear} et à 30 ans
-              ({HORIZONS.trenteAns.endYear}). Deux paliers encadrent les trajectoires extrêmes : <strong>palier 1</strong>{' '}
-              au-delà de {W.tier1DebtPct} % du PIB (record d'une économie avancée : Japon {W.tier1ReferencePct} % en{' '}
-              {W.tier1ReferenceYear}, FMI) et <strong>palier 2</strong> au-delà de {W.tier2DebtPct} % du PIB ou quand les
-              intérêts dépassent {W.tier2InterestShareRevenuePct} % des recettes publiques. Le palier 2 est une convention
-              du simulateur : {fmt(W.tier2DebtPct / 100, 0)} fois le PIB, choisi très au-delà de tout cas enregistré.
+              ({LAST_YEAR}). Personne ne prêterait sans fin : quand la dette dépasse{' '}
+              <strong>{fmt(crisisDebtPct, 0)} % du PIB</strong>, ou quand un emprunt nouveau coûte{' '}
+              <strong>{fmt(crisisRatePct, 1)} %</strong>, le simulateur suppose une <strong>restructuration forcée</strong>
+              {' '}(l'État ne rembourse plus tout ce qu'il doit) et arrête les courbes. Ces seuils sont des choix, les mêmes que
+              dans CapiModel. Le Japon a dépassé ce niveau sans restructuration ({fmt(JAPAN_DEBT_PCT, 0)} % en 2020, FMI), mais il a sa propre
+              banque centrale, qui a acheté une grande partie de cette dette, et emprunte surtout à ses propres épargnants.
             </p>
           </div>
         </div>
@@ -174,20 +172,18 @@ export default function IntroPage({ navigateTo }) {
         </div>
 
         <div className="intro-callout" role="note">
-          <h3>À 30 ans ({end30.year}) : ce n'est pas une prévision, mais l'effet de l'hypothèse β</h3>
+          <h3>Au-delà de 10 ans : une crise de la dette, dont l'année dépend des hypothèses</h3>
           <p>
-            Si rien ne change, la dette atteindrait <strong>{fmt(end30.debtRatio * 100, 0)} % du PIB</strong> en {end30.year}{' '}
-            dans le cas central
-            {warnings30.tier1 ? `. Elle passerait le palier 1 (${W.tier1DebtPct} %) en ${warnings30.tier1.year}` : ''}
-            {warnings30.tier2 ? `${warnings30.tier1 ? ' et' : '. Elle passerait'} le palier 2 en ${warnings30.tier2.year}` : ''}.
-            Ce n'est pas une prévision. Le chiffre dépend surtout d'une hypothèse : de combien les taux d'intérêt montent
-            quand la dette augmente. Le cas central retient {fmt(P['dette.beta'], 0)} centièmes de point de taux en plus par
-            point de dette (<code>β = {fmt(P['dette.beta'], 0)} pb/pt</code>), et le modèle prolonge cette règle bien au-delà
-            de ce qui a été observé. En {end30.year}, la dette serait de <strong>{fmt(debt30BetaLow, 0)} %</strong> avec une
-            hausse plus faible (<code>β = {fmt(betaLow, 0)}</code>), de <strong>{fmt(debt30BetaHigh, 0)} %</strong> avec une
-            hausse plus forte (<code>β = {fmt(betaHigh, 0)}</code>) et de <strong>{fmt(debt30Beta0, 0)} %</strong> si les taux
-            ne réagissaient pas du tout à la dette (<code>β = 0</code>). Le taux de départ compte aussi : <strong>{fmt(debt30RateLow, 0)} %</strong>{' '}
-            avec {fmt(rateLow, 2)} % au lieu de {fmt(iStarPct, 1)} %, <strong>{fmt(debt30RateHigh, 0)} %</strong> avec {fmt(rateHigh, 1)} %.
+            Si rien ne change : <strong>{crisisPhrase(crisis)}</strong>. En panique, les prêteurs demandent beaucoup plus dès que la
+            dette dépasse {fmt(P['dette.panique.seuil'], 0)} % du PIB, et le taux de {fmt(crisisRatePct, 1)} % est atteint avant la dette de {fmt(crisisDebtPct, 0)} %.
+          </p>
+          <p>
+            Ce n'est pas une prévision. L'année dépend surtout de deux hypothèses. La première est la hausse des taux quand la dette
+            augmente ({fmt(P['dette.beta'], 0)} centièmes de point par point de dette au centre) : la restructuration viendrait{' '}
+            <strong>{when(crisisBetaLow)}</strong> avec {fmt(betaLow, 0)}, <strong>{when(crisisBetaHigh)}</strong> avec {fmt(betaHigh, 0)}, et{' '}
+            <strong>{when(crisisBeta0)}</strong> si les taux ne réagissaient pas du tout. La seconde est le taux de départ :{' '}
+            <strong>{when(crisisRateLow)}</strong> avec {fmt(rateLow, 2)} % au lieu de {fmt(iStarPct, 1)} %,{' '}
+            <strong>{when(crisisRateHigh)}</strong> avec {fmt(rateHigh, 1)} %.
           </p>
         </div>
       </section>
@@ -266,8 +262,8 @@ export default function IntroPage({ navigateTo }) {
             (ELB) ou de transition endogène activables dans <em>Dynamiques avancées</em> sur l'onglet Budget.
           </li>
           <li>
-            <strong>Pas de contagion financière :</strong> la boucle dette–taux prolonge linéairement <code>β</code>, le
-            taux à l'émission étant plafonné à {fmt(RATE_MAX * 100, 0)} %, d'où les avertissements explicites au-delà de l'expérience historique.
+            <strong>Pas de contagion financière :</strong> la crise de la dette est réduite à une règle simple (prime de risque, puis restructuration
+            forcée au-delà d'un seuil) ; ni les banques, ni la zone euro, ni l'aide de la BCE ne sont modélisées.
           </li>
           <li>
             <strong>Transparence des statuts :</strong> chaque paramètre portant un statut à vérifier (

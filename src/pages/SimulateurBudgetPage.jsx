@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback, useDeferredValue } from 'react'
-import { projectScenario, HORIZONS, START_YEAR, DEFAULT_MICRO_CALIBRATION } from '../engine/project.js'
+import { projectScenario, crisisYears, HORIZONS, START_YEAR, DEFAULT_MICRO_CALIBRATION } from '../engine/project.js'
 import { resolveParams, PARAM_BY_ID } from '../engine/params.js'
 import LeverPanel from './budget/LeverPanel'
 import Charts from './budget/Charts'
@@ -7,7 +7,7 @@ import { Snapshots, DecompositionTable, BlocksTable, WarningBanner, ComparisonBa
 import IncidencePanel from './budget/IncidencePanel'
 import { computeIncidenceAtYear } from './budget/incidence'
 import { computeStageBIncidence } from './budget/incidence-stage-b'
-import { evaluateWarnings } from './budget/warnings'
+import { evaluateWarnings, crisisPhrase } from './budget/warnings'
 import ShareButton from './budget/ShareButton'
 import { buildCsv, buildExportRows, downloadCsv, COLUMNS_VS_A } from './budget/exportCsv'
 import { buildBriefData, formatBriefMarkdown, downloadMarkdown } from './budget/exportBrief'
@@ -20,7 +20,7 @@ import { LVT_MODULE, LVT_PARAM_IDS } from '../engine/lvt-module.js'
 import { LVT_SCENARIO_BY_CODE } from '../engine/lvt-snapshot.js'
 import { InfoPopover, ParamInfo, StatusBadge } from './budget/InfoPopover'
 import {
-  buildSeries, snapshotAt, decomposeAtYear, hasSupplyEffect, mayHaveSupplySpread, blocksAt, paramIdsFor,
+  buildSeries, snapshotAt, lastValidIdx, decomposeAtYear, hasSupplyEffect, mayHaveSupplySpread, blocksAt, paramIdsFor,
   extremeLevers, fmt, evaluateFiscalTargets, defaultScenarioLabel, scenariosEqual,
   SUPPLY_CASES, DEMAND_REGIME_OPTIONS, MICRO_CALIBRATION_OPTIONS, PHASING_OPTIONS, FLAGGED_STATUSES,
 } from './budget/helpers'
@@ -31,11 +31,13 @@ const P = resolveParams()
 const EPS = P['fisc.eps']
 const EPS_OFFRE = P['fisc.eps_offre']
 const DEFAULT_YEAR_IDX = 5
+/** La crise de la dette se juge toujours jusqu'en 2056, quel que soit l'horizon affiché. */
+const CRISIS_YEARS = HORIZONS.trenteAns.endYear - START_YEAR
 const BRIEF_DATE_ISO = new Date().toISOString().slice(0, 10)
 
-function StressBanner({ stressTest, result, reference, unshockedResult, centralReference, onClear }) {
+function StressBanner({ stressTest, result, reference, unshockedResult, centralReference, crisis, onClear }) {
   if (!stressTest || !result || !reference || !unshockedResult || !centralReference) return null
-  const N = result.years.length - 1
+  const N = lastValidIdx(result, reference, unshockedResult, centralReference) // avant toute restructuration forcée
   const endYear = result.years[N]
   const r = result.total[N]
   const refS = reference.total[N]
@@ -46,12 +48,19 @@ function StressBanner({ stressTest, result, reference, unshockedResult, centralR
   const refRisePp = (refS.debtRatio - c.debtRatio) * 100
   const protectPp = (r.debtRatio - refS.debtRatio) * 100
   const intDeltaMd = refS.interest - c.interest
+  // La panique n'agit qu'au-delà d'un seuil de dette, atteint après 2036 : à 10 ans, dire pourquoi l'écart est nul.
+  const panicNotYet = stressTest.id === 'panique' && Math.abs(costDebtPp) < 0.05 && Math.abs(refRisePp) < 0.05
 
   return (
     <div className="sb-stress-banner sb-screen-only" role="status">
       <div className="sb-macro-banner-text">
         <strong>Choc macroéconomique actif : {stressTest.titre}</strong>
-        {hasLevers ? (
+        {panicNotYet ? (
+          <p>
+            Aucun effet d&apos;ici {endYear} : la prime de panique, comptée au-delà de {fmt(P['dette.panique.seuil'], 0)} % du PIB de dette, ne dépasse pas encore
+            la prime ordinaire, et le taux ne réagit qu&apos;un an après la dette. Ensuite, {hasLevers ? 'avec vos mesures' : 'sans mesure nouvelle'} : {crisisPhrase(crisis.scenario)}.
+          </p>
+        ) : hasLevers ? (
           <p>
             En {endYear}, ce choc porte la dette de votre plan de <strong>{fmt(u.debtRatio * 100, 1)} %</strong> à{' '}
             <strong>{fmt(r.debtRatio * 100, 1)} %</strong> ({fmt(costDebtPp, 1, { signed: true })} pt de dette ; solde{' '}
@@ -62,7 +71,7 @@ function StressBanner({ stressTest, result, reference, unshockedResult, centralR
           </p>
         ) : (
           <p>
-            Choc actif sans mesure budgétaire : en {endYear}, ce choc porte la dette de politique inchangée de{' '}
+            Choc actif sans mesure budgétaire : en {endYear}, ce choc porte la dette sans mesure nouvelle de{' '}
             <strong>{fmt(c.debtRatio * 100, 1)} %</strong> à <strong>{fmt(refS.debtRatio * 100, 1)} %</strong> ({fmt(refRisePp, 1, { signed: true })} pt) et modifie la charge d&apos;intérêts de{' '}
             <strong>{fmt(intDeltaMd, 1, { signed: true })} Md€/an</strong>. Activez un scénario type ou des leviers pour tester la résistance d&apos;un plan.
           </p>
@@ -120,6 +129,7 @@ export default function SimulateurBudgetPage() {
       endogenousInflation,
       microCalibration,
       yDExog: stressConfig?.yDExog,
+      panic: stressConfig?.panic,
     }),
     [stressConfig, horizon, ysCase, effectiveRegime, endogenousInflation, microCalibration],
   )
@@ -135,6 +145,7 @@ export default function SimulateurBudgetPage() {
       endogenousInflation,
       microCalibration,
       yDExog: stressConfig?.yDExog,
+      panic: stressConfig?.panic,
     }),
     [deferredValues, overrides, horizon, ysCase, phasingYears, modules, effectiveRegime, endogenousInflation, microCalibration, stressConfig],
   )
@@ -157,7 +168,7 @@ export default function SimulateurBudgetPage() {
       ? result
       : projectScenario({
           levers: deferredValues, overrides, horizon, ysCase: c, phasingYears, modules,
-          demandRegime: effectiveRegime, endogenousInflation, microCalibration, yDExog: stressConfig?.yDExog,
+          demandRegime: effectiveRegime, endogenousInflation, microCalibration, yDExog: stressConfig?.yDExog, panic: stressConfig?.panic,
         }))
     const bas = runCase('bas')
     const central = runCase('central')
@@ -187,15 +198,28 @@ export default function SimulateurBudgetPage() {
       endogenousInflation: Boolean(pinnedScenario.endogenousInflation),
       microCalibration: pinnedScenario.microCalibration ?? DEFAULT_MICRO_CALIBRATION,
       yDExog: stressCfgA?.yDExog,
+      panic: stressCfgA?.panic,
     })
   }, [pinnedScenario, horizon, horizonYears])
 
+  // Année de restructuration forcée d'ici 2056, avec et sans panique des marchés : scénario, puis absence de mesures.
+  const crisis = useMemo(() => {
+    const stress = resolveStressConfig(stressId, CRISIS_YEARS, P)
+    const common = { ysCase, demandRegime: effectiveRegime, endogenousInflation, microCalibration, yDExog: stress?.yDExog }
+    const hasMeasures = modules.length > 0 || Object.values(deferredValues).some(Boolean) || Boolean(macroOverrides)
+    return {
+      scenario: crisisYears({ ...common, levers: deferredValues, overrides, phasingYears, modules }),
+      reference: hasMeasures ? crisisYears({ ...common, levers: {}, overrides: stress?.overrides }) : null,
+    }
+  }, [stressId, ysCase, effectiveRegime, endogenousInflation, microCalibration, modules, deferredValues, macroOverrides, overrides, phasingYears])
+
   const N = result.years.length - 1
-  const yearIdx = Math.min(Math.max(yearIdxRaw, 1), N)
+  // Décomposition, incidence et blocs : pas d'année postérieure à une restructuration forcée du scénario, de la référence ou de A.
+  const lastIdx = lastValidIdx(result, reference, resultA)
+  const pickableYears = useMemo(() => result.years.slice(0, lastIdx + 1), [result, lastIdx])
+  const yearIdx = Math.min(Math.max(yearIdxRaw, 1), lastIdx)
 
   const warnings = useMemo(() => evaluateWarnings(result), [result])
-  const warningsA = useMemo(() => (resultA ? evaluateWarnings(resultA) : null), [resultA])
-  const warningsBas = useMemo(() => (supplyEnvelope ? evaluateWarnings(supplyEnvelope.bas) : null), [supplyEnvelope])
   const activeShowBand = Boolean(showBand && supplyEnvelope)
 
   const targets = useMemo(() => evaluateFiscalTargets(result, activeP), [result, activeP])
@@ -292,6 +316,7 @@ export default function SimulateurBudgetPage() {
     targets,
     incidence,
     warnings,
+    crisis,
     paramIds,
     overrides,
     P: activeP,
@@ -303,9 +328,10 @@ export default function SimulateurBudgetPage() {
   }), [
     result, reference, unshockedResult, centralReference, resultA, pinnedScenario, deferredValues,
     horizon, ysCase, phasingYears, macroVariant, activeStress, lvtSetting, lvtScenario,
-    effectiveRegime, endogenousInflation, targets, incidence, warnings, paramIds, overrides, activeP, shareScenarioState,
+    effectiveRegime, endogenousInflation, targets, incidence, warnings, crisis, paramIds, overrides, activeP, shareScenarioState,
   ])
 
+  const crisisLabel = `${crisis.reference ? 'Scénario : ' : ''}${crisisPhrase(crisis.scenario)}${crisis.reference ? ` ; sans mesure : ${crisisPhrase(crisis.reference)}` : ''}${result.restructuring || reference.restructuring ? ' ; cellules vides après la restructuration' : ''}`
   const exportCsv = () => {
     const csv = buildCsv({
       stamp: versionStamp(), url: scenarioUrl(window.location, shareScenarioState),
@@ -313,6 +339,7 @@ export default function SimulateurBudgetPage() {
       macroLabel: macroVariant?.label ?? null,
       stressLabel: activeStress?.titre ?? null,
       dynamicsLabel,
+      crisisLabel,
       pinnedMeta: pinnedScenario ? { label: pinnedScenario.label } : null,
       values, rows: buildExportRows(result, reference, EPS, EPS_OFFRE),
       modules: lvtScenario ? [[`Module ${LVT_MODULE.titre}`, `${lvtScenario.libelle}${lvtSetting.ocde ? ' ; borne haute OCDE incluse dans le cas « haut »' : ''}`]] : [],
@@ -328,6 +355,7 @@ export default function SimulateurBudgetPage() {
       macroLabel: macroVariant?.label ?? null,
       stressLabel: activeStress?.titre ?? null,
       dynamicsLabel,
+      crisisLabel,
       pinnedMeta: { label: pinnedScenario.label },
       values, rows: buildExportRows(result, resultA, EPS, EPS_OFFRE), columns: COLUMNS_VS_A,
       modules: lvtScenario ? [[`Module ${LVT_MODULE.titre}`, `${lvtScenario.libelle}${lvtSetting.ocde ? ' ; borne haute OCDE incluse dans le cas « haut »' : ''}`]] : [],
@@ -561,6 +589,7 @@ export default function SimulateurBudgetPage() {
             reference={reference}
             unshockedResult={unshockedResult}
             centralReference={centralReference}
+            crisis={crisis}
             onClear={() => setStressId(null)}
           />
           <div className="sb-screen-only">
@@ -574,25 +603,22 @@ export default function SimulateurBudgetPage() {
               liveMessage={compareLiveMsg}
             />
             <WarningBanner warnings={warnings} />
-            <Snapshots snaps={snaps} targets={targets} />
+            <Snapshots snaps={snaps} targets={targets} crisis={crisis} />
           </div>
           <div className="sb-print-charts">
             <Charts
               data={series}
-              tier1={warnings.tier1}
-              tier2={warnings.tier2}
+              crisisYear={warnings.restructuring?.year ?? null}
               hasMacroOverride={Boolean(macroVariant)}
               hasStressTest={Boolean(activeStress)}
               showBand={activeShowBand}
-              bandTier2Year={warningsBas?.tier2?.year ?? null}
               pinnedLabel={effectivePinnedLabel}
-              tier2A={warningsA?.tier2 ?? null}
             />
           </div>
           <div className="sb-screen-only">
             <DecompositionTable
               decomposition={decomposition}
-              years={result.years}
+              years={pickableYears}
               yearIdx={yearIdx}
               onYear={setYearIdx}
               hasComparison={Boolean(resultA)}

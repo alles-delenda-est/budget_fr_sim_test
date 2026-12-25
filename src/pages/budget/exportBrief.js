@@ -19,10 +19,12 @@ import {
   YEAR1_PARADOX_TEXT,
   decomposeAtYear,
   blocksAt,
+  rowAt,
+  lastValidIdx,
   isFlagged,
   paramRange,
 } from './helpers.js'
-import { betaRegimeText, tier1Text, tier2Text } from './warnings.js'
+import { betaRegimeText, restructuringText, crisisPhrase } from './warnings.js'
 
 const FAMILY_LABELS = {
   recettes: 'Recettes',
@@ -100,7 +102,9 @@ function measureCalendarWithPhasing(lever, x, phasingYears) {
   return 'Dès 2027'
 }
 
-function formatMilestoneTitle(t, N, year) {
+/** Titre d'une ligne ; `crisisNote` : « restructuration » du scénario ou de la trajectoire sans mesure, l'année où elle a lieu. */
+function formatMilestoneTitle(t, N, year, crisisNote = '') {
+  if (crisisNote) return `${year} (${crisisNote})`
   if (t === 0) return `${year} (base)`
   if (t === 1) return `${year} (An 1)`
   if (t === 5) return `${year} (An 5)`
@@ -217,6 +221,7 @@ export function buildBriefData({
   targets = null,
   incidence = null,
   warnings = null,
+  crisis = null,
   paramIds = [],
   overrides = null,
   P = resolveParams(),
@@ -227,7 +232,9 @@ export function buildBriefData({
   dateIso = new Date().toISOString().slice(0, 10),
   appVersion = APP_VERSION,
 }) {
-  const N = result.years.length - 1
+  // Dernière année chiffrée : la fin de l'horizon, ou l'année de restructuration forcée si elle vient avant.
+  const N = lastValidIdx(result, reference, resultA, unshockedResult, centralReference)
+  const lastRowIdx = Math.max(lastValidIdx(result), lastValidIdx(reference))
   const y5Idx = Math.min(5, N)
   const sanitizedUrl = sanitizeBriefUrl(url)
   const provisional = String(appVersion ?? '0.9').startsWith('0.')
@@ -252,8 +259,7 @@ export function buildBriefData({
   const pensionsOverlap = Boolean((values?.indexation_pensions ?? 0) < 0 && (values?.sous_indexation_ciblee ?? 0) < 0)
 
   const alerts = []
-  if (warnings?.tier2) alerts.push({ level: 'critique', text: tier2Text(warnings.tier2) })
-  if (warnings?.tier1) alerts.push({ level: 'alerte', text: tier1Text(warnings.tier1) })
+  if (warnings?.restructuring) alerts.push({ level: 'critique', text: restructuringText(warnings.restructuring) })
   if (warnings?.betaRegime) alerts.push({ level: 'info', text: betaRegimeText(warnings.betaRegime) })
   if (tvaOverlap) {
     alerts.push({
@@ -355,16 +361,32 @@ export function buildBriefData({
     execPoints.push(`Effet d'offre de l'IR : ${SUPPLY_BY_LEVER.ir.statut} (impact σ spécifique inclus selon le cas retenu).`)
   }
 
+  if (crisis?.scenario) {
+    execPoints.push(crisis.reference
+      ? `Crise de la dette : ${crisisPhrase(crisis.scenario)} ; sans mesure, ${crisisPhrase(crisis.reference)}.`
+      : `Crise de la dette, sans mesure nouvelle : ${crisisPhrase(crisis.scenario)}.`)
+  }
+
+  if (resultA?.restructuring) execPoints.push(`Scénario A : restructuration forcée en ${resultA.restructuring.year} ; ses chiffres s'arrêtent cette année-là (« — » ensuite).`)
+
   // Section 2 : Trajectoire
-  const idxs = milestoneIndices(N)
+  const endYear = result.years.at(-1)
+  const crisisT = result.restructuring?.t ?? null
+  const refCrisisT = reference.restructuring?.t ?? null
+  const crisisNote = (idx) => [
+    ...(idx === crisisT ? ['restructuration'] : []),
+    ...(idx === refCrisisT && refCrisisT !== crisisT ? ['restructuration sans mesure'] : []),
+  ].join(' ; ')
+  const idxs = [...new Set([...milestoneIndices(lastRowIdx), ...[crisisT, refCrisisT].filter((t) => t !== null)])].sort((x, y) => x - y)
   const trajectory = idxs.map((idx) => {
-    const r = result.total[idx]
-    const b = reference.total[idx]
-    const a = resultA?.total?.[idx] ?? null
+    const r = rowAt(result, idx)
+    const b = rowAt(reference, idx)
+    const a = resultA ? rowAt(resultA, idx) : null
+    const year = result.years[idx]
     return {
       idx,
-      year: r.year,
-      label: formatMilestoneTitle(idx, N, r.year),
+      year,
+      label: formatMilestoneTitle(idx, lastRowIdx, year, crisisNote(idx)),
       debtPct: r.debtRatio * 100,
       debtRefPct: b.debtRatio * 100,
       debtDeltaPp: (r.debtRatio - b.debtRatio) * 100,
@@ -392,7 +414,7 @@ export function buildBriefData({
   const stressResilience = stressTest && unshockedResult && centralReference
     ? [
         ...(y5Idx !== N ? [summarizeStressPoint(result, reference, unshockedResult, centralReference, y5Idx, `Année 5 (${result.years[y5Idx]})`)] : []),
-        summarizeStressPoint(result, reference, unshockedResult, centralReference, N, `Fin d'horizon (${result.years[N]})`),
+        summarizeStressPoint(result, reference, unshockedResult, centralReference, N, `${result.years[N] < endYear ? 'Dernière année comparable' : 'Fin d\'horizon'} (${result.years[N]})`),
       ]
     : null
 
@@ -438,7 +460,7 @@ export function buildBriefData({
   const anchors = [
     `Croissance réelle de référence : ${fmt(P['macro.g.2026'], 2)} % (2026), ${fmt(P['macro.g.2027'], 2)} % (2027), potentielle ${fmt(P['macro.g.potentielle'], 2)} %/an`,
     `Inflation (IPC) : ${fmt(P['macro.pi.2026'], 2)} % (2026), ${fmt(P['macro.pi.2027'], 2)} % (2027), long terme ${fmt(P['macro.pi.long'], 2)} %/an`,
-    `Dette & taux : sensibilité β = ${fmt(P['dette.beta'], 1)} pb/pt, maturité moyenne M = ${fmt(P['dette.M'], 2)} ans, taux effectif fin d'horizon ${endTarget ? `${fmt(endTarget.iEffPct, 2)} %` : '—'}`,
+    `Dette & taux : sensibilité β = ${fmt(P['dette.beta'], 1)} pb/pt, maturité moyenne M = ${fmt(P['dette.M'], 2)} ans, taux effectif en ${targets?.endYear ?? 'fin d\'horizon'} ${endTarget ? `${fmt(endTarget.iEffPct, 2)} %` : '—'}`,
     `Élasticités budgétaires : stabilisateurs ε = ${fmt(P['fisc.eps'], 2)}, offre ε_offre = ${fmt(P['fisc.eps_offre'], 3)}, persistance λ = ${fmt(P['dem.lambda'], 2)}, Okun κ = ${fmt(P['emploi.kappa'], 2)}`,
   ]
   if (overrides && Object.keys(overrides).length > 0) {
@@ -464,7 +486,7 @@ export function buildBriefData({
       url: sanitizedUrl,
       horizonId: horizon,
       horizonLabel: extractHorizonLabel(horizon),
-      endYear: result.years[N],
+      endYear,
       y5Year: result.years[y5Idx],
       ysCase,
       ysCaseLabel: extractCaseLabel(ysCase),
@@ -488,6 +510,7 @@ export function buildBriefData({
     decomposition: {
       y5Year: result.years[y5Idx],
       endYear: result.years[N],
+      endCut: N < result.years.length - 1,
       y5: decompY5,
       end: decompEnd,
     },
@@ -547,7 +570,7 @@ export function formatBriefMarkdown(data) {
   lines.push(`## 1. Mesures retenues`)
   lines.push('')
   if (measures.length === 0) {
-    lines.push(`Aucun levier budgétaire actif : le scénario suit la trajectoire de politique inchangée.`)
+    lines.push(`Aucun levier budgétaire actif : le scénario suit la trajectoire sans mesure nouvelle.`)
   } else {
     lines.push(`| Mesure | Famille | Réglage | Effet statique (Md€/an, PIB 2025) | Calendrier | Statut |`)
     lines.push(`|---|---|---|---:|---|---|`)
@@ -602,7 +625,7 @@ export function formatBriefMarkdown(data) {
   const byKey5 = Object.fromEntries(decomposition.y5.lines.map((l) => [l.key, l]))
   const byKeyEnd = Object.fromEntries(decomposition.end.lines.map((l) => [l.key, l]))
   const orderedKeys = [...new Set([...decomposition.end.lines.map((l) => l.key), ...decomposition.y5.lines.map((l) => l.key)])]
-  lines.push(`| Composante | ${decomposition.y5Year} (An 5) | ${decomposition.endYear} (Fin) |`)
+  lines.push(`| Composante | ${decomposition.y5Year} (An 5) | ${decomposition.endYear}${decomposition.endCut ? ' (dernière année comparable)' : ' (Fin)'} |`)
   lines.push(`|---|---:|---:|`)
   for (const k of orderedKeys) {
     const lEnd = byKeyEnd[k]

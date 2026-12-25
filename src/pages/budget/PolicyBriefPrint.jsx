@@ -54,7 +54,7 @@ export const PolicyBriefPrint = memo(function PolicyBriefPrint({ data }) {
       <section className="sb-print-sec">
         <h2>1. Mesures retenues</h2>
         {measures.length === 0 ? (
-          <p className="sb-print-empty">Aucun levier budgétaire actif : trajectoire de politique inchangée.</p>
+          <p className="sb-print-empty">Aucun levier budgétaire actif : trajectoire sans mesure nouvelle.</p>
         ) : (
           <table className="sb-print-table">
             <thead>
@@ -145,7 +145,7 @@ export const PolicyBriefPrint = memo(function PolicyBriefPrint({ data }) {
           <h2>3. Décomposition du solde (Md€)</h2>
           <table className="sb-print-table">
             <thead>
-              <tr><th>Composante</th><th className="sb-num">{decomposition.y5Year}</th><th className="sb-num">{decomposition.endYear}</th></tr>
+              <tr><th>Composante</th><th className="sb-num">{decomposition.y5Year}</th><th className="sb-num">{decomposition.endYear}{decomposition.endCut ? ' (dernière année comparable)' : ''}</th></tr>
             </thead>
             <tbody>
               {orderedKeys.map((k) => {

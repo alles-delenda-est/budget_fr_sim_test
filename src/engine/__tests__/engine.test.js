@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import { PARAMS, PARAM_BY_ID, STATUSES, ESTIMATED_STATUSES, isEstimated, resolveParams, interpolateSeries } from '../params.js'
 import { LEVERS, LEVER_BY_ID, STRUCTURAL_LEVERS, QUALITATIVE_NOTES, staticYield, thetaElasticity, thetaAtRate, leverTheta, effectiveRampFor, BLOCKS } from '../levers.js'
-import { projectScenario, HORIZONS, issuanceRate, octoberCurvePct, deepFreeze, effectiveMultiplier, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS, DECOMPOSITION_LABELS, SPREAD_MAX } from '../project.js'
+import { projectScenario, HORIZONS, issuanceRate, octoberCurvePct, deepFreeze, crisisYears, riskPremium, effectiveMultiplier, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS, DECOMPOSITION_LABELS } from '../project.js'
 import { TEST_MODULE, validateModuleDefinition, runModule } from '../modules.js'
 import { NDC_MODULE } from '../ndc-module.js'
 import { LVT_MODULE } from '../lvt-module.js'
 import { irTranches, sigmaIr, baseSalaireBrut, deltaLnNetTranche, elasticiteReelle, thetaIrTranches, thetaReelIr, facteurCsgDeductible, coinMarginal } from '../ir-tranches.js'
 import { deriveBAutres, deriveMPrestations } from '../internal-derivations.js'
 import { supplyPhase, sigmaFiscal, sigmaFiscalCase, partReelle, supplyForCase, impliedJobs, roundJobs, SUPPLY_BY_LEVER } from '../supply.js'
+import { NEUTRAL_SCENARIOS } from '../../pages/budget/presets.js'
 
 const P = resolveParams()
 const Y0 = P['base.pib.2025']
@@ -132,8 +133,8 @@ describe('trajectoire sans réforme (décision de Patrick du 24 déc. 2026)', ()
   })
   it('exemple chiffré, 2031 : solde de 2028 maintenu, moins la dérive depuis 2028', () => {
     // retraites : 14,03 − 14,23 = −0,20 (COR) ; santé et dépendance : 3 × 1,37 / 45 = +0,0913 ; autres dépenses : 3 × 0,03 = +0,09
-    // −2,46 − (−0,20 + 0,0913 + 0,09) = −2,4413 % du PIB
-    expect(total()[5].primaryBalanceRatio * 100).toBeCloseTo(-2.4413, 3)
+    // −2,47 − (−0,20 + 0,0913 + 0,09) = −2,4513 % du PIB
+    expect(total()[5].primaryBalanceRatio * 100).toBeCloseTo(-2.4513, 3)
   })
   it('un autre taux d\'intérêt ou une mesure ne change pas le solde primaire de référence', () => {
     const ref = total()
@@ -141,14 +142,13 @@ describe('trajectoire sans réforme (décision de Patrick du 24 déc. 2026)', ()
       total(o).forEach((row, t) => expect(row.refPrimaryExog).toBeCloseTo(ref[t].refPrimaryExog, 8))
     }
   })
-  it('taux de base 4,0 % : une valeur décidée, entre les émissions de 2026 et la courbe d\'octobre ; dette 2056 de 345 à 417 % selon le taux', () => {
+  it('taux de base 4,0 % : une valeur décidée, entre les émissions de 2026 et la courbe d\'octobre ; restructuration en 2048, 2049 ou 2051 selon le taux', () => {
     const q = PARAM_BY_ID['dette.taux_base']
     expect([q.low, q.value, q.high]).toEqual([3.75, 4.0, 4.4])
     expect(q.value).toBeGreaterThan(P['cmp.aft.taux_emission.2026'])
     expect(octoberCurvePct(P)).toBeCloseTo(4.39, 2)
     expect(total()[0].newRate).toBeCloseTo(issuanceRate(P), 12) // pas de prime en 2026
-    const debt2056 = (r) => total({ overrides: { 'dette.taux_base': r } }).at(-1).debtRatio * 100
-    expect([q.low, q.value, q.high].map((r) => Math.round(debt2056(r)))).toEqual([345, 372, 417])
+    expect([q.low, q.value, q.high].map((r) => crisisYears({ overrides: { 'dette.taux_base': r } }).calm)).toEqual([2051, 2049, 2048])
   })
 })
 
@@ -190,59 +190,47 @@ describe('taux et prime', () => {
     })
     expect(Math.min(...r.total.map((x) => x.balance))).toBeLessThan(Infinity)
     expect(r.total[r.total.length - 1].balance).toBeGreaterThan(0)
-    // E9 est linéaire en dette/PIB : la prime est négative ou nulle dès que le ratio de la veille est sous celui de 2026.
-    const ref = r.total[0].debtRatio
+    // Au-dessous du seuil (119 % du PIB), prime nulle : ni majoration, ni rabais.
     for (let t = 1; t < r.total.length; t++) {
-      if (r.total[t - 1].debtRatio <= ref) {
-        expect(r.total[t].riskPremium).toBeLessThanOrEqual(1e-12)
-        expect(r.total[t].newRate).toBeLessThanOrEqual(issuanceRate(P) + 1e-12)
+      if (r.total[t - 1].debtRatio * 100 <= P['dette.seuil_prime']) {
+        expect(r.total[t].riskPremium).toBe(0)
+        expect(r.total[t].newRate).toBeCloseTo(issuanceRate(P), 12)
       }
     }
-    const last = r.total[r.total.length - 1]
-    expect(last.riskPremium).toBeLessThan(0)
-    expect(r.total[0].riskPremium).toBe(0)
+    expect(r.total.at(-1).debtRatio * 100).toBeLessThan(P['dette.seuil_prime'])
+    expect(r.total.at(-1).riskPremium).toBe(0)
   })
 })
 
 describe('E9 : pente de la dette et taux à l\'émission pondéré', () => {
-  const yRows = (extra) => projectScenario({ horizon: 'trenteAns', ...extra }).total
-  it('β = 3 pb par point de dette : +10 points de ratio => +0,30 point de pourcentage sur le taux à l\'émission', () => {
-    const r = projectScenario({})
-    const ref = r.total[0].debtRatio
-    for (let t = 1; t < r.total.length; t++) {
-      const points = (r.total[t - 1].debtRatio - ref) * 100
-      const rate = r.total[t].newRate - issuanceRate(P)
-      expect(rate).toBeCloseTo(points * 0.0003, 10)
+  const SEUIL = P['dette.seuil_prime']
+  it('β = 3 pb par point de dette au-delà de 119 % du PIB, rien au-dessous', () => {
+    const r = projectScenario({}).total
+    for (let t = 1; t < r.length; t++) {
+      expect(r[t].newRate - issuanceRate(P)).toBeCloseTo(Math.max(0, r[t - 1].debtRatio * 100 - SEUIL) * 0.0003, 12)
     }
-    // Magnitude : le ratio de la veille dépasse celui de 2026 de plus de 10 points à un moment, et l'écart de taux vaut alors 0,03 pp par point.
-    const row = r.total.find((x, t) => t > 0 && (r.total[t - 1].debtRatio - ref) * 100 >= 10)
-    expect(row).toBeDefined()
-    const pts = (r.total[row.t - 1].debtRatio - ref) * 100
-    expect((row.newRate - issuanceRate(P)) * 100).toBeCloseTo(0.03 * pts, 8) // en points de pourcentage
-    // Surcharge de β : 6 pb double la prime
-    const d = projectScenario({ overrides: { 'dette.beta': 6 } })
-    // (en t = 2 : la prime dépend du ratio de 2027, lui-même indépendant de β car la prime de 2027 est nulle)
-    expect(d.total[2].riskPremium).toBeCloseTo(2 * r.total[2].riskPremium, 10)
-    expect(r.total[2].riskPremium).not.toBe(0)
+    expect(r[2].riskPremium).toBeGreaterThan(0) // 119,8 % en 2027 : première prime en 2028
+    const doubled = projectScenario({ overrides: { 'dette.beta': 6 } }).total
+    expect(doubled[2].riskPremium).toBeCloseTo(2 * r[2].riskPremium, 12) // la dette de 2027 ne dépend pas de β
   })
-  it('+10 points exactement => +0,30 pp (cas contrôlé par yS externe sur le PIB)', () => {
-    // Un PIB plus bas de ~8,3 % relève le ratio ; on vérifie la proportionnalité plutôt qu'un niveau exact.
-    const lo = projectScenario({ yS: Array(11).fill(-0.05) }).total
-    const ref = lo[0].debtRatio
-    const t = 3
-    const points = (lo[t - 1].debtRatio - ref) * 100
-    expect(points).toBeGreaterThan(0)
-    expect((lo[t].newRate - issuanceRate(P)) * 100).toBeCloseTo(0.03 * points, 8)
-  })
-  it('un excédent (ratio en baisse) abaisse le taux sans prime de stress du déficit', () => {
-    const rows = yRows({ levers: { tva_tous_taux: 5, csg: 3, ir: 30, is: 10, cotis_patronales: 5, dep_enseignement: -30, dep_affaires_eco: -30 }, sigma: SANS_OFFRE })
-    const ref = rows[0].debtRatio
-    const t = rows.findIndex((x, i) => i > 0 && rows[i - 1].debtRatio < ref - 0.05 && x.balance > 0)
-    expect(t).toBeGreaterThan(0)
-    const points = (rows[t - 1].debtRatio - ref) * 100
-    expect(points).toBeLessThan(-5)
-    expect(rows[t].newRate).toBeLessThan(issuanceRate(P))
-    expect(rows[t].newRate - issuanceRate(P)).toBeCloseTo(points * 0.0003, 10)
+  it('exemples chiffrés : prime ordinaire, réforme crédible, panique (mêmes valeurs que CapiModel)', () => {
+    const pts = (debtPct, o) => riskPremium(debtPct / 100, P, o) * 100
+    // [dette, ordinaire, crédible, panique, panique crédible] en points de taux
+    for (const [d, calm, cred, panic, panicCred] of [
+      [100, 0, 0, 0, 0],
+      [119, 0, 0, 0, 0],
+      [149, 0.9, 0.3, 0.9, 0.3], // 30 points × 0,03 ; × 0,01
+      [160, 1.23, 0.41, 2.5, 0.5], // 41 × 0,03 = 1,23 ; panique 10 × 0,25 = 2,5 ; crédible 10 × 0,05 = 0,5
+      [200, 2.43, 0.81, 12.5, 2.5],
+    ]) {
+      expect(pts(d)).toBeCloseTo(calm, 10)
+      expect(pts(d, { credited: true })).toBeCloseTo(cred, 10)
+      expect(pts(d, { panic: true })).toBeCloseTo(panic, 10)
+      expect(pts(d, { panic: true, credited: true })).toBeCloseTo(panicCred, 10)
+    }
+    expect(riskPremium(1.51, P, { panic: true }) * 100).toBeCloseTo(0.96, 10) // juste au-dessus de 150 % : jamais moins que la prime ordinaire
+    const noBeta = { ...P, 'dette.beta': 0 }
+    expect(riskPremium(2, noBeta, { credited: true })).toBe(0) // β = 0 : la pente « crédible » ne peut pas dépasser la pente ordinaire
   })
   it('la courbe d\'octobre 2026 est un repère affiché : moyenne pondérée BTF / OAT 2–8 ans / OAT 10 ans+, sans effet sur la projection', () => {
     expect(P['dette.part_btf'] + P['dette.part_moyen'] + P['dette.part_long']).toBeCloseTo(1, 10)
@@ -251,14 +239,64 @@ describe('E9 : pente de la dette et taux à l\'émission pondéré', () => {
     const moved = projectScenario({ overrides: { 'cmp.marche.y_btf': 0.5, 'cmp.marche.y_long': 9 } }).total
     expect(moved.at(-1).debtRatio).toBe(projectScenario({}).total.at(-1).debtRatio)
   })
-  it('prime souveraine β plafonnée à SPREAD_MAX (+400 pb) à très forte dette (rupture de régime), mais linéaire en zone 100–160 %', () => {
-    expect(SPREAD_MAX).toBe(0.04)
-    const r = projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': 5 } })
-    const capped = r.total.filter((row) => row.spreadCapped)
+  it('taux total plafonné à 15 %, jamais au-delà', () => {
+    const r = projectScenario({ horizon: 'trenteAns', panic: true }).total
+    const capped = r.filter((row) => row.rateCapped)
     expect(capped.length).toBeGreaterThan(0)
-    for (const row of r.total) {
-      expect(row.riskPremium).toBeLessThanOrEqual(SPREAD_MAX + 1e-12)
-      if (row.spreadCapped) expect(row.riskPremium).toBeCloseTo(SPREAD_MAX, 12)
+    for (const row of r) expect(row.newRate).toBeLessThanOrEqual(P['dette.taux_max'] / 100 + 1e-12)
+    for (const row of capped) expect(row.newRate).toBeCloseTo(P['dette.taux_max'] / 100, 12)
+  })
+})
+
+describe('crise de la dette : restructuration forcée et réforme crédible', () => {
+  const SEUIL_PRIME = P['dette.seuil_prime']
+  const recettes = { levers: NEUTRAL_SCENARIOS.find((x) => x.id === 'recettes').levers }
+  const excedent = { levers: { tva_tous_taux: 5, csg: 3, dep_enseignement: -10, dep_affaires_eco: -30 } }
+  it('sans mesure : 2049 par la dette (250,5 % du PIB), 2044 en panique par le taux', () => {
+    const calm = projectScenario({ horizon: 'trenteAns' }).restructuring
+    expect(calm).toMatchObject({ year: 2049, t: 23, cause: 'dette' })
+    expect(calm.debtPct).toBeCloseTo(250.5, 1)
+    const panic = projectScenario({ horizon: 'trenteAns', panic: true }).restructuring
+    expect(panic).toMatchObject({ year: 2044, cause: 'taux' })
+    expect(panic.ratePct).toBeGreaterThanOrEqual(P['dette.restructuration.taux'])
+    expect(crisisYears()).toEqual({ calm: 2049, panic: 2044 })
+  })
+  it('selon la hausse des taux par point de dette : 2055 à 0, 2053 à 1, 2049 à 3, 2047 à 5', () => {
+    expect([0, 1, 3, 5].map((b) => crisisYears({ overrides: { 'dette.beta': b } }).calm)).toEqual([2055, 2053, 2049, 2047])
+  })
+  it('crisisYears juge toujours jusqu\'en 2056, quel que soit l\'horizon demandé ; à 10 ans, aucune restructuration', () => {
+    expect(crisisYears({ horizon: 'dixAns' })).toEqual(crisisYears())
+    expect(projectScenario({}).restructuring).toBeNull()
+  })
+  it('première année où un seuil est franchi, dette ou taux', () => {
+    const r = projectScenario({ horizon: 'trenteAns', panic: true })
+    const first = r.total.find((x) => x.debtRatio * 100 > P['dette.restructuration.dette'] || x.newRate * 100 >= P['dette.restructuration.taux'])
+    expect(r.restructuring.year).toBe(first.year)
+  })
+  it('une réforme qui réduit la dette repousse la crise ; une mesure négligeable ne change rien', () => {
+    expect(crisisYears(recettes).calm).toBeGreaterThan(2049)
+    expect(crisisYears({ levers: { tva_normal: 0.01 } })).toEqual(crisisYears())
+  })
+  it('prime allégée seulement si la réforme est crédible, si la dette ne monte plus et reste sous 200 %', () => {
+    const run = (o) => projectScenario({ horizon: 'trenteAns', ...o }).total
+    expect(run({}).some((r) => r.premiumCredited)).toBe(false) // rien n'est fait : jamais
+    const rows = run(excedent)
+    const credited = rows.filter((r) => r.premiumCredited)
+    expect(credited.length).toBeGreaterThan(0)
+    for (const r of credited) {
+      const [prev, prev2] = [rows[r.t - 1], rows[r.t - 2]]
+      expect(prev.debtRatio).toBeLessThanOrEqual(prev2.debtRatio + 1e-6)
+      expect(prev.debtRatio * 100).toBeLessThanOrEqual(P['dette.credit.dette_max'])
+      expect(r.riskPremium).toBeCloseTo((prev.debtRatio * 100 - SEUIL_PRIME) * 1e-4, 12) // 0,01 point par point
+    }
+    // même trajectoire, mais baisse exigée hors d'atteinte : la prime ordinaire s'applique
+    expect(run({ ...excedent, overrides: { 'dette.credit.baisse_min': 1000 } }).some((r) => r.premiumCredited)).toBe(false)
+  })
+  it('jamais moins de dette en panique qu\'en temps normal', () => {
+    for (const o of [{}, recettes, excedent]) {
+      const calm = projectScenario({ horizon: 'trenteAns', ...o }).total
+      const panic = projectScenario({ horizon: 'trenteAns', panic: true, ...o }).total
+      calm.forEach((r, t) => expect(panic[t].debtRatio).toBeGreaterThanOrEqual(r.debtRatio - 1e-12))
     }
   })
 })

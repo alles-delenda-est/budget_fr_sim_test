@@ -17,10 +17,37 @@ export const HORIZONS = {
 }
 
 const SECU = { centrales: 'centrales', securiteSociale: 'secu', locales: 'locales' } // clé de bloc -> suffixe de paramètre
-/** Plafond du taux à l'émission i_new (fraction) dans E9 : s'applique au taux total (i* + prime β), non à la seule prime. */
-export const RATE_MAX = 0.25
-/** Plafond de la prime de risque souveraine β (fraction = +400 pb au-dessus de i*) dans E9, au-delà duquel une rupture de régime est signalée (CE DSM / §12 Q3). */
-export const SPREAD_MAX = 0.04
+/** Marge d'arrondi sur « la dette n'a pas augmenté » (E9), en fraction de PIB. */
+const DEBT_FLAT_EPS = 1e-9
+
+/**
+ * Prime de risque sur la dette nouvelle (E9), en fraction : règle de crise commune à CapiModel, france-2040-sim et ce simulateur.
+ * Nulle jusqu'à dette.seuil_prime, puis β points de base par point de dette (dette.beta_credible si la réforme est créditée).
+ * En panique : dette.panique.beta au-delà de dette.panique.seuil, jamais moins que la prime ordinaire. Jamais négative.
+ */
+export function riskPremium(debtRatio, P, { credited = false, panic = false } = {}) {
+  const over = (thresholdPct) => Math.max(0, debtRatio * 100 - thresholdPct)
+  const slope = (full, reduced) => (credited ? Math.min(P[reduced], P[full]) : P[full]) / 1e4
+  const calm = slope('dette.beta', 'dette.beta_credible') * over(P['dette.seuil_prime'])
+  if (!panic) return calm
+  return Math.max(calm, slope('dette.panique.beta', 'dette.panique.beta_credible') * over(P['dette.panique.seuil']))
+}
+
+/**
+ * Première année où une restructuration forcée est supposée : dette au-delà de dette.restructuration.dette, ou taux d'une dette
+ * nouvelle au moins égal à dette.restructuration.taux. `null` si aucune. Les années suivantes de `total` n'ont plus de sens.
+ */
+function findRestructuring(total, P) {
+  for (const row of total) {
+    const debtPct = 100 * row.debtRatio
+    const ratePct = 100 * row.newRate
+    const byDebt = debtPct > P['dette.restructuration.dette']
+    if (byDebt || ratePct >= P['dette.restructuration.taux'] - 1e-9) {
+      return { year: row.year, t: row.t, debtPct, ratePct, cause: byDebt ? 'dette' : 'taux' }
+    }
+  }
+  return null
+}
 
 /** Régimes de multiplicateurs de demande (Phase 3, opt-in ; 'normal' par défaut = identique au Day 0). */
 export const DEMAND_REGIMES = ['normal', 'recession', 'elb', 'endogene']
@@ -106,8 +133,42 @@ export const octoberCurvePct = (P) => weightedYieldPct(P, { btf: P['cmp.marche.y
  * @param {number} [options.phasingYears] étalement linéaire en années dès 2027 (défaut : 1) pour les leviers sans calendrier légal propre (`age_legal` préservé)
  * @param {'normal'|'recession'|'elb'|'endogene'} [options.demandRegime] régime des multiplicateurs E4 (défaut : 'normal')
  * @param {boolean} [options.endogenousInflation] active la boucle réduite d'inflation endogène et répercussion TVA (défaut : false)
+ * @param {boolean} [options.panic]     prime de risque de panique (paramètres dette.panique.*) au lieu de la prime ordinaire (défaut : false)
  */
 export function projectScenario(options = {}) {
+  return project(options, { isCredible: once(() => isCredibleReform(options)) })
+}
+
+/** Calcule une fois, à la première demande : la crédibilité coûte deux projections et ne sert que si la dette baisse entre 119 et 200 % du PIB. */
+function once(compute) {
+  let value
+  return () => (value ??= compute())
+}
+
+/**
+ * Réforme crédible (règle de CapiModel) : sans prime de risque de part et d'autre, elle abaisse la dette moyenne 2027–2056 d'au moins
+ * dette.credit.baisse_min points par rapport à l'absence de mesures. Toujours jugée jusqu'en 2056, quel que soit l'horizon affiché.
+ */
+function isCredibleReform(options) {
+  const hasPolicy = Object.values(options.levers ?? {}).some(Boolean) || (options.modules?.length ?? 0) > 0 || Boolean(options.yS?.some(Boolean))
+  if (!hasPolicy) return false
+  const meanDebtPct = (o) => {
+    const rows = project({ ...o, horizon: 'trenteAns' }, { noPremium: true }).total.slice(1)
+    return (100 * rows.reduce((s, r) => s + r.debtRatio, 0)) / rows.length
+  }
+  const P = resolveParams(options.overrides)
+  return meanDebtPct({ ...options, levers: {}, modules: [], yS: undefined }) - meanDebtPct(options) >= P['dette.credit.baisse_min']
+}
+
+/** Année de restructuration forcée d'ici 2056 (`null` : aucune), avec la prime ordinaire puis en panique, quel que soit l'horizon affiché. */
+export function crisisYears(options = {}) {
+  const isCredible = once(() => isCredibleReform(options))
+  const yearOf = (panic) => project({ ...options, horizon: 'trenteAns', panic }, { isCredible }).restructuring?.year ?? null
+  return { calm: yearOf(false), panic: yearOf(true) }
+}
+
+/** Projection proprement dite (options : voir projectScenario). `isCredible` et `noPremium` règlent la prime de risque (E9). */
+function project(options, { isCredible = () => false, noPremium = false }) {
   const hKey = options.horizon ?? 'dixAns'
   const horizon = Object.hasOwn(HORIZONS, hKey) ? HORIZONS[hKey] : null
   if (!horizon) throw new Error(`horizon inconnu « ${options.horizon} »`)
@@ -127,6 +188,7 @@ export function projectScenario(options = {}) {
     throw new Error(`microCalibration invalide « ${options.microCalibration} »`)
   }
   const endogenousInflation = Boolean(options.endogenousInflation)
+  const panic = Boolean(options.panic)
 
   // ---- Instruments : leviers natifs + modules ----
   const years = Array.from({ length: N + 1 }, (_, t) => START_YEAR + t)
@@ -165,7 +227,6 @@ export function projectScenario(options = {}) {
   const kappa = P['emploi.kappa']
   const M = P['dette.M']
   const iStar = issuanceRate(P)
-  const beta = P['dette.beta'] / 10000 // pb par point de PIB de dette -> fraction de taux par point (3 pb = 0,0003)
   // Solde primaire de référence : série ancrée (ref.spb), maintenue après sa dernière année, moins la dérive depuis cette année.
   const spbAt = (t) => interpolateSeries(P['ref.spb'], START_YEAR + t) / 100
   const lastAnchorT = Math.max(0, Math.max(...Object.keys(P['ref.spb']).map(Number)) - START_YEAR)
@@ -210,7 +271,7 @@ export function projectScenario(options = {}) {
   let Dprev2 = P['base.dette.2024']
   let iAvgPrev = P['dette.i_moy_2025'] / 100
   let ratioPrev = Dprev / YbPrev
-  let ratioRef = null
+  let ratioPrev2 = null
   // 2025 : écart nul au taux structurel (observé 7,7 % contre u* ≈ 7,8 %), comme l'ancienne convention u(2025) = u_ref.
   let uStarPrev = structuralRate(P, START_YEAR - 1)
   let uPrev = uStarPrev
@@ -267,13 +328,16 @@ export function projectScenario(options = {}) {
     const Yb = YbPrev * Math.max(1e-6, 1 + g(t) + pi(t) + deltaPiDefl)
     const Y = Yb * Math.max(1e-6, 1 + gap) // E6
 
-    // E9 : taux à l'émission. INTERPRÉTATION : en 2026 la référence de dette est celle de 2025 (pas de prime en t = 0) ;
-    // dette/PIB(0) devient la référence dès 2027. La prime souveraine positive est plafonnée à SPREAD_MAX (+400 pb) au-delà de i*.
-    const rawPremium = beta * (ratioPrev - (ratioRef ?? ratioPrev)) * 100
-    const premium = Math.min(SPREAD_MAX, rawPremium)
-    const spreadCapped = rawPremium > SPREAD_MAX
+    // E9 : taux à l'émission. La prime dépend de la dette de l'année précédente. Une réforme crédible paie la pente réduite les années
+    // où la dette n'a pas augmenté l'année d'avant et reste sous dette.credit.dette_max.
+    const mayBeCredited = !noPremium && ratioPrev2 !== null && ratioPrev <= ratioPrev2 + DEBT_FLAT_EPS
+      && ratioPrev * 100 > P['dette.seuil_prime'] && ratioPrev * 100 <= P['dette.credit.dette_max']
+    const credited = mayBeCredited && isCredible()
+    const premium = noPremium ? 0 : riskPremium(ratioPrev, P, { credited, panic })
     const inflRateFeedback = endogenousInflation ? P['infl.zone_euro.poids_fr'] * 1.5 * deltaPiCpi : 0
-    const iNew = Math.min(RATE_MAX, Math.max(0, iStar + premium + inflRateFeedback))
+    const uncappedRate = iStar + premium + inflRateFeedback
+    const rateCapped = uncappedRate > P['dette.taux_max'] / 100
+    const iNew = rateCapped ? P['dette.taux_max'] / 100 : Math.max(0, uncappedRate)
     // E10 : taux moyen du stock
     const invM = M > 0 ? 1 / M : 1
     const phi = Math.min(1, Math.max(0, invM + Math.max(0, Dprev - Dprev2) / Math.max(Dprev, 1)))
@@ -368,7 +432,7 @@ export function projectScenario(options = {}) {
       year: START_YEAR + t, t, gdp: Y, gdpBase: Yb, gdpBaseExog: YbExog, gdpEffect: gap, yD, yS,
       balance, balanceRatio: balance / Y, primaryBalance: primary, primaryBalanceRatio: primary / Y,
       refPrimaryExog: refExogTot,
-      revenue, interest: INT, interestRatio: INT / Y, avgRate: iAvg, newRate: iNew, riskPremium: premium, spreadCapped,
+      revenue, interest: INT, interestRatio: INT / Y, avgRate: iAvg, newRate: iNew, riskPremium: premium, premiumCredited: credited, rateCapped,
       debt: D, debtRatio: ratio, unemployment: u, uStar, uGap, uReforms, uDemand, byInstrument: perInstrument, driftA: dA, driftB: dB, issuanceRate: iStar,
       slackProb, deltaPiCpi, deltaPiDefl, inflFiscal, oatiAdj,
     })
@@ -400,14 +464,14 @@ export function projectScenario(options = {}) {
     } else decomposition.push(null)
     levels.push(lv)
 
-    if (ratioRef === null) ratioRef = ratio
+    ratioPrev2 = ratioPrev
     YbPrev = Yb; YbExogPrev = YbExog; Dprev2 = Dprev; Dprev = D; iAvgPrev = iAvg; ratioPrev = ratio; uPrev = u; uStarPrev = uStar + uReforms
     deltaPiPhilPrev = deltaPiPhil
   }
 
   return {
     horizon: horizon.id, startYear: START_YEAR, endYear: horizon.endYear, years, total, blocks, decomposition,
-    demandRegime, endogenousInflation, phasingYears,
+    demandRegime, endogenousInflation, phasingYears, panic, restructuring: findRestructuring(total, P),
     supply: { cas: ysCase, lignes: ysLines.map(({ id, leverId, libelle, origine, statut, nomCourt, sigma, L, t0, yS, alloc }) => ({ id, ...(leverId ? { leverId, alloc } : {}), libelle, origine, statut, nomCourt, cas: ysCase, sigma, L, t0, yS })) },
     chomage: { cas: ysCase, lignes: uLines.map(({ id, libelle, du }) => ({ id, libelle, cas: ysCase, du })) },
     modules: moduleRuns.map(({ id, titre, statut, flux, explications }) => ({ id, titre, statut, flux, explications })),

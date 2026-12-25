@@ -14,7 +14,7 @@ describe('stress-tests macroéconomiques (Item 6)', () => {
   it('catalogue gelé, IDs uniques, formulation neutre, paramètres tous valides dans PARAM_BY_ID', () => {
     expect(Object.isFrozen(STRESS_TESTS)).toBe(true)
     expect(Object.isFrozen(STRESS_TEST_BY_ID)).toBe(true)
-    expect(STRESS_TESTS).toHaveLength(4)
+    expect(STRESS_TESTS).toHaveLength(5)
     const ids = STRESS_TESTS.map((s) => s.id)
     expect(new Set(ids).size).toBe(ids.length)
     for (const s of STRESS_TESTS) {
@@ -78,16 +78,19 @@ describe('stress-tests macroéconomiques (Item 6)', () => {
     }
   })
 
-  it('vérifie le sens économique des 4 chocs (dette 2036 en hausse, i* +1 pt, récession 2027 avec Okun et stabilisateurs)', () => {
+  it('vérifie le sens économique des chocs (dette 2036 en hausse, ou 2040 pour la panique, i* +1 pt, récession 2027 avec Okun et stabilisateurs)', () => {
     const centralRef = projectScenario({ levers: {}, horizon: 'dixAns' })
     for (const st of STRESS_TESTS) {
       const cfg = resolveStressConfig(st.id, 10, P)
       const refShock = projectScenario({
         levers: {}, overrides: cfg.overrides, horizon: 'dixAns',
-        demandRegime: cfg.demandRegime ?? 'normal', yDExog: cfg.yDExog,
+        demandRegime: cfg.demandRegime ?? 'normal', yDExog: cfg.yDExog, panic: cfg.panic,
       })
-      expect(refShock.total[10].debtRatio).toBeGreaterThan(centralRef.total[10].debtRatio)
+      if (cfg.panic) expect(refShock.total[10].debtRatio).toBeCloseTo(centralRef.total[10].debtRatio, 12) // sous 150 % du PIB jusqu'en 2036
+      else expect(refShock.total[10].debtRatio).toBeGreaterThan(centralRef.total[10].debtRatio)
     }
+    const to2040 = (panic) => projectScenario({ horizon: 'jusqua2040', panic }).total.at(-1).debtRatio
+    expect(to2040(true)).toBeGreaterThan(to2040(false) + 0.01) // 172,3 % contre 170,9 %
 
     // taux_100pb : taux à l'émission des leviers (+1,00 pt exact)
     const rTaux = projectScenario({ levers: {}, overrides: resolveStressConfig('taux_100pb', 10, P).overrides, horizon: 'dixAns' })

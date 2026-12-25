@@ -5,10 +5,13 @@ import { PARAM_BY_ID, resolveParams } from '../../engine/params.js'
 import { weightedYieldPct } from '../../engine/project.js'
 
 const round2 = (x) => Math.round(x * 100) / 100
+/** Points de base en points de pourcentage, « 25 » → « 0,25 ». */
+const points = (pb) => (pb / 100).toFixed(2).replace('.', ',')
 
 /**
- * Catalogue des 4 stress-tests macroéconomiques (adverses, orthogonaux aux bouquets de leviers) :
- * couvrent les 4 moteurs de l'équation de dette (niveau r, prime de risque β, croissance potentielle g + dérive D7, cycle yD + multiplicateurs E4).
+ * Catalogue des 5 stress-tests macroéconomiques (adverses, orthogonaux aux bouquets de leviers) :
+ * couvrent les moteurs de l'équation de dette (niveau r, prime de risque β, croissance potentielle g + dérive D7, cycle yD + multiplicateurs E4)
+ * et la panique des marchés (prime dette.panique.*, E9).
  */
 export const STRESS_TESTS = Object.freeze([
   Object.freeze({
@@ -46,12 +49,20 @@ export const STRESS_TESTS = Object.freeze([
       'dem.recession.mult_depenses', 'dem.recession.mult_prestations', 'dem.recession.mult_impots',
     ]),
   }),
+  Object.freeze({
+    id: 'panique',
+    shortLabel: 'Panique des marchés',
+    titre: 'Panique des marchés',
+    badge: `+${PARAM_BY_ID['dette.panique.beta'].value} pb par point au-delà de ${PARAM_BY_ID['dette.panique.seuil'].value} % du PIB`,
+    description: `Dès que la dette dépasse ${PARAM_BY_ID['dette.panique.seuil'].value} % du PIB, les prêteurs demandent beaucoup plus : +${points(PARAM_BY_ID['dette.panique.beta'].value)} point de taux par point de dette, au lieu de +${points(PARAM_BY_ID['dette.beta'].value)}. C'est un scénario de crise, pas une estimation ; même règle que dans CapiModel.`,
+    paramIds: Object.freeze(['dette.panique.seuil', 'dette.panique.beta', 'dette.panique.beta_credible']),
+  }),
 ])
 
 export const STRESS_TEST_BY_ID = Object.freeze(Object.fromEntries(STRESS_TESTS.map((s) => [s.id, s])))
 
 /**
- * Résout les surcharges moteur (`overrides`), l'éventuel régime E4 imposé (`demandRegime`) et le choc conjoncturel (`yDExog`)
+ * Résout les surcharges moteur (`overrides`), l'éventuel régime E4 imposé (`demandRegime`), le choc conjoncturel (`yDExog`) et la panique des marchés (`panic`)
  * pour un `stressId` donné et `nYears` années après 2026 (`N = endYear - 2026`). Renvoie `null` si inactif ou inconnu.
  */
 export function resolveStressConfig(stressId, nYears = 10, P = resolveParams()) {
@@ -82,6 +93,10 @@ export function resolveStressConfig(stressId, nYears = 10, P = resolveParams()) 
       yDExog: null,
       paramIds: stress.paramIds,
     }
+  }
+
+  if (stressId === 'panique') {
+    return { stress, overrides: {}, demandRegime: null, yDExog: null, panic: true, paramIds: stress.paramIds }
   }
 
   if (stressId === 'croissance_basse') {

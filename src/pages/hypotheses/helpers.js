@@ -13,8 +13,9 @@ import { deriveBAutres, deriveMPrestations } from '../../engine/internal-derivat
 import { lvtComponents } from '../../engine/lvt-module.js'
 import { LVT_PROVENANCE } from '../../engine/lvt-snapshot.js'
 import { MICROSIM_SNAPSHOT } from '../../engine/microsim-snapshot.js'
-import { START_YEAR, RATE_MAX, SPREAD_MAX, HORIZONS, projectScenario } from '../../engine/project.js'
+import { START_YEAR, HORIZONS, projectScenario, crisisYears } from '../../engine/project.js'
 import { fmt, isFlagged, paramRange, BLOCK_LABELS } from '../budget/helpers.js'
+import { crisisPhrase } from '../budget/warnings.js'
 
 const APU_BLOCK_SPECS = [
   { id: 'centrales', label: 'Administrations centrales (État et ODAC)' },
@@ -75,7 +76,7 @@ export function buildEquations(P) {
     { id: 'E6', titre: 'PIB effectif', formule: 'Y(t) = Yb(t) × (1 + yD(t) + yS(t))', detail: 'Combinaison de la trajectoire tendancielle, de l\'écart de demande et des effets d\'offre.' },
     { id: 'E7', titre: 'Passage au solde (D13)', formule: 'Δsolde_PIB(t) = ε × yD(t) + ε_offre × yS(t) + allocations chômage économisées (E12)', detail: `La demande passe par les stabilisateurs cycliques (ε = ${fmt(P['fisc.eps'], 1)}) ; l'offre passe par le taux de prélèvements obligatoires (ε_offre = ${fmt(P['fisc.eps_offre'] * 100, 1)} %), sans dépense cyclique induite.` },
     { id: 'E8', titre: 'Solde primaire par bloc', formule: 'sp(t) = spb(t) + Σ_j (1 − θ_j) a(j,t) + ε yD(t) + ε_offre yS(t) + allocations économisées (E12) − pensions et prestations indexées', detail: `Une hausse de TVA relève l'année suivante les pensions et prestations indexées sur les prix : comp.offset.tva_indexation = ${fmt(P['comp.offset.tva_indexation'] * 100, 0)} % du rendement, versés par la sécurité sociale (sauf si l'inflation endogène est activée, qui calcule cet effet pour les pensions). Solde de référence spb(t) : jusqu'en 2028, celui qui donne les déficits prévus par la Commission européenne, mesures du projet de budget 2027 comprises (${fmt(-P['cmp.ce.solde.2026'], 1)}, ${fmt(-P['cmp.ce.solde.2027'], 1)} et ${fmt(-P['cmp.ce.solde.2028'], 1)} % du PIB, ref.spb) ; ensuite, spb(t) = spb(2028) − (d(t) − d(2028)). Dérive de référence d(t) = dA(t) (vieillissement COR retraites + santé Commission 2024, bloc ASSO) + dB(t) (autres dépenses : ${fmt(P['ref.derive.b_autres'], 2)} pt/an, estimation interne Eurostat 1995–2024).` },
-    { id: 'E9', titre: 'Taux à l\'émission et prime β', formule: `i_new(t) = clamp(i* + min(+${fmt(SPREAD_MAX * 10000, 0)} pb, β × (dette/PIB(t−1) − dette/PIB(2026))), 0 %, ${fmt(RATE_MAX * 100, 0)} %)`, detail: `Taux de base i* = ${fmt(P['dette.taux_base'], 1)} % avant la prime (dette.taux_base, fourchette ${fmt(PARAM_BY_ID['dette.taux_base'].low, 2)}–${fmt(PARAM_BY_ID['dette.taux_base'].high, 1)} %). Pente linéaire β = ${fmt(P['dette.beta'], 0)} pb/pt (fourchette ${fmt(betaLo, 0)}–${fmt(betaHi, 0)}) au-delà du ratio de 2026, avec prime souveraine plafonnée à +${fmt(SPREAD_MAX * 10000, 0)} pb et alerte de rupture de régime au-delà de 180 % du PIB ; le plafond de ${fmt(RATE_MAX * 100, 0)} % porte sur le taux à l'émission total.` },
+    { id: 'E9', titre: 'Taux à l\'émission, prime de risque et restructuration', formule: `i_new(t) = clamp(i* + β × max(0, dette/PIB(t−1) − ${fmt(P['dette.seuil_prime'], 0)} %), 0 %, ${fmt(P['dette.taux_max'], 0)} %)`, detail: `Taux de base i* = ${fmt(P['dette.taux_base'], 1)} % avant la prime (dette.taux_base, fourchette ${fmt(PARAM_BY_ID['dette.taux_base'].low, 2)}–${fmt(PARAM_BY_ID['dette.taux_base'].high, 1)} %). β = ${fmt(P['dette.beta'], 0)} pb/pt (fourchette ${fmt(betaLo, 0)}–${fmt(betaHi, 0)}), ou ${fmt(P['dette.beta_credible'], 0)} pour une réforme crédible (dette moyenne abaissée d'au moins ${fmt(P['dette.credit.baisse_min'], 0)} points d'ici ${HORIZONS.trenteAns.endYear}, dette qui n'augmente pas et reste sous ${fmt(P['dette.credit.dette_max'], 0)} %). Option panique : ${fmt(P['dette.panique.beta'], 0)} pb/pt au-delà de ${fmt(P['dette.panique.seuil'], 0)} % (${fmt(P['dette.panique.beta_credible'], 0)} si crédible), jamais moins que la prime ordinaire. Restructuration forcée quand dette/PIB > ${fmt(P['dette.restructuration.dette'], 0)} % ou i_new ≥ ${fmt(P['dette.restructuration.taux'], 1)} %. Même règle que CapiModel, à deux différences près : la dette est comparée au seuil en fin d'année, et non en début d'année ; la crédibilité est jugée sur 30 ans, et non sur 70.` },
     { id: 'E10', titre: 'Taux moyen du stock de dette', formule: 'i_moy(t) = (1 − φ(t)) i_moy(t−1) + φ(t) i_new(t) ; φ = min(1, 1/M + max(0, ΔD)/D)', detail: `Inertie de la maturité moyenne M = ${fmt(P['dette.M'], 2)} ans plus part de dette nouvelle émise dans l'année.` },
     { id: 'E11', titre: 'Charge d\'intérêts et dette', formule: 'INT(t) = i_moy(t) × D(t−1) ; D(t) = D(t−1) + INT(t) − sp(t) × Yb(t)', detail: 'Ajustements stock-flux nuls ; charge d\'intérêts répartie entre les trois blocs selon leur part observée en 2025.' },
     { id: 'E12', titre: 'Chômage (taux structurel, écart transitoire et loi d\'Okun)', formule: 'u(t) = u*(t) + c(t) + Σ Δu*(t) − κ × 100 × yD(t)', detail: `Taux structurel u* : de ${fmt(P['emploi.u_star.2025'], 1)} % en 2025 à ${fmt(P['emploi.u_star.2040'], 1)} % en 2040. L'écart transitoire c suit la prévision de la Banque de France jusqu'en 2029 et se referme en ${P['emploi.ecart.annee_fermeture']}. Les mesures déplacent u* par trois canaux : impôts sur le travail, assurance chômage et, temporairement, âge légal. La loi d'Okun ne porte que sur la demande : 1 % de PIB de demande en moins relève le chômage de κ = ${fmt(P['emploi.kappa'], 2)} point. Un effet d'offre sur le PIB ne réduit donc plus le chômage à lui seul. À l'inverse, les emplois créés ou détruits par les impôts sur le travail entrent dans le PIB (E6) et dans le solde (E7), sur une ligne à part.` },
@@ -233,9 +234,6 @@ export function paramStatusCounts(params = PARAMS) {
 
 const lastRow = (r) => r.total[r.total.length - 1]
 
-/** Dette/PIB (%) en fin d'horizon 30 ans pour une pente β donnée (référence sans levier). */
-export const debt30AtBeta = (beta) => lastRow(projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': beta } })).debtRatio * 100
-
 /** Remplacements donnant la même élasticité réelle e à toutes les tranches de l'IR (lève les plafonds par tranche). */
 export const elasticiteUniforme = (e) => ({ 'offre.e_L': e, 'offre.ir.tranche.45.plafond_reel': e, ...Object.fromEntries(IR_TRANCHES.map((t) => [`offre.ir.tranche.${t}.eti`, e])) })
 /** Remplacements plaçant e_L et les élasticités par tranche de l'IR au même cas ('low' | 'value' | 'high') du catalogue. */
@@ -297,7 +295,7 @@ export function buildReviewerQuestions() {
   const breakEven = irBreakEvenEL(ref30)
   const outcome = (gap) => (gap >= 0 ? 'la hausse reste rentable' : 'elle coûte')
   const pctTxt = (v) => `${fmt(v * 100, 1)} %`
-  const debts = [beta.low, beta.value, beta.high, 0].map((b) => ({ b, d: b === beta.value ? ref30.debtRatio * 100 : debt30AtBeta(b) }))
+  const crises = [beta.low, beta.value, beta.high, 0].map((b) => ({ b, year: crisisYears({ overrides: { 'dette.beta': b } }).calm }))
   const thetaIr = PARAM_BY_ID['comp.theta.ir']
   const emploiIr = wedgeEmploymentPerUnit('ir', P).value
   const { gap: gap10, year: year10 } = irPrimaryGap10()
@@ -325,8 +323,8 @@ export function buildReviewerQuestions() {
     {
       numero: 3,
       titre: `La pente de taux β = ${fmt(beta.value, 0)} pb/pt (fourchette ${fmt(beta.low, 0)}–${fmt(beta.high, 0)}) est-elle bien calibrée pour la France en zone euro ?`,
-      resume: `La littérature primaire zone euro/OCDE (BCE WP 1131 ; Bernoth et al. 2012 ; FMI WP 10/184 ; Gruber et Kamin 2012 ; Kirpson et Staehr 2025 ; EC DSM 2025) conforte β = ${fmt(beta.value, 0)} pb/pt entre 100 % et 150 % du PIB. Avec le plafonnement de la prime souveraine à +${fmt(SPREAD_MAX * 10000, 0)} pb (SPREAD_MAX) et l'alerte de rupture de régime au-delà de 180 % du PIB, la trajectoire de dette à 30 ans est de ${debts.map(({ b, d }) => `${fmt(d, 0)} % à β = ${fmt(b, 0)}`).join(', ')}.`,
-      statut: `Prime plafonnée à +${fmt(SPREAD_MAX * 10000, 0)} pb + alerte rupture de régime (> 180 % PIB) — paramètre dette.beta : ${beta.status}.`,
+      resume: `La littérature primaire zone euro/OCDE (BCE WP 1131 ; Bernoth et al. 2012 ; FMI WP 10/184 ; Gruber et Kamin 2012 ; Kirpson et Staehr 2025 ; EC DSM 2025) conforte β = ${fmt(beta.value, 0)} pb/pt entre 100 % et 150 % du PIB ; aucune étude ne couvre plus de 180 %. Sans réforme, la restructuration forcée (dette au-delà de ${fmt(P['dette.restructuration.dette'], 0)} % du PIB) viendrait ${crises.map(({ b, year }) => `${year === null ? `après ${endYear}` : `vers ${year}`} à β = ${fmt(b, 0)}`).join(', ')}.`,
+      statut: `Règle de crise commune à CapiModel (24 déc. 2026) : prime sans plafond propre, taux total plafonné à ${fmt(P['dette.taux_max'], 0)} %, restructuration forcée au-delà des seuils, avertissement au-delà de 180 % du PIB — paramètre dette.beta : ${beta.status}.`,
     },
     {
       numero: 4,
@@ -443,7 +441,7 @@ const PLAIN_DRIVERS_SPEC = [
   {
     id: 'dette.taux_base',
     titreClair: 'Taux d\'intérêt de la dette nouvelle, avant la prime de risque',
-    ceQueCest: 'Ce que la France paie pour emprunter tant que la dette ne dépasse pas son niveau de 2026. Il ne touche que la dette nouvelle ou renouvelée (en moyenne tous les 8,5 ans environ).',
+    ceQueCest: 'Ce que la France paie pour emprunter tant que la dette ne dépasse pas 119 % du PIB. Il ne touche que la dette nouvelle ou renouvelée (en moyenne tous les 8,5 ans environ).',
   },
   {
     id: 'macro.g.potentielle',
@@ -460,14 +458,11 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
   const ref10 = projectScenario({ horizon: 'dixAns' })
   const ref30 = projectScenario({ horizon: 'trenteAns' })
   const base10 = lastRow(ref10).debtRatio * 100
-  const base30 = lastRow(ref30).debtRatio * 100
 
   const priorite1 = PLAIN_DRIVERS_SPEC.map((spec) => {
     const q = PARAM_BY_ID[spec.id]
     const rLo10 = lastRow(projectScenario({ horizon: 'dixAns', overrides: { [spec.id]: q.low } })).debtRatio * 100
     const rHi10 = lastRow(projectScenario({ horizon: 'dixAns', overrides: { [spec.id]: q.high } })).debtRatio * 100
-    const rLo30 = lastRow(projectScenario({ horizon: 'trenteAns', overrides: { [spec.id]: q.low } })).debtRatio * 100
-    const rHi30 = lastRow(projectScenario({ horizon: 'trenteAns', overrides: { [spec.id]: q.high } })).debtRatio * 100
     return {
       id: spec.id,
       titreClair: spec.titreClair,
@@ -477,7 +472,6 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
       lo10Pct: Math.min(rLo10, rHi10),
       hi10Pct: Math.max(rLo10, rHi10),
       impact2036Pp: Math.abs(rHi10 - rLo10),
-      impact2056Pp: Math.abs(rHi30 - rLo30),
       statut: q.status,
     }
   }).sort((a, b) => b.impact2036Pp - a.impact2036Pp)
@@ -487,8 +481,8 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
   const irGapLow = irPrimaryGap30('low', irRef30)
   const irGapCentral = irPrimaryGap30('value', irRef30)
   const irGapHigh = irPrimaryGap30('high', irRef30)
-  const debtB3 = debt30AtBeta(PARAM_BY_ID['dette.beta'].value)
-  const debtB0 = debt30AtBeta(0)
+  const crisis = crisisYears()
+  const crisisB0 = crisisYears({ overrides: { 'dette.beta': 0 } })
 
   const priorite2 = [
     {
@@ -509,11 +503,11 @@ export function buildPlainAssumptionsGuide(P = resolveParams()) {
     },
     {
       id: 'extrapolation_dette',
-      titreClair: 'Comportement au-delà de 180 % et 260 % de dette',
-      ceQueCest: 'Au-delà des niveaux historiques observés en zone euro, prolonger une règle linéaire de taux est une convention de calcul, pas une prévision des marchés financiers.',
-      valeurRetenue: `Trajectoire centrale 2056 : ${fmt(base30, 0)} % (sans prime de risque : ${fmt(debtB0, 0)} %)`,
-      impactLabel: `Écart à 30 ans entre prime centrale et prime nulle : ${fmt(debtB3 - debtB0, 0)} pt de PIB`,
-      statut: 'sourcé (fourchette), centre choisi',
+      titreClair: 'Crise de la dette : prime de risque et restructuration forcée',
+      ceQueCest: 'Au-delà des niveaux étudiés (180 % du PIB), la hausse des taux et les seuils de restructuration forcée sont des conventions de calcul, communes à CapiModel, pas une prévision des marchés financiers.',
+      valeurRetenue: `Restructuration forcée au-delà de ${fmt(P['dette.restructuration.dette'], 0)} % du PIB ou à ${fmt(P['dette.restructuration.taux'], 1)} % de taux`,
+      impactLabel: `Sans réforme : ${crisisPhrase(crisis)} (${crisisB0.calm === null ? 'aucune' : `vers ${crisisB0.calm}`} sans prime de risque)`,
+      statut: 'estimé (analyse interne)',
     },
   ]
 

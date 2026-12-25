@@ -14,10 +14,10 @@ import { encodeScenario, decodeScenario } from '../pages/budget/share.js'
 import { buildExportRows, buildCsv, COLUMNS, csvNumber } from '../pages/budget/exportCsv.js'
 
 const BASE_SEED = 20261118
-const RATE_MAX = 0.25 // plafond du taux à l'émission dans project.js (non exporté)
 const HORIZON_IDS = Object.keys(HORIZONS)
 const CASES = ['bas', 'central', 'haut']
 const P0 = resolveParams()
+const RATE_MAX = P0['dette.taux_max'] / 100
 
 // ---------- Générateur pseudo-aléatoire à graine (mulberry32) ----------
 function mulberry32(seed) {
@@ -520,6 +520,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
       const series = buildSeries(resB, ref, { envelope: { bas, central, haut }, resultA: resA })
       for (const row of series) {
         for (const [k, bk] of [['debt', 'debtBand'], ['balance', 'balanceBand'], ['interest', 'interestBand'], ['gdpGap', 'gdpGapBand'], ['unemployment', 'unemploymentBand']]) {
+          if (row[bk] == null || row[k] == null) continue // après une restructuration forcée
           expect(row[bk][0]).toBeLessThanOrEqual(row[k] + 1e-12)
           expect(row[k]).toBeLessThanOrEqual(row[bk][1] + 1e-12)
         }

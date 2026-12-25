@@ -355,7 +355,7 @@ describe('4. Commission européenne — Debt Sustainability Monitor 2025 : plaus
   // - Courbe annuelle des rendements de la fiche pays DSM : non trouvée → sensibilité sur i* ∈ [3,3 % ; 3,8 %] (millésime automne 2025).
   const DSM_DEBT_2025_MD = P['base.pib.2025'] * (P['cmp.dsm.dette.2025'] / 100)
 
-  it('décomposition pas à pas de l\'écart de +5,7 pt en 2036 (149,7 % moteur vs 144,0 % DSM)', () => {
+  it('décomposition pas à pas de l\'écart de +5,6 pt en 2036 (149,6 % moteur vs 144,0 % DSM)', () => {
     const s0Default = rowOf(projectScenario({ horizon: 'dixAns' }), 2036)
     const s1NoBeta = rowOf(projectScenario({ horizon: 'dixAns', overrides: { 'dette.beta': 0 } }), 2036)
     const s1bNoBAutres = rowOf(projectScenario({ horizon: 'dixAns', overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0 } }), 2036)
@@ -363,29 +363,29 @@ describe('4. Commission européenne — Debt Sustainability Monitor 2025 : plaus
       horizon: 'dixAns',
       overrides: { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR },
     }), 2036)
-    // Solde primaire constant dès 2026, comme le DSM : la référence le fait passer de −2,98 % en 2026 à −2,46 % en 2028 (Commission, automne 2026).
+    // Solde primaire constant dès 2026, comme le DSM : la référence le fait passer de −2,98 % en 2026 à −2,47 % en 2028 (Commission, automne 2026).
     const HOMOGENE = { 'dette.beta': 0, 'ref.derive.b_autres': 0, 'ref.derive.a_sante': 0, 'ref.derive.a_retraites': FLAT_COR }
     const at = (overrides) => rowOf(projectScenario({ horizon: 'dixAns', overrides: { ...HOMOGENE, ...overrides } }), 2036)
     const s2bFlat2026 = at(spb2026Only(P['ref.spb'][2026]))
     const RECALE = { 'base.dette.2025': DSM_DEBT_2025_MD }
     const s3Recal2025 = at(RECALE)
 
-    // Étape 0 : écart initial +5,73 pt (déficits de la Commission jusqu'en 2028, i* = 4,0 %, b_autres = +0,03 pt/an, vieillissement).
+    // Étape 0 : écart initial +5,61 pt (déficits de la Commission jusqu'en 2028, i* = 4,0 %, b_autres = +0,03 pt/an, vieillissement).
     // Il valait +18,60 pt avant le 24 déc. 2026 (solde 2026 du RESF maintenu, CEBGE retirée, i* = 4,39 %).
-    expect(pct(s0Default.debtRatio) - P['cmp.dsm.dette.2036']).toBeCloseTo(5.73, 1)
+    expect(pct(s0Default.debtRatio) - P['cmp.dsm.dette.2036']).toBeCloseTo(5.61, 1)
 
-    // Étape 1 : suppression de la prime endogène β = 3 → 0 (−2,12 pt)
-    expect(pct(s1NoBeta.debtRatio - s0Default.debtRatio)).toBeCloseTo(-2.12, 1)
+    // Étape 1 : suppression de la prime endogène β = 3 → 0 (−1,91 pt)
+    expect(pct(s1NoBeta.debtRatio - s0Default.debtRatio)).toBeCloseTo(-1.91, 1)
 
     // Étape 1bis : suppression de la dérive hors vieillissement b_autres = 0,03 → 0 (−1,11 pt)
     expect(pct(s1bNoBAutres.debtRatio - s1NoBeta.debtRatio)).toBeCloseTo(-1.11, 1)
 
     // Étape 2 : suppression du vieillissement (+0,66 pt : après 2028, la baisse des retraites prévue par le COR jusqu'en 2033 l'emporte sur la santé)
     expect(pct(s2NoAgeing.debtRatio - s1bNoBAutres.debtRatio)).toBeCloseTo(0.66, 1)
-    expect(pct(s2NoAgeing.debtRatio)).toBeCloseTo(147.2, 1)
+    expect(pct(s2NoAgeing.debtRatio)).toBeCloseTo(147.25, 1)
 
-    // Sensibilité : garder le solde primaire de 2026 au lieu de celui de 2028 ajouterait 5,43 pt
-    expect(pct(s2bFlat2026.debtRatio - s2NoAgeing.debtRatio)).toBeCloseTo(5.43, 1)
+    // Sensibilité : garder le solde primaire de 2026 au lieu de celui de 2028 ajouterait 5,34 pt
+    expect(pct(s2bFlat2026.debtRatio - s2NoAgeing.debtRatio)).toBeCloseTo(5.34, 1)
 
     // Étape 3 : recalage de la dette 2025 de 115,7 % à 116,3 % (≈ +0,7 pt composé sur 11 ans)
     const dRecal = pct(s3Recal2025.debtRatio - s2NoAgeing.debtRatio)
@@ -515,12 +515,12 @@ describe('instantanés de non-régression (valeurs actuelles du moteur, sans chi
     expect(pct(rowOf(def, 2026).debtRatio)).toBeCloseTo(118.0, 1)
     expect(pct(rowOf(def, 2027).debtRatio)).toBeCloseTo(119.8, 1)
     expect(pct(rowOf(def, 2029).debtRatio)).toBeCloseTo(124.6, 1)
-    expect(pct(rowOf(def, 2036).debtRatio)).toBeCloseTo(149.7, 1)
+    expect(pct(rowOf(def, 2036).debtRatio)).toBeCloseTo(149.6, 1)
   })
 
-  it('référence par défaut : intérêts 2029 (119,7 Md€) et dette 2029 (124,6 %)', () => {
+  it('référence par défaut : intérêts 2029 (119,3 Md€) et dette 2029 (124,6 %)', () => {
     const r29 = rowOf(projectScenario({}), 2029)
-    expect(r29.interest).toBeCloseTo(119.7, 1)
+    expect(r29.interest).toBeCloseTo(119.3, 1)
     expect(pct(r29.debtRatio)).toBeCloseTo(124.6, 1)
   })
 

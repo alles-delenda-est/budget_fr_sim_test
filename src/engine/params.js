@@ -99,9 +99,9 @@ const COR_PROD_BASSE = Object.freeze({ 2025: 14.12, 2026: 14.13, 2027: 14.22, 20
 export const COR_KEY_YEARS = Object.freeze([2025, 2030, 2040, 2050, 2060, 2070])
 
 // Solde primaire de référence, 2026 à 2028 (ref.spb) : déficits de la Commission + intérêts du moteur au taux de base.
-const SPB = Object.freeze({ 2026: -2.98, 2027: -2.50, 2028: -2.46 })
-const SPB_BAS = Object.freeze({ 2026: -3.08, 2027: -2.60, 2028: -2.56 })
-const SPB_HAUT = Object.freeze({ 2026: -2.88, 2027: -2.40, 2028: -2.36 })
+const SPB = Object.freeze({ 2026: -2.98, 2027: -2.50, 2028: -2.47 })
+const SPB_BAS = Object.freeze({ 2026: -3.08, 2027: -2.60, 2028: -2.57 })
+const SPB_HAUT = Object.freeze({ 2026: -2.88, 2027: -2.40, 2028: -2.37 })
 
 // Comparateurs et repères (jamais des cibles) — section 1.2 et section 5.
 const cmp = (id, value, unit, source, explanation) => obs(id, value, unit, source, explanation)
@@ -233,7 +233,7 @@ const table = [
   // (la ligne non étiquetée de 12,1 Md€, probablement indexée, est répartie au prorata). Choix : part du STOCK pour les BTF, car E10 renouvelle une fraction
   // du stock ; le flux brut de BTF (renouvelés plusieurs fois par an) donnerait un poids trompeur.
   p('dette.taux_base', 4.0, 3.75, 4.4, '%', 'Décision de Patrick du 24 déc. 2026, entre trois repères : 3,61 % en moyenne sur les adjudications d\'OAT de janvier à octobre 2026 (cmp.aft.taux_emission.2026) ; environ 4,2 % aux taux de marché de la mi-décembre, bons du Trésor compris (calcul : 3 mois 2,8 %, 5 ans 4,06 %, 10 ans environ 4,5 %, sources secondaires) ; 4 % à long terme pour la Commission européenne, mais seulement après 30 ans (Debt Sustainability Monitor 2025, p. 44). Même valeur que CapiModel et france-2040-sim. Bas : proche des émissions de 2026 ; haut : courbe d\'octobre 2026 (4,39 %, cmp.marche.*), proche du plus haut de l\'année', 'sourcé (fourchette), centre choisi',
-    'Taux que paie la France sur une dette nouvelle, avant la prime de risque. C\'est un taux, pas une marge : la prime (dette.beta) s\'y ajoute quand la dette dépasse son niveau de 2026.'),
+    'Taux que paie la France sur une dette nouvelle, avant la prime de risque. C\'est un taux, pas une marge : la prime (dette.beta) s\'y ajoute quand la dette dépasse dette.seuil_prime.'),
   p('dette.part_btf', 220 / 2882, null, null, 'part', 'AFT, bulletin mensuel d\'août 2026, p. 3 : BTF 220 Md€ sur 2 882 Md€ de dette négociable (31 juillet 2026) ; calcul. Part du stock, non du flux brut d\'émission', 'sourcé',
     'Part des bons du Trésor à court terme (BTF) dans les émissions servant à renouveler la dette.'),
   p('dette.part_moyen', (1 - 220 / 2882) * 107.3 / (107.3 + 125.2), null, null, 'part', 'AFT, bulletin d\'août 2026, p. 2 : émission brute d\'OAT janv.–juil. 2026, maturités 2 à 8 ans = 3,7 + 38,9 + 46,1 + 18,6 = 107,3 Md€ sur 232,5 ; calcul', 'sourcé',
@@ -258,10 +258,40 @@ const table = [
     + 'Laubach (2009, Journal of the European Economic Association 7(4), 858-885 ; Fed, FEDS 2003-12), États-Unis, projections CBO/OMB : +1 point de déficit projeté/PIB = environ +25 pb sur les taux longs (résumé lu sur le site de la Fed) ; le résumé publié de l\'article donne 3 à 4 pb par point de dette projetée/PIB (la version de travail de 2003 : 4 à 5 pb). '
     + 'Kirpson et Staehr (Banque d\'Estonie, WP 2025-06, PDF primaire lu directement), zone euro, panel annuel 1999–2024, effets fixes et variables instrumentales : +1 point de dette/PIB = +2,95 à +3,12 pb*** sans non-linéarité statistiquement significative ; Pamies, Carnot et Pătărău (Commission européenne, DP 141, 2021, PDF primaire lu directement) : +2,91 pb*** en linéaire (4–6 pb au-delà de 100 % du PIB). Fed, FEDS 2026-031 (États-Unis, étude d\'événement) : 1 à 2 pb sur le taux neutre et 2 à 3 pb sur la prime de terme à 10 ans (résumé lu). '
     + 'Centre 3 : consensus zone euro de Pamies et al. (2021) et Kirpson et Staehr (2025), bas de Laubach ; bas 1 (≈ long terme de la Banque de France, 0,7), haut 5 (≈ court terme de la Banque de France, 4,5 ; Laubach 2003, 4 à 5). '
-    + 'Ancre : la prime se mesure par rapport au ratio dette/PIB de 2026 (t = 0), année où le taux d\'émission i* est observé : c\'est une convention du modèle, non une norme de la littérature (qui estime un effet de niveau, linéaire, sur le taux). '
+    + 'Ancre : la prime se mesure au-delà d\'un seuil fixe (dette.seuil_prime, ratio de 2027) : c\'est une convention du modèle, non une norme de la littérature (qui estime un effet de niveau, linéaire, sur le taux). '
     + 'Limites (décision D-P4) : les estimations portent sur des ratios de 40 à 180 % du PIB ; un indicateur explicite signale désormais tout franchissement de 180 % du PIB comme extrapolation hors échantillon.',
     'sourcé (fourchette), centre choisi',
-    'Hausse du taux d\'émission quand la dette dépasse son niveau de 2026 : 3 points de base par point de PIB au centre (1 à 5). Hypothèse du modèle : les estimations empiriques sont dispersées et faibles pour la zone euro ; cette pente décide du chemin de dette à 30 ans (voir la note de modèle, E9).'),
+    'Hausse du taux d\'émission quand la dette dépasse dette.seuil_prime : 3 points de base par point de PIB au centre (1 à 5), moins si la réforme est jugée crédible (dette.beta_credible). Hypothèse du modèle : les estimations empiriques sont dispersées et faibles pour la zone euro ; cette pente décide du chemin de dette à 30 ans (voir la note de modèle, E9).'),
+  p('dette.seuil_prime', 119, null, null, '% du PIB',
+    'Choix de modélisation (décision de Patrick du 24 déc. 2026 : la règle de crise de CapiModel dans les trois modèles ; CapiModel, rpThreshold1) : ratio de dette de départ de 2027. Repère de marché fixe : il ne bouge ni avec les leviers ni avec les chocs', 'estimé (analyse interne)',
+    'Dette au-delà de laquelle les prêteurs demandent une prime de risque. En dessous, la prime est nulle ; elle n\'est jamais négative.'),
+  p('dette.beta_credible', 1, null, null, 'pb par point de PIB de dette',
+    'Choix de modélisation (décision de Patrick du 4 déc. 2026, CapiModel, rpSlopeReform) : bas de la fourchette de dette.beta', 'estimé (analyse interne)',
+    'Prime par point de dette quand les marchés jugent la réforme crédible : elle abaisse la dette moyenne d\'ici 2056 d\'au moins dette.credit.baisse_min points (calcul sans prime), la dette n\'a pas augmenté l\'année précédente et elle reste sous dette.credit.dette_max.'),
+  p('dette.credit.baisse_min', 10, null, null, 'points de PIB',
+    'Choix de modélisation (décision de Patrick du 4 déc. 2026, CapiModel, reformMaterialityPp)', 'estimé (analyse interne)',
+    'Baisse minimale de la dette moyenne 2027–2056, par rapport à l\'absence de mesures, pour qu\'une réforme soit jugée crédible. Les deux trajectoires sont comparées sans prime de risque.'),
+  p('dette.credit.dette_max', 200, null, null, '% du PIB',
+    'Choix de modélisation (décision de Patrick du 4 déc. 2026, CapiModel, creditCeilingPct)', 'estimé (analyse interne)',
+    'Dette au-delà de laquelle aucune réforme n\'obtient la prime réduite. CapiModel fait une exception quand un fonds couvre la dette ; ce simulateur n\'a pas de fonds.'),
+  p('dette.panique.seuil', 150, null, null, '% du PIB',
+    'Choix de modélisation (décision de Patrick du 4 déc. 2026, CapiModel, calibration « stress »)', 'estimé (analyse interne)',
+    'Option « panique des marchés » : dette à partir de laquelle la prime de panique remplace la prime ordinaire (jamais plus basse qu\'elle). Sans l\'option, ce paramètre ne sert pas.'),
+  p('dette.panique.beta', 25, null, null, 'pb par point de PIB de dette',
+    'Choix de modélisation (décision de Patrick du 4 déc. 2026, CapiModel, calibration « stress ») : environ huit fois la pente centrale. Scénario de crise, non une estimation', 'estimé (analyse interne)',
+    'Option « panique des marchés » : prime par point de dette au-delà de dette.panique.seuil, jamais inférieure à la prime ordinaire.'),
+  p('dette.panique.beta_credible', 5, null, null, 'pb par point de PIB de dette',
+    'Choix de modélisation (décision de Patrick du 4 déc. 2026, CapiModel, calibration « stress »)', 'estimé (analyse interne)',
+    'Option « panique des marchés » : prime par point de dette quand la réforme est jugée crédible.'),
+  p('dette.taux_max', 15, null, null, '%',
+    'Choix de modélisation (décision de Patrick du 4 déc. 2026, CapiModel, r_d_cap) : au-delà, le pays n\'a plus accès aux marchés', 'estimé (analyse interne)',
+    'Plafond du taux d\'une dette nouvelle, prime comprise.'),
+  p('dette.restructuration.dette', 250, null, null, '% du PIB',
+    'Choix de modélisation (CapiModel, GREEK_COLLAPSE_TRIGGER_PCT). Repères : Reinhart et Rogoff (« This Time Is Different ») ne trouvent aucun pays ayant gardé plus de 300 % sans restructuration (cité d\'après CapiModel) ; Japon, 258 % en 2020 (FMI), record des économies avancées. Plus bas pour un pays de la zone euro, soumis aux règles budgétaires européennes', 'estimé (analyse interne)',
+    'Dette au-delà de laquelle le simulateur suppose une restructuration forcée : l\'État ne rembourse plus tout ce qu\'il doit. Les courbes s\'arrêtent cette année-là.'),
+  p('dette.restructuration.taux', 14.5, null, null, '%',
+    'Choix de modélisation (CapiModel, GREEK_R_D_RESTRUCTURE_TRIGGER) : 0,5 point sous le plafond dette.taux_max', 'estimé (analyse interne)',
+    'Taux d\'une dette nouvelle à partir duquel le simulateur suppose une restructuration forcée, même si la dette est plus basse.'),
   p('emploi.kappa', 0.35, 0.30, 0.45, 'point de chômage par % de PIB (écart de demande)', 'Ball, Leigh et Loungani (NBER WP 18668 / FMI WP 13/10, PDF primaire lu directement, Tableaux 5–6 pp. 29–30 ; publié JMCB 2017) : coefficient d\'Okun estimé pour la France = −0,367*** (erreur-type 0,044 ; pré-1995 −0,400, post-1995 −0,335) ; centre 0,35 (décision de Patrick du 22 déc. 2026, docs/review-unemployment.md), fourchette 0,30–0,45',
     'sourcé (fourchette), centre choisi',
     '1 % de PIB de demande en moins : 0,35 point de chômage en plus. Depuis le 22 déc. 2026, la loi d\'Okun ne porte que sur l\'écart de DEMANDE (yD) ; les effets d\'offre durables passent par le taux structurel (leviers du marché du travail et coin fiscal, lignes emploi.u.*).'),
@@ -303,7 +333,7 @@ const table = [
     'Dérive annuelle de la dépense publique de santé et de dépendance due au vieillissement, en points de PIB par an (scénario de référence de la Commission, rebasé 2025 → 2070 : +1,37 pt sur 45 ans, dont santé +0,66 pt et soins de longue durée +0,71 pt). Bas : santé seule ; haut : scénario de risque de la Commission (+4,3 pt). Pas de double comptage avec les retraites (COR) ni avec ref.derive.b_autres (estimée hors santé GF07 et vieillesse GF1002).'),
   p('ref.derive.b_autres', 0.03, 0, 0.09, 'points de PIB par an', 'Estimation interne calculée sur séries officielles Eurostat (gov_10a_exp, gov_10a_main, nama_10_gdp, France S13, 1995–2024, API lue le 24 nov. 2026 ; src/engine/internal-derivations.js, docs/review-day0-parameters.md §4) : dépense primaire hors vieillissement (TOTAL − intérêts D41PAY − santé GF07 − vieillesse GF1002 = 32,66 % PIB en 2024). Formule D7 face à g_pot = 1,05 % (automne 2026) : s_2024 × max(0, g_dép − g_pot) sur 5 fenêtres structurelles = +0,094 (1995–2024, borne haute 0,09), +0,088 (2000–2024), +0,033 (2007–2024, médiane des 5 fenêtres), 0 (2011–2024 et 2011–2019, plancher D7 à 0). Valeur interne retenue : médiane arrondie = +0,03 pt/an (était +0,05 à g_pot = 1,00 % en Day 0)', 'estimé (analyse interne)',
     'Dérive annuelle des dépenses primaires hors vieillissement (intérêts, santé GF07 et vieillesse GF1002 exclus) : valeur interne de +0,03 point de PIB par an estimée sur Eurostat 1995–2024 face à g_pot = 1,05 % (médiane des 5 fenêtres structurelles = +0,033 ; fourchette 0 à +0,09 ; détail dans la vue avancée de l\'onglet Hypothèses).'),
-  p('ref.spb', SPB, SPB_BAS, SPB_HAUT, '% du PIB, par année', 'Calcul : soldes publics prévus par la Commission européenne (automne 2026, mesures du projet de budget 2027 comprises, puis politique inchangée en 2028 : −5,5 % en 2026, −5,4 % en 2027, −5,7 % en 2028, cmp.ce.solde.*) + charge d\'intérêts calculée par ce moteur avec un taux de base de 4,0 % (2,52 %, 2,90 %, 3,24 % du PIB ; la Commission : 2,6 %, 3,0 %, 3,3 %, cmp.ce.interets.*). Décision de Patrick du 24 déc. 2026 (france-2040-sim, docs/DECISION_NO_REFORM_PATH.md) ; remplace l\'ancrage sur 2026 seul (−2,8 %, RESF 2027) et le retrait explicite de la CEBGE, que la Commission compte elle-même. Bas / haut : ±0,1 point, arrondi des chiffres publiés. À réviser avec la prévision de printemps : celle-ci précède l\'adoption du budget 2027 (18 déc. 2026)', 'sourcé (calcul)',
+  p('ref.spb', SPB, SPB_BAS, SPB_HAUT, '% du PIB, par année', 'Calcul : soldes publics prévus par la Commission européenne (automne 2026, mesures du projet de budget 2027 comprises, puis politique inchangée en 2028 : −5,5 % en 2026, −5,4 % en 2027, −5,7 % en 2028, cmp.ce.solde.*) + charge d\'intérêts calculée par ce moteur avec un taux de base de 4,0 % (2,52 %, 2,90 %, 3,23 % du PIB ; la Commission : 2,6 %, 3,0 %, 3,3 %, cmp.ce.interets.*). Décision de Patrick du 24 déc. 2026 (france-2040-sim, docs/DECISION_NO_REFORM_PATH.md) ; remplace l\'ancrage sur 2026 seul (−2,8 %, RESF 2027) et le retrait explicite de la CEBGE, que la Commission compte elle-même. Bas / haut : ±0,1 point, arrondi des chiffres publiés. À réviser avec la prévision de printemps : celle-ci précède l\'adoption du budget 2027 (18 déc. 2026)', 'sourcé (calcul)',
     'Solde primaire (hors intérêts) sans réforme, de 2026 à 2028. Nombres fixes : une mesure ou un autre taux d\'intérêt ne les change pas. Après la dernière année de la série, le solde est maintenu, moins la dérive (vieillissement et autres dépenses).'),
 ]
 

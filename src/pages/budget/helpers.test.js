@@ -59,15 +59,23 @@ describe('leviers', () => {
 })
 
 describe('séries et fiches', () => {
-  it('les séries couvrent l\'horizon et ne contiennent aucun NaN', () => {
+  it('les séries couvrent l\'horizon ; vides après une restructuration forcée, jamais NaN', () => {
     for (const h of Object.keys(HORIZONS)) {
       for (const which of ['min', 'max']) {
         const { r, ref } = run(extremeLevers(which), 'haut', h)
         const s = buildSeries(r, ref)
         expect(s.length).toBe(r.years.length)
-        for (const row of s) for (const v of Object.values(row)) expect(Number.isFinite(v)).toBe(true)
-        const snap = snapshotAt(r, ref, r.years.length - 1)
-        for (const v of Object.values(snap)) expect(Number.isFinite(v)).toBe(true)
+        for (const row of s) for (const v of Object.values(row)) expect(v === null || Number.isFinite(v)).toBe(true)
+        s.forEach((row, t) => {
+          expect(row.debt === null).toBe(r.restructuring !== null && t > r.restructuring.t)
+          expect(row.debtRef === null).toBe(ref.restructuring !== null && t > ref.restructuring.t)
+        })
+        const last = r.years.length - 1
+        const snap = snapshotAt(r, ref, last)
+        for (const v of Object.values(snap)) expect(v === null || Number.isFinite(v)).toBe(true)
+        const over = r.restructuring !== null && last > r.restructuring.t
+        expect(snap.crisisYear).toBe(over ? r.restructuring.year : null)
+        expect(snap.debtRatio === null).toBe(over)
       }
     }
   })
@@ -401,8 +409,8 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     const sp2036 = debtStabilizingAt(ref, P0, 10)
     expect(sp2026.spStarPct).toBeCloseTo(-0.70, 2)
     expect(sp2026.effortGapMd).toBeCloseTo(70.3, 1)
-    expect(sp2036.spStarPct).toBeCloseTo(1.76, 2)
-    expect(sp2036.effortGapMd).toBeCloseTo(183.5, 1)
+    expect(sp2036.spStarPct).toBeCloseTo(1.72, 2)
+    expect(sp2036.effortGapMd).toBeCloseTo(182.3, 1)
   })
 
   it('distingue sp* réalisé et sp* tendanciel lors d\'un choc d\'Année 1 et filtre les fausses stabilisations de relance en récession/ELB', () => {
@@ -462,7 +470,7 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(refEv.euNetExpenditure.status).toBe('estimé (analyse interne)')
     expect(refEv.euNetExpenditure.avgCeilingPct).toBeCloseTo(1.17, 2)
     expect(refEv.euNetExpenditure.cumCeilingPct).toBeCloseTo(3.54, 2)
-    expect(refEv.euNetExpenditure.avgGrowthPct).toBeCloseTo(2.61, 2) // déficits de la Commission jusqu'en 2028 (dont les mesures du projet de budget 2027), puis dérive
+    expect(refEv.euNetExpenditure.avgGrowthPct).toBeCloseTo(2.62, 2) // déficits de la Commission jusqu'en 2028 (dont les mesures du projet de budget 2027), puis dérive
     expect(refEv.euNetExpenditure.withinCeiling).toBe(false)
 
     // Symétrie Règlement UE 2024/1263 art. 2(2) : +15 Md€ de TVA ex ante (+2 pts) et +15 Md€ de baisse COFOG réduisent identiquement la DPN
@@ -473,10 +481,10 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
       evaluateFiscalTargets(rExp, P0).euNetExpenditure.cumGrowthPct,
       8,
     )
-    // 5 points de TVA : 37,5 Md€, dont 7,5 Md€ reversés en 2029 ; la dépense nette cumulée augmente de 6,06 % au lieu de 5,56 %
+    // 5 points de TVA : 37,5 Md€, dont 7,5 Md€ reversés en 2029 ; la dépense nette cumulée augmente de 6,08 % au lieu de 5,58 %
     const cumul = (overrides) => evaluateFiscalTargets(projectScenario({ levers: { tva_normal: 5 }, overrides }), P0).euNetExpenditure.cumGrowthPct
-    expect(cumul({ 'comp.offset.tva_indexation': 0 })).toBeCloseTo(5.56, 2)
-    expect(cumul({})).toBeCloseTo(6.06, 2)
+    expect(cumul({ 'comp.offset.tva_indexation': 0 })).toBeCloseTo(5.58, 2)
+    expect(cumul({})).toBeCloseTo(6.08, 2)
     // LVT seul (échange d'impôts) ne déplace pas la DPN reconstituée
     const rLvt = projectScenario({ modules: [{ module: LVT_MODULE, levers: { scenario: 4 } }] })
     expect(evaluateFiscalTargets(rLvt, P0).euNetExpenditure.cumGrowthPct).toBeCloseTo(refEv.euNetExpenditure.cumGrowthPct, 10)
@@ -534,18 +542,22 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     const series = buildSeries(central, ref, { envelope: { bas, central, haut }, resultA: resA })
     for (const r of series) {
       for (const [k, bKey] of [['debt', 'debtBand'], ['balance', 'balanceBand'], ['interest', 'interestBand'], ['gdpGap', 'gdpGapBand'], ['unemployment', 'unemploymentBand']]) {
+        if (r[bKey] == null) continue
         expect(r[bKey][0]).toBeLessThanOrEqual(r[k] + 1e-12)
         expect(r[k]).toBeLessThanOrEqual(r[bKey][1] + 1e-12)
       }
-      expect(r.debtPin).toBeTypeOf('number')
     }
-    const last = series.at(-1)
+    const last = series.findLast((r) => r.debtBand)
+    expect(last.year).toBeGreaterThanOrEqual(2045)
+    expect(last.debtPin).toBeTypeOf('number')
     expect(last.debtBand[1]).toBeCloseTo(last.debtBas, 9)
     expect(last.debtBand[0]).toBeCloseTo(last.debtHaut, 9)
     expect(last.balanceBand[0]).toBeCloseTo(last.balanceBas, 9)
     expect(last.balanceBand[1]).toBeCloseTo(last.balanceHaut, 9)
 
+    expect(snapshotAt(central, ref, 30, resA).aCrisisYear).toBe(resA.restructuring.year)
     const snap = snapshotAt(central, ref, 10, resA)
+    expect(snap.aCrisisYear).toBeUndefined()
     expect(snap.debtDeltaVsA).toBeCloseTo((central.total[10].debtRatio - resA.total[10].debtRatio) * 100, 9)
     const blk = blocksAt(central, ref, 10, resA)
     expect(blk.reduce((s, b) => s + b.deltaVsA, 0)).toBeCloseTo(central.total[10].balance - resA.total[10].balance, 9)

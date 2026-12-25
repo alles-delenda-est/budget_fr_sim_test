@@ -8,11 +8,12 @@
 // Le sens de chaque champ est dans le fichier lui-même (DEFINITIONS) : ses lecteurs n'ont pas ce code sous les yeux.
 import { LEVERS, effectiveRampFor } from './levers.js'
 import { PARAMS, resolveParams } from './params.js'
-import { START_YEAR, projectScenario } from './project.js'
+import { START_YEAR, crisisYears, projectScenario } from './project.js'
 import { supplyForCase } from './supply.js'
 import { wedgeEmploymentPerUnit } from './unemployment.js'
 
-export const SHARED_SCHEMA_VERSION = 1
+/** 2 : `restructuration` ajoutée ; intérêts, solde, taux et dette peuvent valoir null (après une restructuration). */
+export const SHARED_SCHEMA_VERSION = 2
 /** Années des résultats : 1, 5, 10 et 30 ans, plus 2040. */
 export const SHARED_YEARS = [2027, 2031, 2036, 2040, 2056]
 
@@ -40,11 +41,15 @@ const DEFINITIONS = {
     + 'Les deux se comptent depuis l\'année d\'entrée en vigueur (debut, selon le sens de la mesure), où l\'effet est nul.',
   pertes_long_terme: 'Part du rendement d\'un impôt perdue (hausse) ou regagnée (baisse) à long terme sans passer par le PIB, pour +1 et −1 unité : évitement de l\'impôt et, '
     + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib ; pour la TVA, fraude et pensions et prestations indexées sur les prix. La part varie avec la taille de la mesure.',
-  reference: 'Trajectoire sans réforme : pib_md en Md€ courants, taux_emission_pct et prime_risque_pct en % par an, le reste en % du PIB.',
+  restructuration: 'Sans réforme : première année où la restructuration de la dette est forcée (dette au-delà de dette.restructuration.dette, ou emprunts nouveaux à dette.restructuration.taux), '
+    + 'avec la prime de risque ordinaire (calme) et si les marchés paniquent (panique) ; null : pas d\'ici 2056. Seuils choisis, non estimés. '
+    + 'Après cette année (calme), les intérêts, le solde, les taux et la dette n\'ont plus de sens et valent null ; le PIB et le solde primaire n\'en dépendent pas dans ce modèle.',
+  reference: 'Trajectoire sans réforme : pib_md en Md€ courants, taux_emission_pct et prime_risque_pct en % par an, le reste en % du PIB. null après la restructuration.',
   reformes_types: 'Écart à la trajectoire sans réforme, mesure en vigueur en entier dès 2027, sauf l\'âge légal, qui monte en charge à partir de 2028 (hausse) ou 2029 (baisse). '
     + 'mesure_pct : montant avant toute réaction. reactions_pct : évitement de l\'impôt (pour la TVA, aussi les prestations indexées sur les prix), ou, pour les prestations et l\'âge légal, impôts perdus et autres prestations versées (comp.offset.*) ; '
     + 'les premières années, il contient aussi la baisse d\'activité qui passe ensuite dans le PIB. '
-    + 'solde_primaire_pct contient en plus l\'effet du PIB et les allocations chômage. Ne pas déduire une baisse d\'une hausse par symétrie.',
+    + 'solde_primaire_pct contient en plus l\'effet du PIB et les allocations chômage. restructuration : comme ci-dessus, avec la mesure ; solde_pct et dette_pct valent null dès que l\'une des deux trajectoires a été restructurée. '
+    + 'Ne pas déduire une baisse d\'une hausse par symétrie.',
 }
 
 // Arrondi à 6 décimales : gomme les écarts du dernier bit entre versions de Node. Une valeur non finie (qui deviendrait `null`) est refusée.
@@ -100,8 +105,12 @@ function longRunLosses() {
 /** Contenu du fichier partagé, calculé par le moteur avec les hypothèses par défaut. */
 export function buildSharedAssumptions() {
   const P = resolveParams()
-  const base = project({}).total
+  const ref = project({})
+  const base = ref.total
   const at = (rows, year) => rows[year - START_YEAR]
+  /** Une grandeur qui dépend de la dette n'est publiée que jusqu'à la première restructuration des trajectoires citées. */
+  const until = (year, value, ...results) => (results.some((r) => r.restructuring && year > r.restructuring.year) ? null : value)
+  const crisis = (levers) => { const { calm, panic } = crisisYears({ levers, phasingYears: 1 }); return { calme: calm, panique: panic } }
   return clean({
     schemaVersion: SHARED_SCHEMA_VERSION,
     modele: 'budget_fr_sim_test',
@@ -110,20 +119,23 @@ export function buildSharedAssumptions() {
     parametres: Object.fromEntries(PARAMS.map((p) => [p.id, { value: p.value, low: p.low, high: p.high, unite: p.unit, statut: p.status }])),
     effets_pib: gdpEffects(P),
     pertes_long_terme: longRunLosses(),
+    restructuration: crisis({}),
     reference: base.map((x) => ({
-      annee: x.year, pib_md: x.gdp, solde_primaire_pct: 100 * x.primaryBalanceRatio, interets_pct: 100 * x.interestRatio,
-      solde_pct: 100 * x.balanceRatio, taux_emission_pct: 100 * x.newRate, prime_risque_pct: 100 * x.riskPremium, dette_pct: 100 * x.debtRatio,
+      annee: x.year, pib_md: x.gdp, solde_primaire_pct: 100 * x.primaryBalanceRatio,
+      ...Object.fromEntries(Object.entries({
+        interets_pct: x.interestRatio, solde_pct: x.balanceRatio, taux_emission_pct: x.newRate, prime_risque_pct: x.riskPremium, dette_pct: x.debtRatio,
+      }).map(([k, v]) => [k, until(x.year, 100 * v, ref)])),
     })),
     reformes_types: STANDARD_REFORMS.map(({ id, levers }) => {
       const result = project(levers)
       return {
-        id, levers,
+        id, levers, restructuration: crisis(levers),
         ecarts: SHARED_YEARS.map((annee) => {
           const a = at(result.total, annee), b = at(base, annee)
           return {
             annee, mesure_pct: cumul(result, 'leviers', annee), reactions_pct: cumul(result, 'comportement', annee),
             pib_pct: 100 * (a.gdp / b.gdp - 1), solde_primaire_pct: 100 * (a.primaryBalanceRatio - b.primaryBalanceRatio),
-            solde_pct: 100 * (a.balanceRatio - b.balanceRatio), dette_pct: 100 * (a.debtRatio - b.debtRatio),
+            solde_pct: until(annee, 100 * (a.balanceRatio - b.balanceRatio), ref, result), dette_pct: until(annee, 100 * (a.debtRatio - b.debtRatio), ref, result),
           }
         }),
       }
