@@ -414,8 +414,8 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     const sp2036 = debtStabilizingAt(ref, P0, 10)
     expect(sp2026.spStarPct).toBeCloseTo(-0.70, 2)
     expect(sp2026.effortGapMd).toBeCloseTo(70.3, 1)
-    expect(sp2036.spStarPct).toBeCloseTo(1.72, 2)
-    expect(sp2036.effortGapMd).toBeCloseTo(182.3, 1)
+    expect(sp2036.spStarPct).toBeCloseTo(1.75, 2)
+    expect(sp2036.effortGapMd).toBeCloseTo(192.5, 1)
   })
 
   it('distingue sp* réalisé et sp* tendanciel lors d\'un choc d\'Année 1 et filtre les fausses stabilisations de relance en récession/ELB', () => {
@@ -477,6 +477,8 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(refEv.euNetExpenditure.cumCeilingPct).toBeCloseTo(3.54, 2)
     expect(refEv.euNetExpenditure.avgGrowthPct).toBeCloseTo(2.62, 2) // déficits de la Commission jusqu'en 2028 (dont les mesures du projet de budget 2027), puis dérive
     expect(refEv.euNetExpenditure.withinCeiling).toBe(false)
+    // Des taxes perdues sur les énergies fossiles ne sont pas une dépense de plus
+    expect(evaluateFiscalTargets(projectScenario({ horizon: 'dixAns', overrides: { 'ref.accises_fossiles': 0 } }), P0).euNetExpenditure.cumGrowthPct).toBeCloseTo(refEv.euNetExpenditure.cumGrowthPct, 8)
 
     // Symétrie Règlement UE 2024/1263 art. 2(2) : +15 Md€ de TVA ex ante (+2 pts) et +15 Md€ de baisse COFOG réduisent identiquement la DPN
     // (hors pensions et prestations qui suivent les prix après une hausse de TVA : elles sont une dépense de plus)
@@ -613,7 +615,7 @@ describe('tableau à 1, 5, 10 et 30 ans', () => {
     expect(seul).toContain(`crise vers ${base.restructuring.year}`)
     expect(seul).not.toContain('Effet des mesures')
     const rows = overviewRows(run({ levers: { is: -5 } }), base)
-    expect(html({ rows, hasMeasures: true })).toMatch(/entre parenthèses : sans mesure\).*10 ans \(2036\).*\(150\).*non calculé/)
+    expect(html({ rows, hasMeasures: true })).toMatch(/entre parenthèses : sans mesure\).*10 ans \(2036\).*\(151\).*non calculé/)
     expect(html({ rows, hasMeasures: true, macroLabel: 'RESF' })).toContain('prévisions indépendantes')
   })
 

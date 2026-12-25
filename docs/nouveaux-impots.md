@@ -51,15 +51,36 @@ l'effet du PIB sur les autres recettes n'est pas compris. PIB : hypothèse centr
 
 **Exemple, taxe carbone +10 €, 2027.** 1,7 × 0,96 / 1,013 × (1 − 0,18) = 1,3 Md€.
 
-## Ce que la trajectoire sans réforme ne contient pas
+## Les impôts existants dans la trajectoire sans réforme
 
-Deux tendances touchent aussi les impôts **existants**. Elles ne sont pas dans la trajectoire sans réforme :
+**Les taxes sur les carburants et le gaz fondent : c'est compté depuis le 25 décembre 2026** (décision de Patrick). Elles rapportaient environ 34 Md€ en 2025,
+soit 1,14 % du PIB. À partir de 2029, elles suivent la même consommation d'énergies fossiles que la taxe carbone ci-dessus :
 
-- **les taxes sur les carburants et le gaz fondent.** La DG Trésor les voit passer de 33 Md€ en 2019 à 22 en 2030, puis à zéro en 2050 si les objectifs
-  climatiques sont tenus (euros constants). À long terme, c'est environ un point de PIB de recettes en moins ;
-- **les droits de succession augmentent plus vite que le PIB** : environ 0,15 point de PIB de plus en 2050 avec notre hypothèse centrale.
+`perte(t) = 34 / 2 991 × (assiette 2028 − assiette t)`, l'assiette étant la consommation taxée rapportée au PIB (2025 = 1).
 
-Les ajouter changerait la trajectoire décidée le 24 décembre 2026 dans les trois modèles. Le point est à trancher.
+| Recettes en moins, point de PIB | 2031 | 2036 | 2040 | 2050 |
+|---|---|---|---|---|
+| **Politiques actuelles (retenu)** | **0,10** | **0,22** | **0,31** | **0,50** |
+| Objectifs climatiques tenus (choix du lecteur) | 0,16 | 0,41 | 0,59 | 0,95 |
+
+**Exemple, 2050.** Consommation : 62 % de celle de 2025 ; PIB en volume : 1,285 fois celui de 2025 ; assiette = 0,62 / 1,285 = 0,48, contre 0,92 en 2028.
+Perte = 1,14 % × (0,92 − 0,48) = 0,50 % du PIB.
+
+| Sans réforme | Avant | Politiques actuelles | Objectifs climatiques |
+|---|---|---|---|
+| Dette 2036, % du PIB | 149,6 | 150,7 | 151,6 |
+| Dette 2040, % du PIB | 170,9 | 173,4 | 175,5 |
+| Crise de la dette (panique) | 2049 (2044) | 2049 (2043) | 2048 (2043) |
+
+Limites :
+
+- **les taux sont supposés suivre les prix.** Gelés en euros à partir de 2028, la perte de 2050 serait de 0,68 point au lieu de 0,50 ;
+- la taxe sur l'électricité, qui devrait rapporter un peu plus, n'est pas ajoutée ; la TVA sur les carburants non plus : l'argent sera dépensé ailleurs ;
+- la répartition entre État (63 %) et collectivités (37 %) suppose que la taxe sur le gaz va entièrement à l'État ;
+- le rapport du Conseil des prélèvements obligatoires (juin 2026) reprend une perte nette de 7 à 10 Md€ en 2030 et de 15 à 30 Md€ en 2050 (DG Trésor).
+  Nous ne l'avons lu qu'à travers la presse.
+
+**Reste hors de la trajectoire :** les droits de succession augmentent plus vite que le PIB, environ 0,15 point de PIB de plus en 2050 avec notre hypothèse centrale.
 
 ## Énergie
 

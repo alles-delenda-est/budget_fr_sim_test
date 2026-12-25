@@ -17,10 +17,14 @@ describe('référence de la page', () => {
     expect(e.length).toBeGreaterThan(2)
     expect(e.every((v) => v === 0), e.join(' ')).toBe(true)
   })
-  it('crise sans mesure : la date tient compte des gains de l\'IA (2053 au centre, 2049 sans eux)', () => {
+  it('crise sans mesure : la date tient compte des gains de l\'IA (2052 au centre, 2049 sans eux)', () => {
     const dates = (hash) => [...new Set([...texte(hash).matchAll(/sans mesure\s?[,:] restructuration forcée vers (\d{4})/gi)].map((m) => m[1]))]
-    expect(dates('#/budget?h=trenteAns&ia=centraux&dons=10')).toEqual(['2053'])
+    expect(dates('#/budget?h=trenteAns&ia=centraux&dons=10')).toEqual(['2052'])
     expect(dates('#/budget?h=trenteAns&dons=10')).toEqual(['2049'])
+  })
+  it('objectifs climatiques : la crise sans mesure vient plus tôt (2048), avec et sans mesures', () => {
+    const [, annee] = texte('#/budget?h=trenteAns&fossiles=objectifs&dons=10').match(/sans mesure\s?[,:] restructuration forcée vers (\d{4})/i)
+    expect(annee).toBe('2048')
   })
   it('tableau à 1, 5, 10 et 30 ans : les gains de l\'IA ne passent pas pour un effet des mesures', () => {
     const effet = (hash) => Number(texte(hash).match(/10 ans \(2036\)[^%]*?([+\-−]?\d+,\d) %/)[1].replace(',', '.').replace('−', '-'))

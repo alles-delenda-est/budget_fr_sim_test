@@ -23,7 +23,8 @@ describe('retraites par capitalisation', () => {
   })
 
   it('même dette que france-2040-sim avec Équinoxe 2025, à 0,5 point près jusqu\'en 2040', () => {
-    const r = run({ ...BASCULE, equinoxe: 100 }).total
+    // france-2040-sim ne compte pas encore la baisse des taxes sur les énergies fossiles : comparaison sans elle.
+    const r = projectScenario({ levers: { ...BASCULE, equinoxe: 100 }, horizon: 'trenteAns', overrides: { 'ref.accises_fossiles': 0 } }).total
     for (const [year, dette] of [[2027, 130.63], [2032, 167.1], [2040, 224.94]]) expect(Math.abs(100 * r[year - 2026].debtRatio - dette), String(year)).toBeLessThan(0.5)
   })
 

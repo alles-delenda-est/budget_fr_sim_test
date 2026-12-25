@@ -133,8 +133,25 @@ describe('trajectoire sans réforme (décision de Patrick du 24 déc. 2026)', ()
   })
   it('exemple chiffré, 2031 : solde de 2028 maintenu, moins la dérive depuis 2028', () => {
     // retraites : 14,03 − 14,23 = −0,20 (COR) ; santé et dépendance : 3 × 1,37 / 45 = +0,0913 ; autres dépenses : 3 × 0,03 = +0,09
-    // −2,47 − (−0,20 + 0,0913 + 0,09) = −2,4513 % du PIB
-    expect(total()[5].primaryBalanceRatio * 100).toBeCloseTo(-2.4513, 3)
+    // taxes fossiles : 34 / 2 991 × (0,9205 − 0,8351) = +0,0970 ; −2,47 − (−0,20 + 0,0913 + 0,09 + 0,0970) = −2,5483 % du PIB
+    expect(total()[5].primaryBalanceRatio * 100).toBeCloseTo(-2.5483, 3)
+  })
+  it('taxes sur les énergies fossiles : 0,50 point de PIB perdu en 2050, 0,95 si les objectifs climatiques sont tenus, rien avant 2029', () => {
+    const at = (rows, y) => rows[y - 2026]
+    const perte = (o, y) => 100 * (at(total({ overrides: { ...o, 'ref.accises_fossiles': 0 } }), y).refPrimaryExog - at(total({ overrides: o }), y).refPrimaryExog) / at(total(), y).gdp
+    const objectifs = { 'assiette.fossile': PARAM_BY_ID['assiette.fossile'].low }
+    for (const [y, centre, climat] of [[2028, 0, 0], [2031, 0.097, 0.160], [2036, 0.217, 0.407], [2040, 0.310, 0.588], [2050, 0.498, 0.946]]) {
+      expect(perte({}, y), String(y)).toBeCloseTo(centre, 2)
+      expect(perte(objectifs, y), String(y)).toBeCloseTo(climat, 2)
+    }
+  })
+  it('cette perte va à l\'État (63 %) et aux collectivités (37 %), jamais à la sécurité sociale', () => {
+    const bloc = (b, v) => projectScenario({ horizon: 'trenteAns', overrides: { 'ref.accises_fossiles': v } }).blocks[b][14].referencePrimary
+    const d = ['centrales', 'locales', 'securiteSociale'].map((b) => bloc(b, 0) - bloc(b, 34))
+    expect(d[1] / (d[0] + d[1])).toBeCloseTo(0.37, 6)
+    expect(d[2]).toBeCloseTo(0, 9)
+    const [avec, sans] = [34, 0].map((v) => total({ overrides: { 'ref.accises_fossiles': v } })[14].revenue)
+    expect(sans - avec).toBeCloseTo(d[0] + d[1], 6) // autant de recettes en moins
   })
   it('un autre taux d\'intérêt ou une mesure ne change pas le solde primaire de référence', () => {
     const ref = total()
@@ -142,13 +159,13 @@ describe('trajectoire sans réforme (décision de Patrick du 24 déc. 2026)', ()
       total(o).forEach((row, t) => expect(row.refPrimaryExog).toBeCloseTo(ref[t].refPrimaryExog, 8))
     }
   })
-  it('taux de base 4,0 % : une valeur décidée, entre les émissions de 2026 et la courbe d\'octobre ; restructuration en 2048, 2049 ou 2051 selon le taux', () => {
+  it('taux de base 4,0 % : une valeur décidée, entre les émissions de 2026 et la courbe d\'octobre ; restructuration en 2047, 2049 ou 2050 selon le taux', () => {
     const q = PARAM_BY_ID['dette.taux_base']
     expect([q.low, q.value, q.high]).toEqual([3.75, 4.0, 4.4])
     expect(q.value).toBeGreaterThan(P['cmp.aft.taux_emission.2026'])
     expect(octoberCurvePct(P)).toBeCloseTo(4.39, 2)
     expect(total()[0].newRate).toBeCloseTo(issuanceRate(P), 12) // pas de prime en 2026
-    expect([q.low, q.value, q.high].map((r) => crisisYears({ overrides: { 'dette.taux_base': r } }).calm)).toEqual([2051, 2049, 2048])
+    expect([q.low, q.value, q.high].map((r) => crisisYears({ overrides: { 'dette.taux_base': r } }).calm)).toEqual([2050, 2049, 2047])
   })
 })
 
@@ -252,17 +269,17 @@ describe('crise de la dette : restructuration forcée et réforme crédible', ()
   const SEUIL_PRIME = P['dette.seuil_prime']
   const recettes = { levers: NEUTRAL_SCENARIOS.find((x) => x.id === 'recettes').levers }
   const excedent = { levers: { tva_tous_taux: 5, csg: 3, dep_enseignement: -10, dep_affaires_eco: -30 } }
-  it('sans mesure : 2049 par la dette (250,5 % du PIB), 2044 en panique par le taux', () => {
+  it('sans mesure : 2049 par la dette (259,8 % du PIB), 2043 en panique par le taux', () => {
     const calm = projectScenario({ horizon: 'trenteAns' }).restructuring
     expect(calm).toMatchObject({ year: 2049, t: 23, cause: 'dette' })
-    expect(calm.debtPct).toBeCloseTo(250.5, 1)
+    expect(calm.debtPct).toBeCloseTo(259.8, 1)
     const panic = projectScenario({ horizon: 'trenteAns', panic: true }).restructuring
-    expect(panic).toMatchObject({ year: 2044, cause: 'taux' })
+    expect(panic).toMatchObject({ year: 2043, cause: 'taux' })
     expect(panic.ratePct).toBeGreaterThanOrEqual(P['dette.restructuration.taux'])
-    expect(crisisYears()).toEqual({ calm: 2049, panic: 2044 })
+    expect(crisisYears()).toEqual({ calm: 2049, panic: 2043 })
   })
-  it('selon la hausse des taux par point de dette : 2055 à 0, 2053 à 1, 2049 à 3, 2047 à 5', () => {
-    expect([0, 1, 3, 5].map((b) => crisisYears({ overrides: { 'dette.beta': b } }).calm)).toEqual([2055, 2053, 2049, 2047])
+  it('selon la hausse des taux par point de dette : 2054 à 0, 2052 à 1, 2049 à 3, 2047 à 5', () => {
+    expect([0, 1, 3, 5].map((b) => crisisYears({ overrides: { 'dette.beta': b } }).calm)).toEqual([2054, 2052, 2049, 2047])
   })
   it('crisisYears juge toujours jusqu\'en 2056, quel que soit l\'horizon demandé ; à 10 ans, aucune restructuration', () => {
     expect(crisisYears({ horizon: 'dixAns' })).toEqual(crisisYears())

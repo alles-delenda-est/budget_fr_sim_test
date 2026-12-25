@@ -91,7 +91,7 @@ export function overrideText(v, unit = '') {
 /** Options de lecture qui s'écartent du défaut, en toutes lettres ([] sinon). */
 export const readerLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES, ia = DEFAULT_IA } = {}) => [
   ...(reactions !== DEFAULT_REACTIONS ? [`Réactions des contribuables ${reactions}`] : []),
-  ...(fossiles !== DEFAULT_FOSSILES ? ['Sortie des énergies fossiles conforme aux objectifs climatiques'] : []),
+  ...(fossiles !== DEFAULT_FOSSILES ? ['Sortie des énergies fossiles conforme aux objectifs climatiques, avec et sans mesures'] : []),
   ...(ia !== DEFAULT_IA ? [`Gains ${ia} de l'IA comptés, avec et sans mesures`] : []),
 ]
 
@@ -531,9 +531,9 @@ export function evaluateFiscalTargets(result, P) {
     const revShare = P['base.recettes.apu'] / P['base.pib.2025']
     const ne = [0, 1, 2, 3].map((t) => {
       const row = result.total[t]
-      // Dépense primaire de référence = recettes (part constante du PIB) − solde primaire de référence. Une mesure de recettes contenue
+      // Dépense primaire de référence = recettes (part constante du PIB, moins les taxes perdues sur les énergies fossiles) − solde primaire de référence. Une mesure de recettes contenue
       // dans la prévision de la Commission compte comme une dépense en moins, comme dans la règle européenne.
-      const refPrimSpend = (revShare - row.refPrimaryExog / row.gdpBaseExog) * row.gdpBase
+      const refPrimSpend = (revShare - (row.fossilLoss ?? 0) - row.refPrimaryExog / row.gdpBaseExog) * row.gdpBase
       const discEffort = Object.entries(row.byInstrument ?? {}).reduce((sum, [id, v]) => {
         if (id === 'taxe_valeur_sol') return sum
         if (id === 'age_legal') return sum + v.exPost

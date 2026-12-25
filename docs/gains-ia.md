@@ -31,16 +31,16 @@ entre les deux pays est repris : la pointe de gains (0,10 à 0,65 point) reste c
 
 | Gains de l'IA | Réforme énergie et permis | PIB en 2040, % | Dette en 2040, % du PIB | Solde en 2040, % du PIB | Crise de la dette (panique) |
 |---|---|---|---|---|---|
-| Non comptés | non | 0 | 170,9 | −10,5 | 2049 (2044) |
-| Non comptés | oui | 0,1 | 170,2 | −10,4 | 2050 (2044) |
-| Prudents | non | 0,7 | 166,7 | −9,9 | 2050 (2044) |
-| Prudents | oui | 0,9 | 165,7 | −9,8 | 2051 (2045) |
-| Centraux | non | 2,1 | 158,5 | −8,8 | 2053 (2046) |
-| Centraux | oui | 2,4 | 156,8 | −8,5 | 2053 (2047) |
-| Ambitieux | non | 4,5 | 144,9 | −6,9 | aucune avant 2057 (2050) |
-| Ambitieux | oui | 5,0 | 142,1 | −6,5 | aucune avant 2057 (2052) |
+| Non comptés | non | 0 | 173,4 | −11,0 | 2049 (2043) |
+| Non comptés | oui | 0,1 | 172,7 | −10,9 | 2049 (2043) |
+| Prudents | non | 0,7 | 169,2 | −10,4 | 2050 (2044) |
+| Prudents | oui | 0,9 | 168,1 | −10,2 | 2050 (2044) |
+| Centraux | non | 2,1 | 161,0 | −9,2 | 2052 (2045) |
+| Centraux | oui | 2,4 | 159,2 | −9,0 | 2052 (2046) |
+| Ambitieux | non | 4,5 | 147,3 | −7,3 | 2056 (2049) |
+| Ambitieux | oui | 5,0 | 144,4 | −6,9 | aucune avant 2057 (2050) |
 
-L'IA retarde la crise de quelques années. Seule l'ampleur la plus forte l'évite d'ici 2056, avec ou sans la réforme (avec 62 %, il fallait la réforme), et seulement si les marchés ne paniquent pas.
+L'IA retarde la crise de quelques années. Seule l'ampleur la plus forte, avec la réforme, l'évite d'ici 2056, et seulement si les marchés ne paniquent pas.
 
 ## Réforme de l'énergie et des permis
 

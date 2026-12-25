@@ -81,7 +81,7 @@ describe('fichier partagé des hypothèses économiques', () => {
   })
 
   it('donne l\'année de restructuration et ne publie plus la dette ensuite', () => {
-    expect(FILE.restructuration).toEqual({ calme: 2049, panique: 2044 })
+    expect(FILE.restructuration).toEqual({ calme: 2049, panique: 2043 })
     for (const r of FILE.reference) {
       expect(r.dette_pct === null, r.annee).toBe(r.annee > 2049)
       expect(r.taux_emission_pct === null, r.annee).toBe(r.annee > 2049)
