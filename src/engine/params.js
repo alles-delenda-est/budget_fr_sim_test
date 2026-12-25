@@ -629,7 +629,7 @@ const rend = [
     'Étalement des gains autour de l\'année de pointe (écart-type d\'une courbe en cloche).'),
   p('ia.derniere_annee', 2044, null, null, 'année', 'Hypothèse reprise de france-2040-sim', 'estimé (analyse interne)',
     'Dernière année où l\'IA ajoute à la croissance. Le niveau de PIB gagné reste ensuite acquis.'),
-  p('ia.captation', 0.72, 0.62, 0.82, 'part', 'Décision de Patrick du 25 déc. 2026 (0,62 auparavant, sans source). Gains annuels de productivité dus à l\'IA, France rapportés aux États-Unis : 0,72 / 0,99 point si l\'adoption est moyenne, 0,25 / 0,41 si elle est lente, 1,05 / 1,28 si elle est rapide. OCDE (Filippucci, Gal, Laengle et Schief, 2025), valeurs mesurées sur la figure 2 de leur note SUERF n° 1283 (oct. 2025), le texte ne les donnant pas', 'estimé (littérature)',
+  p('ia.captation', 0.72, 0.62, 0.82, 'part', 'Décision de Patrick du 25 déc. 2026 (0,62 auparavant, sans source). Gains annuels de productivité dus à l\'IA, France rapportés aux États-Unis : 0,717 / 0,993 point si l\'adoption est moyenne, 0,253 / 0,410 si elle est lente, 1,051 / 1,282 si elle est rapide (dans les cas moyen et rapide, l\'IA progresse aussi). OCDE (Filippucci, Gal, Laengle et Schief, 2025), valeurs mesurées sur la figure 2 de leur note SUERF n° 1283 (oct. 2025), le texte ne les donnant pas', 'estimé (littérature)',
     'Part de ces gains que la France obtient sans réforme : rapport entre les gains attendus en France et aux États-Unis.'),
   p('ia.captation.plafond', 0.85, 0.83, 0.95, 'part', 'Convention. Repère : FMI, WP/25/67, la réglementation pourrait réduire de plus de 30 % les gains de l\'IA en Europe', 'estimé (analyse interne)',
     'Part la plus élevée que la France puisse obtenir avec des réformes.'),

@@ -78,7 +78,9 @@ Limites :
 - la taxe sur l'électricité, qui devrait rapporter un peu plus, n'est pas ajoutée ; la TVA sur les carburants non plus : l'argent sera dépensé ailleurs ;
 - la répartition entre État (63 %) et collectivités (37 %) suppose que la taxe sur le gaz va entièrement à l'État ;
 - le rapport du Conseil des prélèvements obligatoires (juin 2026) reprend une perte nette de 7 à 10 Md€ en 2030 et de 15 à 30 Md€ en 2050 (DG Trésor).
-  Nous ne l'avons lu qu'à travers la presse.
+  Nous ne l'avons lu qu'à travers la presse. Notre cas central compte une perte plus faible : 3,4 Md€ en 2030 et 12,9 en 2050, en euros de 2025 et par rapport à 2025. Le rapport compte
+  sans doute à partir d'une année plus ancienne (33 Md€ en 2019) ; ce point n'a pas pu être vérifié.
+- la page Retraites garde toujours les politiques actuelles : elle n'offre pas le choix « objectifs climatiques ».
 
 **Reste hors de la trajectoire :** les droits de succession augmentent plus vite que le PIB, environ 0,15 point de PIB de plus en 2050 avec notre hypothèse centrale.
 

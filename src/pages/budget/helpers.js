@@ -76,9 +76,9 @@ export const FOSSIL_OPTIONS = [
 
 export const IA_OPTIONS = [
   { id: 'non', label: 'Non comptés (défaut)' },
-  { id: 'prudents', label: 'Prudents (+0,6 % de PIB en 2044)' },
-  { id: 'centraux', label: 'Centraux (+1,8 %)' },
-  { id: 'ambitieux', label: 'Ambitieux (+4,0 %)' },
+  { id: 'prudents', label: 'Prudents (+0,7 % de PIB en 2044)' },
+  { id: 'centraux', label: 'Centraux (+2,1 %)' },
+  { id: 'ambitieux', label: 'Ambitieux (+4,6 %)' },
 ]
 
 /** Valeur qui remplace celle du catalogue : nombre, ou dernière année d'une série (« 2050 : 0,05 … »). */
@@ -329,8 +329,8 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     lines.push({
       key: 'macro',
       kind: 'macro',
-      label: 'Hypothèses macroéconomiques (écart de référence)',
-      detail: 'Écart de solde primaire de référence dû aux hypothèses de croissance et d\'inflation (comparateur).',
+      label: 'Hypothèses macroéconomiques et énergies fossiles (écart de référence)',
+      detail: 'Écart de solde primaire sans mesure dû aux hypothèses de croissance et d\'inflation, ou à la consommation d\'énergies fossiles choisie (taxes sur les carburants et le gaz).',
       montant: macroRefDelta,
     })
   }
@@ -701,7 +701,7 @@ export const leverBaseParams = (l) => [
 
 export function paramIdsFor(values, result, macroId = null, stressId = null) {
   const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.taux_base', 'dette.beta', 'dette.seuil_prime', 'dette.beta_credible',
-    'dette.taux_max', 'dette.restructuration.dette', 'dette.restructuration.taux',
+    'dette.taux_max', 'dette.restructuration.dette', 'dette.restructuration.taux', 'ref.accises_fossiles', 'assiette.fossile',
     'base.chomage', 'emploi.u_star.2025', 'emploi.u_star.2040', 'emploi.prev.2027', 'emploi.prev.2029', 'emploi.ecart.annee_fermeture', 'emploi.ecart.persistance']
   if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) ids.push(...MACRO_VARIANT_BY_ID[macroId].paramIds)
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) ids.push(...STRESS_TEST_BY_ID[stressId].paramIds)

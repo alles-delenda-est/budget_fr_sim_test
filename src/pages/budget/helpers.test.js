@@ -609,6 +609,15 @@ describe('tableau à 1, 5, 10 et 30 ans', () => {
     expect(un.gdpDelta).toBeGreaterThan(0)
   })
 
+  it('deux choix d\'énergies fossiles : l\'écart de référence est nommé, et ces hypothèses sont listées', () => {
+    const autre = run({ overrides: { 'assiette.fossile': PARAM_BY_ID['assiette.fossile'].low } })
+    const d = decomposeAtYear(autre, base, 10, EPS, EPS_OFFRE)
+    const ligne = d.lines.find((l) => l.kind === 'macro')
+    expect(ligne.montant).toBeCloseTo(-7.8, 1)
+    expect(ligne.label).toContain('énergies fossiles')
+    expect(paramIdsFor({}, base)).toEqual(expect.arrayContaining(['assiette.fossile', 'ref.accises_fossiles']))
+  })
+
   it('affichage : référence entre parenthèses, colonne PIB et mention de crise', () => {
     const html = (props) => renderToStaticMarkup(createElement(OverviewTable, props)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     const seul = html({ rows: overviewRows(base, base), hasMeasures: false })
