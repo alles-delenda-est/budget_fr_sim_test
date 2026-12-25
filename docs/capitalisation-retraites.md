@@ -40,7 +40,10 @@ dédié, que le lecteur peut ajouter avec les leviers de TVA et de CSG.
 1. **Flux fixes.** Ils viennent d'un seul calcul de CapiModel. Un autre rendement, une autre démographie ou un autre taux de prélèvement demandent un nouveau
    calage ; aucune fourchette n'est donc donnée. C'est la principale faiblesse.
 2. **Jusqu'en 2056 seulement.** Le coût continue ensuite de baisser ; selon `france-2040-sim`, la dette de bascule est remboursée vers 2072.
+   Les prélèvements ne sont pas limités à la dette qui reste à rembourser : sans effet d'ici 2056, mais à ajouter si l'horizon est allongé.
 3. **Aucun effet sur le PIB.** Une épargne plus élevée pourrait en avoir un ; il n'est pas chiffré.
+   Les flux repris supposent pourtant plus d'emploi : dans CapiModel, cette réforme porte le taux d'emploi à 75,9 % en huit ans, ce qui augmente les
+   cotisations. Ici, le PIB ne suit pas : les deux modèles ne sont pas tout à fait cohérents sur ce point.
 4. **Ventes de HLM non reprises.** Elles réduisent la dette sans améliorer le déficit, ce que ce moteur ne sait pas encore faire.
 5. **Variante suédoise non reprise.** Son coût dans `france-2040-sim` repose sur un chiffre sans source.
 6. La mesure s'ajoute à Équinoxe 2025 ; elle ne le contient pas. Avec un âge légal ou une indexation différents, les économies ne sont pas recalculées sur
