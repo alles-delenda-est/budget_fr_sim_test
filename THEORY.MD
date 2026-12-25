@@ -101,7 +101,7 @@ hand, and with tests that pin the central values.
   if climate targets are met). Leaving that out flatters the path; adding it changes all three models, so the owner decides.
 - The 2 % minimum tax on very large fortunes: 60 % lost to reactions is a placeholder between two camps, not a finding.
 
-- Income tax sits near break-even: a cut recovers about 90 % of its cost, and the sign flips within the range. The
+- Income tax sits near break-even: a cut recovers about 80 % of its cost, and the sign flips within the range. The
   effect stays above Mésange's because our lever raises marginal rates, not one flat average rate.
 - The retirement-age effect on unemployment (+0.15 pt per year of age, peaking after 5 years) has no published
   source for its size or its fading.

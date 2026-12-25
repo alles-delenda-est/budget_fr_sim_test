@@ -42,8 +42,9 @@ La réforme de l'énergie et des permis relève la part obtenue par la France d�
 `france-2040-sim`, un peu favorable : avec la montée en charge de la réforme (huit ans), le gain supplémentaire de 2040 serait plus faible d'environ un cinquième.
 
 **Recettes peut-être surestimées.** Chaque point de PIB gagné rapporte 0,436 point de recettes, comme pour les autres effets d'offre. Si l'IA profite
-surtout au capital, moins taxé que le travail, l'État en tirerait moins. Acemoglu (*Economic Policy*, 2025, lu dans le résumé) prévoit que l'IA creusera
-l'écart entre revenus du capital et du travail. La borne basse du paramètre (`fisc.eps_offre` = 0,34) donne un ordre de grandeur de cette prudence.
+surtout au capital et que celui-ci est moins taxé que le travail, l'État en tirerait moins. Acemoglu (*Economic Policy*, 2025, lu dans le résumé) prévoit que l'IA creusera
+l'écart entre revenus du capital et du travail. Cet effet n'est pas chiffré. La borne basse du paramètre (`fisc.eps_offre` = 0,34)
+permet de tester un retour plus faible, même si elle a été choisie pour une autre raison.
 
 `france-2040-sim` relève aussi la part obtenue par la France avec la réforme des règles de licenciement (poids 0,325). Ce levier n'est pas encore actif
 ici : son poids sera ajouté avec lui.

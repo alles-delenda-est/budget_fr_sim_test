@@ -184,7 +184,7 @@ Le θ de l'IR (part de recette perdue) garde sa base et ses élasticités ; seul
 | Conseil allemand des experts économiques (2025) | 0,19 à 0,27 |
 | Mésange, variante IS (France) | 0,22 à 0,24 |
 
-La médiane, avec le calcul complété, est d'environ 0,10. L'incertitude reste forte : les conversions sont les nôtres, et deux études ont été lues à travers un autre document. **Un effet nul reste possible** : la méta-analyse de Gechert et Heimberger (2022, 441 estimations tirées de 42 études) ne peut pas l'écarter une fois corrigé le biais de publication. Elle n'est pas dans le tableau, car elle ne donne pas de valeur par point d'IS. La borne basse (0,04) est donc proche de ce résultat, sans l'atteindre.
+La médiane, avec le calcul complété, est d'environ 0,10. L'incertitude reste forte : les conversions sont les nôtres, et deux études ont été lues à travers un autre document. **Un effet nul reste possible** : la méta-analyse de Gechert et Heimberger (2022, 441 estimations tirées de 42 études) ne peut pas l'écarter une fois corrigé le biais de publication. Elle n'est pas dans le tableau, car elle mesure un effet sur la croissance annuelle, pas sur le niveau du PIB. La borne basse (0,04) est donc proche de ce résultat, sans l'atteindre.
 
 **Conséquences.**
 - Une baisse de 5 points (13 Md€ par an) augmente le PIB de 0,50 % à long terme, au lieu de 0,19 %. La croissance rembourse environ la moitié de son coût (0,10 % × 2 991 × 0,436 = 1,30 Md€ pour 2,6 Md€ par point). Elle ne s'autofinance pas au cas central.
