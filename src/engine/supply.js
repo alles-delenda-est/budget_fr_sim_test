@@ -76,7 +76,7 @@ export const SUPPLY_EFFECTS = [
   { lever: 'rgdu', libelle: 'Refonte des allègements : emploi et productivité',
     sigma: 'offre.sigma.rgdu', L: 'offre.lag.rgdu', t0: 'offre.t0.rgdu' },
   { lever: 'csg', libelle: 'CSG : effet d\'offre',
-    sigmaParams: ['offre.e_L', 'offre.csg.part_actifs', 'offre.csg.assiette', 'offre.csg.part_deductible', 'offre.csg.tmi_salarie', 'comp.coin.part_nette'], L: 'offre.lag.csg', t0: 'offre.t0.csg',
+    sigmaParams: ['offre.e_L', 'offre.csg.assiette', 'offre.csg.part_deductible', 'offre.csg.tmi_salarie', 'comp.coin.part_nette'], L: 'offre.lag.csg', t0: 'offre.t0.csg',
     sigmaFn: 'csg', propre: (P) => P['comp.tau0.csg'] * P['rend.csg'] },
   { lever: 'energie_permis', libelle: 'Énergie et permis industriels : effet sur l\'activité', nomCourt: 'Effet sur le PIB', statut: 'estimé (analyse interne)',
     sigma: 'offre.sigma.energie_permis', L: 'offre.lag.energie_permis', t0: 'offre.t0.energie_permis' },
@@ -112,8 +112,9 @@ const pc = (P, id, c) => (c === 'value' ? P[id] : (PARAM_BY_ID[id][c] ?? P[id]))
 const DLN = {
   // cotisations patronales : 1 point de plus augmente le coût du travail de 0,01 / (1 + τ_patronal)
   cotis_patronales: (P) => 0.01 / (1 + P['comp.tau0.cotis'] / 100),
-  // CSG : assiette 98,25 % ; part déductible (6,8 / 9,2) imposée au taux marginal d'IR du salarié moyen ; pondéré par la part active CSG (CCSS oct. 2026)
-  csg: (P) => ((P['offre.csg.part_actifs'] ?? 1) * 0.01 * P['offre.csg.assiette'] * (P['offre.csg.part_deductible'] * (1 - P['offre.csg.tmi_salarie'] / 100) + (1 - P['offre.csg.part_deductible']))) / P['comp.coin.part_nette'],
+  // CSG : assiette 98,25 % ; part déductible (6,8 / 9,2) imposée au taux marginal d'IR du salarié moyen.
+  // Calcul par salarié : pas de pondération par offre.csg.part_actifs, qui sert à répartir un rendement (unemployment.js, incidence.js)
+  csg: (P) => (0.01 * P['offre.csg.assiette'] * (P['offre.csg.part_deductible'] * (1 - P['offre.csg.tmi_salarie'] / 100) + (1 - P['offre.csg.part_deductible']))) / P['comp.coin.part_nette'],
   // TVA : 1 point de taux = rendement du point / consommation des ménages, en baisse du pouvoir d'achat
   tva_normal: (P) => P['rend.tva_normal'] / P['base.conso_menages'],
   tva_tous_taux: (P) => P['rend.tva_tous_taux'] / P['base.conso_menages'],

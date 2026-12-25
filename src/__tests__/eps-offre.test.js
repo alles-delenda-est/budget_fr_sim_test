@@ -94,17 +94,26 @@ describe('fmt : abréviation des très grandes valeurs', () => {
 describe('σ de la CSG et offre.csg.tmi_salarie', () => {
   const P = resolveParams()
   const sigmaLitteral = (e) => {
-    const dln = (P['offre.csg.part_actifs'] * 0.01 * 0.9825 * (6.8 / 9.2 * (1 - 0.30) + (1 - 6.8 / 9.2))) / P['comp.coin.part_nette']
+    const dln = (0.01 * 0.9825 * (6.8 / 9.2 * (1 - 0.30) + (1 - 6.8 / 9.2))) / P['comp.coin.part_nette']
     return -100 * e * dln
   }
-  it('à tmi_salarie = 30 % et offre.csg.part_actifs = 110 670 / 157 207 (CCSS oct. 2026), σ_CSG suit la formule littérale (centre −0,24, bas −0,14, haut −0,38 % du PIB par point)', () => {
+  it('à tmi_salarie = 30 %, σ_CSG suit la formule littérale par salarié (centre −0,34, bas −0,20, haut −0,54 % du PIB par point)', () => {
     expect(P['offre.csg.tmi_salarie']).toBe(30)
-    expect(P['offre.csg.part_actifs']).toBeCloseTo(110670 / 157207, 10)
     const s = sigmaFiscal('csg', P)
     expect(s.value).toBeCloseTo(sigmaLitteral(0.25), 9)
     expect(s.low).toBeCloseTo(sigmaLitteral(0.15), 9)
     expect(s.high).toBeCloseTo(sigmaLitteral(0.40), 9)
-    expect(s.value).toBeCloseTo(-0.24, 2)
+    expect(s.value).toBeCloseTo(-0.335, 3)
+  })
+  it('un point de CSG coûte un point entier au salarié : la part payée par les retraités ne change pas σ, mais compte pour le chômage', () => {
+    const moitie = resolveParams({ 'offre.csg.part_actifs': 0.35 })
+    expect(sigmaFiscal('csg', moitie)).toEqual(sigmaFiscal('csg', P))
+    // Coin fiscal : rendement × part active × net ÷ rémunération des salariés ≈ calcul par salarié, 0,9825 × net ÷ (1 + cotisations patronales)
+    const net = 1 - (6.8 / 9.2) * 0.30
+    const parRendement = P['rend.csg'] * P['offre.csg.part_actifs'] * net / P['emploi.remuneration_salaries.2025'] * 100
+    const parSalarie = 0.9825 * net / (1 + P['comp.tau0.cotis'] / 100)
+    expect(parRendement).toBeCloseTo(0.606, 3)
+    expect(parSalarie).toBeCloseTo(0.561, 3)
   })
   it('σ_CSG lit le paramètre : un taux marginal plus élevé réduit |σ| (la part déductible coûte moins)', () => {
     const hi = sigmaFiscal('csg', resolveParams({ 'offre.csg.tmi_salarie': 41 }))

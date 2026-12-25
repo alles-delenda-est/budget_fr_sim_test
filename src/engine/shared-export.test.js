@@ -35,11 +35,11 @@ describe('fichier partagé des hypothèses économiques', () => {
     }
   })
 
-  it('exemple chiffré : +1 point de CSG retire 0,24 % (offre) et 0,16 % (emploi) de PIB, soit 0,39 %', () => {
+  it('exemple chiffré : +1 point de CSG retire 0,34 % (offre) et 0,16 % (emploi) de PIB, soit 0,49 %', () => {
     const { offre, emploi } = FILE.effets_pib.csg
-    expect(offre.value).toBeCloseTo(-0.236, 3)
+    expect(offre.value).toBeCloseTo(-0.335, 3)
     expect(emploi.value).toBeCloseTo(-0.157, 3)
-    expect(offre.value + emploi.value).toBeCloseTo(-0.393, 3)
+    expect(offre.value + emploi.value).toBeCloseTo(-0.493, 3)
   })
 
   it('les effets publiés redonnent le PIB à long terme calculé par le moteur', () => {

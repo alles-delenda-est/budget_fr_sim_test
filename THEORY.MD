@@ -33,8 +33,8 @@ unemployment effects describe the same people returning to work, both must come 
 two numbers contradict each other (they did, by a factor of about 2.7, for unemployment insurance). Labour taxes and
 the retirement age are different: supply and wage bargaining, or work and waiting, are separate channels. The jobs a
 labour-tax cut creates through wage bargaining therefore add their own output and benefit savings to the ledger.
-With them, our employer-contribution effect matches the Insee/Treasury Mésange model and the CSG effect comes close (0.39 %
-against 0.45 % of GDP); without, they were about half.
+With them, our employer-contribution effect matches the Insee/Treasury Mésange model, and so does the CSG effect (0.49 % of GDP
+against 0.45 to 0.50 %). The share of the CSG paid by workers belongs where a yield is split, not where one worker's pay is the base.
 
 **Three models, one "France without reform" (since 24 Dec 2026).** A reform is judged against the no-reform path, so
 two sites with different paths give different verdicts on the same reform. Until 2028 the reference takes the European

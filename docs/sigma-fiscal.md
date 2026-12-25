@@ -192,3 +192,20 @@ La médiane, avec le calcul complété, est d'environ 0,10. L'incertitude reste 
 - Une hausse de 5 points rapporte 0,09 % du PIB par an au lieu de 0,24 % : sur 0,43 % avant réaction, un quart part avec les bénéfices déplacés à l'étranger (0,10) et la moitié avec la croissance perdue (0,22). Les 0,02 restants viennent du PIB plus bas, auquel le déficit de référence est rapporté.
 - **Délai : 16 ans au lieu de 7 (décision de Patrick du 24 décembre 2026).** L'effet commence après 1 an et est complet après 16. Pourquoi 16 : la revue suggère 15 à 20 ans, et dans Mésange 62 % de l'effet est là après 10 ans ; avec 16 ans, le simulateur en donne 60 %. Fourchette : 7 à 20 ans. Conséquence, pour une baisse de 5 points : en 2036, le PIB est plus haut de 0,27 % au lieu de 0,50 %, et le solde primaire plus bas de 0,27 point au lieu de 0,16. En 2056, le PIB et le solde primaire sont les mêmes, mais la dette est plus haute de 4 points (+19,5 points de PIB au lieu de +15,3), à cause des intérêts accumulés.
 - Le plafond de 0,15 par point est supprimé : sa source ne le justifie pas (c'était un calcul de Gemini, pas un résultat de Gechert et Heimberger).
+
+## 11. Mise à jour du 25 décembre 2026 : σ de la CSG = −0,34 (−0,20 / −0,54)
+
+**Pourquoi.** La formule part du salaire d'un salarié : un point de CSG lui prend 0,9825 × 0,778 = 0,76 % de son salaire brut, dont il garde 57 %. Ce résultat était ensuite multiplié par la part de la CSG payée sur les revenus d'activité (70,4 %). C'était une erreur : que les retraités paient aussi la CSG ne change pas ce qu'elle coûte à un salarié. Décision de Patrick du 25 décembre 2026.
+
+**Calcul à la main** : 100 × 0,25 × 0,01 × 0,9825 × 0,778 / 0,57 = **0,335 %** du PIB par point (avant : × 0,704 = 0,236 %).
+
+**Ce qui garde la part de 70,4 %** : l'effet sur le chômage. Il part du rendement total de la CSG (17 Md€ par point), dont seule la part des salariés pèse sur le coin fiscal. Contrôle : 17 × 0,704 × 0,778 / 1 536 = 0,61 point, proche du calcul par salarié, 0,9825 × 0,778 / 1,364 = 0,56. Sans la part, on aurait 0,86.
+
+**Recoupement avec Mésange** (CSG −1 point) : +0,49 % de PIB avec l'effet sur l'emploi, contre +0,45 % à 10 ans et +0,50 % à long terme. Avant : +0,39 %.
+
+| +1 point de CSG, réglages par défaut, bas / central / haut | Avant | Après |
+|---|---|---|
+| PIB en 2056 | −0,69 / −0,39 / −0,22 % | −0,85 / **−0,49** / −0,28 % |
+| Solde primaire en 2056, points de PIB | 0,18 / 0,32 / 0,44 | 0,10 / **0,28** / 0,41 |
+
+L'effet de la première année et la trajectoire sans réforme ne changent pas. La part équivalente de l'IR (68,9 %, section 9) est conservée : une élasticité par tranche plus basse la compenserait à peu près (`docs/INCOME_TAX_RESPONSE.md` de `france-2040-sim`, §6, point 4).
