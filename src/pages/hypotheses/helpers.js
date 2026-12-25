@@ -124,7 +124,7 @@ export function buildLeverCatalog(P) {
     const startYear = l.defaultRamp ? START_YEAR + l.defaultRamp.start : START_YEAR + 1
     const fullYear = l.defaultRamp ? startYear + l.defaultRamp.years - 1 : startYear
     let rampText = l.defaultRamp
-      ? `Dès ${startYear}, rampe ${l.defaultRamp.years} ans (plein effet ${fullYear})`
+      ? l.defaultRamp.years === 1 ? `Entière dès ${startYear}` : `Dès ${startYear}, rampe ${l.defaultRamp.years} ans (plein effet ${fullYear})`
       : `Plein effet dès ${startYear}`
     if (l.defaultRampDown) {
       const downStart = START_YEAR + l.defaultRampDown.start
