@@ -17,6 +17,7 @@ export function aiLevel(P, nYears, reforme = 0) {
   if (!(P['ia.actif'] > 0)) return Array.from({ length: nYears + 1 }, () => 0)
   const part = P['ia.actif'] * aiCapture(P, reforme)
   const s = P['ia.largeur']
+  if (!(s > 0)) return Array.from({ length: nYears + 1 }, () => 0) // étalement nul ou négatif : pas de courbe, donc pas de gain
   let cumul = 0
   return Array.from({ length: nYears + 1 }, (_, t) => {
     const annee = START_YEAR + t

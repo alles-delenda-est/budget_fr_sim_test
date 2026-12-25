@@ -1,10 +1,11 @@
 import { memo } from 'react'
 import { PARAM_BY_ID } from '../../engine/params.js'
 import { LEVERS } from '../../engine/levers.js'
+import { DEFAULT_MICRO_CALIBRATION } from '../../engine/project.js'
 import { LVT_SCENARIO_BY_CODE } from '../../engine/lvt-snapshot.js'
 import { MACRO_VARIANT_BY_ID } from './presets'
 import { STRESS_TEST_BY_ID } from './stressTests'
-import { fmt, deltaTone, visibleLines, HIDE_BELOW, debtMovesAgainstBalance, YEAR1_PARADOX_TEXT } from './helpers'
+import { fmt, deltaTone, visibleLines, HIDE_BELOW, debtMovesAgainstBalance, YEAR1_PARADOX_TEXT, shortReaderLabels } from './helpers'
 import { betaRegimeText, restructuringText, crisisPhrase } from './warnings'
 import { InfoPopover, StatusBadge, ParamInfo } from './InfoPopover'
 
@@ -13,6 +14,8 @@ function Delta({ value, unit, lowerIsBetter, vsLabel = 'réf.', className = '' }
   const tone = deltaTone(value, lowerIsBetter)
   return <span className={`sb-delta sb-delta-${tone}${className ? ` ${className}` : ''}`}>{fmt(value, 1, { signed: true })} {unit} vs {vsLabel}</span>
 }
+
+const MICRO_SHORT = { micro: 'sans émigration des hauts patrimoines', off: 'réactions moyennes du catalogue' }
 
 function summarizePinnedScenario(pinned) {
   if (!pinned) return ''
@@ -30,6 +33,9 @@ function summarizePinnedScenario(pinned) {
   if (pinned.phasingYears > 1) parts.push(`rampe ${pinned.phasingYears} ans`)
   if (pinned.demandRegime && pinned.demandRegime !== 'normal') parts.push(`régime ${pinned.demandRegime}`)
   if (pinned.endogenousInflation) parts.push('inflation endogène')
+  const micro = pinned.microCalibration ?? DEFAULT_MICRO_CALIBRATION
+  if (micro !== DEFAULT_MICRO_CALIBRATION && Object.hasOwn(MICRO_SHORT, micro)) parts.push(MICRO_SHORT[micro])
+  parts.push(...shortReaderLabels(pinned))
   return parts.length ? parts.join(' · ') : 'Aucun levier (référence)'
 }
 

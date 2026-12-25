@@ -4,6 +4,7 @@ import { resolveParams, PARAM_BY_ID, macroGrowthSourceLabel } from '../engine/pa
 import { LEVERS, STRUCTURAL_LEVERS, LEVER_BY_ID, LEGAL_AGE_BASE } from '../engine/levers.js'
 import { fmt, FLAGGED_STATUSES } from './budget/helpers'
 import { crisisPhrase } from './budget/warnings'
+import { STRESS_TESTS } from './budget/stressTests'
 import './IntroPage.css'
 
 const AGE_LEVER = LEVER_BY_ID['age_legal']
@@ -208,7 +209,7 @@ export default function IntroPage({ navigateTo }) {
               <strong>{LEVERS.length} leviers actifs</strong> répartis en six groupes (recettes, énergie, successions et
               fortune, niches fiscales, dépenses par fonction, prestations sociales), montée en charge sur 1, 3 ou 5 ans, repères européens (solde primaire
               stabilisant, seuil −3 % et règle UE de dépense nette 2026–2029), comparateur A vs B, faisceau d&apos;offre,
-              répartition « Qui paie ? », 4 stress-tests macroéconomiques, export CSV et note de synthèse Markdown / PDF.
+              répartition « Qui paie ? », {STRESS_TESTS.length} stress-tests macroéconomiques, export CSV et note de synthèse Markdown / PDF.
             </p>
           </div>
           <div

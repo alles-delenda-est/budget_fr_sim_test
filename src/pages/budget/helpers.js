@@ -95,6 +95,13 @@ export const readerLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT
   ...(ia !== DEFAULT_IA ? [`Gains ${ia} de l'IA comptés, avec et sans mesures`] : []),
 ]
 
+/** Les mêmes options en version courte, pour le nom et le résumé d'un scénario épinglé. */
+export const shortReaderLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES, ia = DEFAULT_IA } = {}) => [
+  ...(reactions !== DEFAULT_REACTIONS ? [`réactions ${reactions}`] : []),
+  ...(fossiles !== DEFAULT_FOSSILES ? ['objectifs climatiques'] : []),
+  ...(ia !== DEFAULT_IA ? [`IA : gains ${ia}`] : []),
+]
+
 /** Montant avant réaction d'une année donnée (0 pour 2026), en Md€, à PIB de 2025 ; constant sauf pour une mesure au profil annuel. */
 export const yieldInYear = (lever, x, P, t) => staticYield(lever, x, P) * (lever.noteAnnuelle ? lever.assiette(P, t) : 1)
 
@@ -631,7 +638,7 @@ const SHORT_LEVER_NAMES = {
 /** Génère automatiquement un libellé court (≤ 40 car.) pour un scénario épinglé A. */
 export function defaultScenarioLabel({ values = {}, macroId = null, stressId = null, lvt = null, reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES, ia = DEFAULT_IA } = {}) {
   const lvtActive = Boolean(lvt && lvt.scenario > 0)
-  const choix = [...(reactions !== DEFAULT_REACTIONS ? [`réactions ${reactions}`] : []), ...(fossiles !== DEFAULT_FOSSILES ? ['objectifs climatiques'] : []), ...(ia !== DEFAULT_IA ? [`IA : gains ${ia}`] : [])]
+  const choix = shortReaderLabels({ reactions, fossiles, ia })
   const parts = []
   const matched = choix.length === 0 && !stressId && NEUTRAL_SCENARIOS.find((sc) => matchesScenario(sc, values, macroId, lvtActive))
   if (matched) {
