@@ -84,6 +84,9 @@ const assietteDmtg = (P, t) => {
 /** Fortune taxée : baisse de x % par an sous l'effet de l'impôt, dès sa première année. */
 const erosion = (id) => (P, t) => (1 - P[`assiette.erosion.${id}`] / 100) ** Math.max(0, t)
 
+/** Bascule vers la capitalisation : part des cotisations détournées, année par année (CapiModel). t = 0 pour 2026. */
+const profilCapi = (id) => (P, t) => (1 + P['capi.croissance_relative'] / 100) ** t * interpolateSeries(P[id], ANNEE_T0 + t)
+
 /** Identifiant fictif : un scénario de taxe sur la valeur du sol qui remplace aussi l'IFI est choisi. */
 export const LVT_REMPLACE_IFI = 'taxe_valeur_sol:ifi'
 
@@ -231,6 +234,14 @@ export const LEVERS = [
   { id: 'af_premier_enfant', titre: 'Allocations familiales dès le premier enfant', unite: '% de la base mensuelle', min: 0, max: 32, step: 4, type: 'depense', signe: -1,
     rendement: (P) => euros2025('rend.af_premier_enfant', P), categorie: 'prestations', blocs: () => ALL_SECU, statut: 'sourcé (calcul)',
     aide: '16 % de la base mensuelle des allocations familiales : environ 3,2 Md€. Aucun effet sur la natalité n\'est compté. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },
+  { id: 'capitalisation', titre: 'Retraites par capitalisation (variante chilienne)', unite: 'réforme', min: 0, max: 1, step: 1, type: 'recette', signe: -1, groupe: 'prestations',
+    rendement: (P) => euros2025('capi.cotisations', P), rendParams: ['capi.cotisations', 'capi.croissance_relative', 'capi.cout'], categorie: 'hors_demande', blocs: () => ALL_SECU,
+    interrupteur: true, noteAnnuelle: true, defaultRamp: { start: 1, years: 1 }, assiette: profilCapi('capi.cout'), statut: 'estimé (analyse interne)',
+    aide: 'Dès 2027, les cotisations retraite vont sur des comptes individuels. L\'État continue de payer les pensions déjà acquises : c\'est le coût de la bascule, tiré de CapiModel. Une partie des sommes versées sur les comptes est prélevée pour le rembourser. Coût net : environ 11 % du PIB en 2027, 1 % en 2032, à peu près nul de 2043 à 2050, puis un gain. La baisse des cotisations n\'est pas un gain de pouvoir d\'achat : elles vont sur un compte bloqué.' },
+  { id: 'capi_prelevements', titre: 'Prélèvements sur les comptes de capitalisation', unite: 'réforme', min: 0, max: 1, step: 1, type: 'recette', signe: 1, groupe: 'prestations',
+    rendement: (P) => euros2025('capi.cotisations', P), rendParams: ['capi.cotisations', 'capi.croissance_relative', 'capi.prelevements'], categorie: 'hors_demande', blocs: () => ALL_SECU,
+    interrupteur: true, noteAnnuelle: true, defaultRamp: { start: 1, years: 1 }, assiette: profilCapi('capi.prelevements'), exige: 'capitalisation', statut: 'estimé (analyse interne)',
+    aide: '30 % des versements, 2,5 % du capital par an, et une part des gains : ils remboursent le coût de la bascule. Sans eux, l\'État porte seul le coût de la bascule. Sans effet si la capitalisation n\'est pas choisie.' },
   { id: 'equinoxe', titre: 'Équinoxe 2025 : baisse progressive des pensions élevées', unite: '% de la réforme', min: 0, max: 100, step: 25, type: 'depense', signe: 1,
     rendement: (P) => euros2025('rend.equinoxe', P) / 100, categorie: 'prestations', blocs: () => ALL_SECU, offsetParam: 'comp.offset.equinoxe', defaultRamp: { start: 1, years: 10 },
     statut: 'estimé (analyse interne)', aide: `Des pensions réduites selon leur montant, surtout au-dessus de 3 000 € par mois : 17,7 Md€ brut, en dix ans. ${pct0(P0['comp.offset.equinoxe'])} % repartent en impôts perdus. Ne pas cumuler avec la sous-indexation ciblée : elles touchent les mêmes pensions. Montants en euros de 2026 ; l'étalon affiché est en euros de 2025.` },
@@ -362,6 +373,7 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
   const out = []
   for (const lever of LEVERS) {
     if (isReplaced(lever, supply.modulesActifs, values)) continue // l'impôt n'existe plus
+    if (lever.exige && !isActive(LEVER_BY_ID[lever.exige], values)) continue // mesure qui complète une autre
     const x = sane(values?.[lever.id], lever.min, lever.max)
     if (x === 0) continue
     const shares = lever.blocs(P)

@@ -197,6 +197,7 @@ export const PARAM_GROUP_DEFS = [
   { id: 'infl', titre: 'Inflation endogène et répercussion TVA (options avancées)', match: (id) => id.startsWith('infl.') },
   { id: 'comp', titre: 'Réaction comportementale et fiscalité (E3)', match: (id) => id.startsWith('comp.') },
   { id: 'ia', titre: 'Gains de l\'intelligence artificielle (option, non comptés par défaut)', match: (id) => id.startsWith('ia.') },
+  { id: 'capi', titre: 'Retraites par capitalisation (CapiModel)', match: (id) => id.startsWith('capi.') },
   { id: 'assiette', titre: 'Assiettes qui ne suivent pas le PIB (énergie, successions, fortune)', match: (id) => id.startsWith('assiette.') },
   { id: 'offre', titre: 'Effets d\'offre (E5)', match: (id) => id.startsWith('offre.') },
   { id: 'lvt', titre: 'Module taxe sur la valeur du sol (D11, D12)', match: (id) => id.startsWith('lvt.') },

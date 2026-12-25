@@ -1,7 +1,7 @@
 // Fonctions pures de la page « Simulateur budgétaire » (moteur v2) : formats, séries de graphiques,
 // décomposition par cause, filtrage des lignes nulles, paramètres à expliquer. Testées dans helpers.test.js.
 
-import { LEVERS, LEVER_BY_ID, BLOCKS, replacedBy } from '../../engine/levers.js'
+import { LEVERS, LEVER_BY_ID, BLOCKS, replacedBy, staticYield } from '../../engine/levers.js'
 import { PARAM_BY_ID, ESTIMATED_STATUSES, isEstimated } from '../../engine/params.js'
 import { SUPPLY_BY_LEVER, impliedJobs, roundJobs, supplyForCase } from '../../engine/supply.js'
 import { UNEMPLOYMENT_EFFECTS } from '../../engine/unemployment.js'
@@ -87,6 +87,10 @@ export const readerLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT
   ...(fossiles !== DEFAULT_FOSSILES ? ['Sortie des énergies fossiles conforme aux objectifs climatiques'] : []),
   ...(ia !== DEFAULT_IA ? [`Gains ${ia} de l'IA comptés, avec et sans mesures`] : []),
 ]
+
+/** Montant avant réaction, en Md€ de 2025, d'une mesure dont l'ampleur suit un profil annuel : « −333 en 2027 ; … ». */
+export const yearlyNote = (lever, P, years = [2027, 2032, 2040, 2056]) =>
+  years.map((y) => `${fmt(staticYield(lever, 1, P) * lever.assiette(P, y - 2026), 0, { signed: true })} en ${y}`).join(' ; ')
 
 export const PHASING_OPTIONS = [
   { id: 1, label: 'Immédiate dès 2027 (1 an — défaut)' },
@@ -572,6 +576,7 @@ export const OWN_CALENDAR_NOTE = 'sauf âge légal (calendrier LFSS 2026), écon
 export const REPLACED_NOTE = 'sans effet (impôt remplacé par la taxe sur la valeur du sol)'
 /** Mention d'un levier sans effet, ou null : remplacé par un module, ou par un autre levier actif (impôts sur la fortune). */
 export function replacedNote(lever, modulesActifs, values) {
+  if (lever.exige && !values?.[lever.exige]) return `sans effet sans « ${LEVER_BY_ID[lever.exige].titre} »`
   const by = replacedBy(lever, modulesActifs, values)
   if (!by) return null
   return LEVER_BY_ID[by] ? `sans effet (remplacé par « ${LEVER_BY_ID[by].titre} »)` : REPLACED_NOTE
@@ -585,7 +590,7 @@ const SHORT_LEVER_NAMES = {
   dep_enseignement: 'Éduc.', dep_defense: 'Déf.', dep_ordre_securite: 'Sécu.', dep_affaires_eco: 'Aff. éco.',
   ondam: 'ONDAM', travail_assurance_chomage: 'Chômage', indexation_pensions: 'Pensions', sous_indexation_ciblee: 'Pensions >2k',
   age_legal: 'Âge légal', pfu: 'PFU', dmto: 'DMTO', plafond_qf: 'QF', abattement_pensions: 'Abatt. pensions', rgdu: 'Allègements',
-  energie_permis: 'Permis énergie', carbone: 'Carbone', accise_electricite: 'Électricité', gazole_pro: 'Gazole pro', droits_succession: 'Successions', abattement_succession: 'Abatt. successions',
+  capitalisation: 'Capitalisation', capi_prelevements: 'Prélèv. capitalisation', energie_permis: 'Permis énergie', carbone: 'Carbone', accise_electricite: 'Électricité', gazole_pro: 'Gazole pro', droits_succession: 'Successions', abattement_succession: 'Abatt. successions',
   dutreil: 'Dutreil', assurance_vie: 'Assurance-vie', ifi: 'IFI', isf_2017: 'ISF 2017', plancher_100m: 'Minimal 2 %', plancher_2m: 'Minimal 0,5 %',
   cir: 'CIR', services_domicile: 'Serv. domicile', heures_sup: 'Heures sup.', dons: 'Dons',
   dep_admin: 'Éco. État', af_deplafonnement: 'AF sans cond.', af_premier_enfant: 'AF 1er enfant', equinoxe: 'Équinoxe',
@@ -653,7 +658,7 @@ export const leverBaseParams = (l) => [
   ...(l.theta?.progressif ? ['comp.energie.part_an1', 'comp.energie.annees'] : []),
   ...(l.assietteSurPib ? ['assiette.fossile'] : []),
   ...(PARAM_BY_ID[`assiette.erosion.${l.id}`] ? [`assiette.erosion.${l.id}`] : []),
-  ...(l.assiette && !l.assietteSurPib && !PARAM_BY_ID[`assiette.erosion.${l.id}`] ? ['assiette.dmtg.derive'] : []),
+  ...(l.groupe === 'patrimoine' && l.assiette && !PARAM_BY_ID[`assiette.erosion.${l.id}`] ? ['assiette.dmtg.derive'] : []),
 ]
 
 export function paramIdsFor(values, result, macroId = null, stressId = null) {

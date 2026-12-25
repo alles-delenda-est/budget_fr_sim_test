@@ -98,6 +98,7 @@ export function payerSharesForInstrument(id, P) {
     case 'plancher_2m':
     case 'services_domicile':
     case 'dons':
+    case 'capi_prelevements':
       return { G1: 0, G2: 0, G3: 1, G4: 0, G5: 0 }
     case 'is':
     case 'cotis_patronales':
@@ -111,6 +112,7 @@ export function payerSharesForInstrument(id, P) {
       return { G1: 0, G2: 0, G3: menages, G4: 1 - menages, G5: 0 }
     }
     case 'heures_sup':
+    case 'capitalisation': // cotisations versées sur un compte bloqué : pas un gain de pouvoir d'achat
       return { G1: 1, G2: 0, G3: 0, G4: 0, G5: 0 }
     // Familles avec enfants : rattachées aux revenus d'activité
     case 'plafond_qf':

@@ -4,7 +4,7 @@ import { START_YEAR } from '../../engine/project.js'
 import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
 import { hasWedgeChannel } from '../../engine/unemployment.js'
 import { PARAM_BY_ID, isEstimated } from '../../engine/params.js'
-import { fmt, groupedLevers, sliderStep, replacedNote, leverSetting, leverBaseParams } from './helpers'
+import { fmt, groupedLevers, sliderStep, replacedNote, leverSetting, leverBaseParams, yearlyNote } from './helpers'
 import { InfoPopover, StatusBadge, ParamInfo } from './InfoPopover'
 import JobsNote from './JobsNote'
 
@@ -55,7 +55,7 @@ const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCas
       <div className="sb-lever-foot">
         <span className="sb-lever-value">{leverSetting(lever, value)}</span>
         <span className="sb-lever-yield" title={yieldTitle}>
-          {replaced ?? (lever.sansMontant ? 'Aucun montant direct : effet par l\'activité' : <>Étalon statique : <strong>{fmt(yieldMd, 1, { signed: true })} Md€</strong>/an{rampShort}</>)}
+          {replaced ?? (lever.noteAnnuelle ? `Md€ de 2025 : ${yearlyNote(lever, P)}` : lever.sansMontant ? 'Aucun montant direct : effet par l\'activité' : <>Étalon statique : <strong>{fmt(yieldMd, 1, { signed: true })} Md€</strong>/an{rampShort}</>)}
         </span>
       </div>
       <JobsNote leverId={lever.id} x={value} P={P} ysCase={ysCase} />
