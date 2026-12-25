@@ -165,6 +165,8 @@ Recoupement avec Mésange (Insee / DG Trésor, G2017/04, §4.1.3, 4.1.6 et 4.1.7
 
 Conséquence, cas central, solde primaire de 2040 à PIB de 2025 : −10 % d'IR coûte 1,0 Md€, +10 % rapporte 0,6 Md€. Une baisse récupère donc encore environ 90 % de son coût, contre 57 % à long terme dans Mésange. Le signe n'est pas robuste : au cas haut, une baisse de 10 % rapporte 3,7 Md€ ; au cas bas, elle coûte 3,9 Md€.
 
+**Cas bas et cas haut des leviers microsimulés (corrigé le 25 déc. 2026).** Le cas bas est le moins favorable aux finances publiques (avec l'inflation endogène, option désactivée par défaut, l'ordre du solde primaire peut s'inverser légèrement après 2035 pour l'indexation des pensions). Une baisse d'impôt y fait donc revenir *peu* d'argent (réaction et demande faibles), alors qu'une hausse y provoque une *forte* réaction et une *forte* perte de demande. Auparavant, la réaction était prise à l'envers pour les baisses et la demande à l'envers pour les hausses d'impôt et les économies : −10 % d'IR coûtait 4,7 Md€ en 2027 au cas bas et 6,3 au cas haut, contre 7,2 et 3,7 maintenant. Le cas central ne change pas.
+
 Revue des sources : `docs/review-unemployment.md`.
 
 **Limites.** La trajectoire de référence du chômage n'agit pas sur le solde : la baisse de 8,2 % à 7,0 % n'ajoute ni PIB ni économies d'allocations, la croissance de référence étant exogène. Les effets des mesures s'additionnent sans plafond (décision de Patrick du 23 déc. 2026 : les scénarios vont au-delà des réformes déjà pratiquées, des résultats hors du domaine observé sont donc attendus ; la revue, §4, proposait −1,5 point). Les modules (NDC, taxe foncière) n'ont pas de canal chômage.
