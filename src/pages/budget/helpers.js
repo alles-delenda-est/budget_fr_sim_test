@@ -1,6 +1,7 @@
 // Fonctions pures de la page « Simulateur budgétaire » (moteur v2) : formats, séries de graphiques,
 // décomposition par cause, filtrage des lignes nulles, paramètres à expliquer. Testées dans helpers.test.js.
 
+import { DEFAULT_MICRO_CALIBRATION } from '../../engine/project.js'
 import { LEVERS, LEVER_BY_ID, BLOCKS, isReplaced, replacedBy, staticYield } from '../../engine/levers.js'
 import { PARAM_BY_ID, ESTIMATED_STATUSES, isEstimated } from '../../engine/params.js'
 import { SUPPLY_BY_LEVER, impliedJobs, roundJobs, supplyForCase } from '../../engine/supply.js'
@@ -672,7 +673,7 @@ export function scenariosEqual(a, b) {
   if ((a.stressId ?? null) !== (b.stressId ?? null)) return false
   if ((a.demandRegime ?? 'normal') !== (b.demandRegime ?? 'normal')) return false
   if (Boolean(a.endogenousInflation) !== Boolean(b.endogenousInflation)) return false
-  if ((a.microCalibration ?? 'off') !== (b.microCalibration ?? 'off')) return false
+  if ((a.microCalibration ?? DEFAULT_MICRO_CALIBRATION) !== (b.microCalibration ?? DEFAULT_MICRO_CALIBRATION)) return false
   if ((a.phasingYears ?? 1) !== (b.phasingYears ?? 1)) return false
   if ((a.reactions ?? DEFAULT_REACTIONS) !== (b.reactions ?? DEFAULT_REACTIONS)) return false
   if ((a.ia ?? DEFAULT_IA) !== (b.ia ?? DEFAULT_IA)) return false
