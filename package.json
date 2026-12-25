@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "sync:lvt": "node scripts/sync-lvt-yields.mjs",
     "sync:microsim": "node scripts/sync-microsim.mjs",
+    "export:assumptions": "node scripts/export-assumptions.mjs",
     "fuzz:chrome": "node scripts/ui-fuzz-chrome.mjs"
   },
   "dependencies": {

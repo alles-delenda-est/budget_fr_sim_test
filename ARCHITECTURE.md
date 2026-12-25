@@ -40,6 +40,7 @@ src/
 │   │   ├── microsim-snapshot.json # Copie verbatim de microsim-snapshot.json de policyengine-fr (npm run sync:microsim)
 │   │   └── microsim-snapshot.source.json # Provenance : dépôt, chemin, commit, date d'import, SHA-256
 │   ├── project.js              # Boucle de projection E1–E12 (projectScenario, HORIZONS, issuanceRate)
+│   ├── shared-export.js        # Contenu de public/data/economic-assumptions.json (hypothèses lues par france-2040-sim)
 │   └── __tests__/
 │       ├── engine.test.js      # Invariants et tests unitaires E1–E12, modules, offres
 │       ├── benchmarks.test.js  # Comparateurs homogènes RESF 2027, CE 2026 / DSM 2025, Cour des comptes 2026

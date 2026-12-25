@@ -28,6 +28,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 | `src/engine/lvt-yields-schema.js` | `validateLvtYields` / `assertLvtYields` : contrôle de structure de `yields.json` (script d'import et chargement du moteur). |
 | `src/engine/data/lvt-yields.json`, `lvt-yields.source.json` | Copie verbatim de `yields.json` (LVTShift) et sa provenance (commit, date d'import, SHA-256). Ne pas éditer à la main : `npm run sync:lvt -- <commit>` (`scripts/sync-lvt-yields.mjs`). |
 | `src/engine/microsim-snapshot.js`, `microsim-schema.js` | Instantané déterministe `policyengine-fr` (`src/engine/data/microsim-snapshot.json` + `.source.json`, SHA-256 vérifié) alimentant les élasticités comportementales par tranche, la MPC effective et l'incidence Stage B D1–D10 / Pareto (`npm run sync:microsim`). |
+| `src/engine/shared-export.js`, `public/data/economic-assumptions.json` | **Hypothèses partagées avec les autres dépôts** (`france-2040-sim` lit ce fichier à un commit épinglé) : catalogue, effets de chaque mesure sur le PIB, pertes par évitement, trajectoire de référence, résultats de 10 réformes types ; `definitions` explique chaque rubrique. Fichier **généré** : après toute modification d'une hypothèse ou du moteur, lancer `npm run export:assumptions` et relire le diff (`shared-export.test.js` échoue sinon). Ne pas l'éditer à la main. |
 | `src/engine/project.js` | Boucle de projection E1–E12 (`projectScenario`, `HORIZONS` : 10 ans / 2040 / 30 ans, `issuanceRate`, `SPREAD_MAX = 0,04`, `DEFAULT_MICRO_CALIBRATION = 'micro_emigration'`, `deepFreeze`, `DECOMPOSITION_LABELS`). |
 
 ### Équations clés (E1–E12)
@@ -61,6 +62,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 - `src/engine/__tests__/lvt-module.test.js` : rendements et paramètres (gardes `toBe`), contrat, D11 par bloc, flux, capitalisation D12, `yS`, intégration au moteur sur tous les horizons.
 - `src/engine/__tests__/lvt-yields.test.js` : structure de `yields.json`, provenance (SHA-256), gardes `toBe` sur les rendements importés, non-régression contre `fixtures/lvt-day0-outputs.json` (1e-9).
 - `src/engine/microsim-schema.test.js`, `src/engine/microsim-coupling.test.js`, `src/pages/budget/incidence-stage-b.test.js` : schéma et SHA-256 du snapshot `policyengine-fr`, couplage comportemental C1–C4 (`micro` / `micro_emigration` / `off`), et incidence Stage B par déciles / Pareto.
+- `src/engine/shared-export.test.js` : fichier partagé à jour, complet, et cohérent avec le PIB à long terme calculé par le moteur.
 - `src/__tests__/eps-offre.test.js` : vérification de D13 (`ε_offre` vs `ε`) et de la séparation demande/offre.
 - `src/__tests__/randomized.test.js` : tests de propriété déterministes (graines fixes) sur scénarios aléatoires, URL partageables, CSV et bornes numériques.
 - `src/pages/budget/*.test.js` (`helpers`, `presets`, `warnings`, `share`, `exportCsv`, `incidence`, `incidence-stage-b`), `src/pages/retraites/helpers.test.js`, `src/pages/hypotheses/helpers.test.js`, `src/version.test.js`.
