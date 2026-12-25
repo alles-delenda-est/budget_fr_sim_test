@@ -4,6 +4,8 @@
 
 **v3 (3 décembre 2026, décision de Patrick) : e_L ramené de 0,40 (0,20–0,55) à 0,25 (0,15–0,40)**, voir la section 8. Les sections 2 à 7 gardent le raisonnement et les chiffres du 18 au 25 novembre (e_L = 0,40) pour mémoire.
 
+**v4 (24 décembre 2026) : σ de l'IS lu dans la littérature, −0,10 (−0,04 à −0,20) au lieu de −0,04**, voir la section 10. Le calcul des sections 1, 3 et 4 est gardé pour mémoire.
+
 **v2 (18 novembre) :** e_L relevé de 0,19 à 0,40 (preuves des économies à prélèvements élevés, section 2) ; τ, z et α vérifiés (section 3) ; section 5 sur Laffer ; plafond Gemini abandonné pour les impôts larges sur le travail, gardé pour l'IS (à décider).
 
 ## 1. Méthode
@@ -156,3 +158,37 @@ Décision de Patrick, après la comparaison avec Mésange. Formule : `σ = −10
 Total central : 0,2 × (0,416 × 0,114 + 0,416 × 0,388 + 0,020 × 0,773) + 0,25 × 0,065 × 0,619 = 0,055 ; × 0,689 = **0,038**.
 
 Le θ de l'IR (part de recette perdue) garde sa base et ses élasticités ; seule sa part réelle suit les nouvelles élasticités par tranche.
+
+## 10. Mise à jour du 24 décembre 2026 : σ de l'IS = −0,10 par point (−0,04 / −0,20)
+
+**Pourquoi.** Le calcul par le coût d'usage du capital donnait −0,04. Une revue de littérature (23 déc. 2026, `docs/CORPORATE_TAX_EFFECT.md` de `france-2040-sim`) conclut que c'est le bas de la fourchette défendable, pas son centre. Patrick a retenu 0,10 pour `france-2040-sim` le 23 décembre, et l'a confirmé pour ce simulateur le 24 ; les deux utilisent la même valeur.
+
+**Ce que le calcul oubliait.**
+
+| Étape (ε_K = 0,5, investissement financé par fonds propres) | % du PIB par point |
+|---|---|
+| Ancienne formule : 0,18 × 0,5 × 0,43 % | 0,039 |
+| + un capital moins cher augmente la production, qui demande à nouveau du capital | 0,056 |
+| + il augmente les salaires, donc le travail (élasticité 0,25) | 0,084 |
+| + investissement étranger (× 1,25, rapport tiré de l'étude du fisc britannique) | **0,105** |
+| Même calcul, un tiers financé par la dette | 0,086 |
+
+**Ce que trouvent les études**, ramené à un point d'IS français (2,6 Md€, 0,085 % du PIB) :
+
+| Étude | % du PIB par point |
+|---|---|
+| Kennedy et al. (2024), déclarations fiscales américaines | 0,03 (intervalle comprenant zéro) |
+| OCDE, document de travail 1765 (2023), via le Sénat | 0,03 |
+| Chodorow-Reich, Zidar et Zwick (2024), États-Unis | 0,08 |
+| HM Revenue & Customs (2013), Royaume-Uni | 0,10 à 0,13 |
+| Conseil allemand des experts économiques (2025) | 0,19 à 0,27 |
+| Mésange, variante IS (France) | 0,22 à 0,24 |
+
+La médiane, avec le calcul complété, est d'environ 0,10. L'incertitude reste forte : les conversions sont les nôtres, et deux études ont été lues à travers un autre document.
+
+**Conséquences.**
+- Une baisse de 5 points (13 Md€ par an) augmente le PIB de 0,50 % à long terme, au lieu de 0,19 %. La croissance rembourse environ la moitié de son coût (0,10 % × 2 991 × 0,436 = 1,30 Md€ pour 2,6 Md€ par point). Elle ne s'autofinance pas au cas central.
+- **Avec un effet fort (−0,20), les conclusions s'inversent.** C'est le cas « haut » du site pour une baisse, et son cas « bas » pour une hausse. Avec les bénéfices ramenés en France, une baisse de 5 points rapporte un peu plus qu'elle ne coûte (108 %, soit +1,1 Md€ par an). Une hausse fait perdre de l'argent : −0,55 Md€ par an pour 1 point, −3,2 pour 5 points. Une hausse d'un point cesse de rapporter à partir de −0,16 environ. Deux des six études ci-dessus atteignent ou dépassent cette valeur, les autres sont en dessous.
+- Une hausse de 5 points rapporte 0,09 % du PIB par an au lieu de 0,24 % : sur 0,43 % avant réaction, un quart part avec les bénéfices déplacés à l'étranger (0,10) et la moitié avec la croissance perdue (0,22). Les 0,02 restants viennent du PIB plus bas, auquel le déficit de référence est rapporté.
+- **Délai : 16 ans au lieu de 7 (décision de Patrick du 24 décembre 2026).** L'effet commence après 1 an et est complet après 16. Pourquoi 16 : la revue suggère 15 à 20 ans, et dans Mésange 62 % de l'effet est là après 10 ans ; avec 16 ans, le simulateur en donne 60 %. Fourchette : 7 à 20 ans. Conséquence, pour une baisse de 5 points : en 2036, le PIB est plus haut de 0,27 % au lieu de 0,50 %, et le solde primaire plus bas de 0,27 point au lieu de 0,16. En 2056, le PIB et le solde primaire sont les mêmes, mais la dette est plus haute de 4 points (+19,5 points de PIB au lieu de +15,3), à cause des intérêts accumulés.
+- Le plafond de 0,15 par point est supprimé : sa source ne le justifie pas (c'était un calcul de Gemini, pas un résultat de Gechert et Heimberger).

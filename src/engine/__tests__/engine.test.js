@@ -7,7 +7,7 @@ import { NDC_MODULE } from '../ndc-module.js'
 import { LVT_MODULE } from '../lvt-module.js'
 import { irTranches, sigmaIr, baseSalaireBrut, deltaLnNetTranche, elasticiteReelle, thetaIrTranches, thetaReelIr, facteurCsgDeductible, coinMarginal } from '../ir-tranches.js'
 import { deriveBAutres, deriveMPrestations } from '../internal-derivations.js'
-import { supplyPhase, sigmaFiscal, sigmaFiscalCase, partReelle, supplyForCase, coutUsageParPoint, impliedJobs, roundJobs, SUPPLY_BY_LEVER } from '../supply.js'
+import { supplyPhase, sigmaFiscal, sigmaFiscalCase, partReelle, supplyForCase, impliedJobs, roundJobs, SUPPLY_BY_LEVER } from '../supply.js'
 
 const P = resolveParams()
 const Y0 = P['base.pib.2025']
@@ -399,7 +399,7 @@ describe('E5 : forme fonctionnelle de l\'effet d\'offre (σ, σ_hausse / σ_bais
   const yS = (r) => r.total.map((x) => x.yS)
   it('σ = 0 : résultat identique à l\'absence d\'effet d\'offre', () => {
     const levers = { tva_normal: 2, is: -2, dep_defense: -10 }
-    const base = projectScenario({ levers, overrides: { 'offre.e_L': 0, 'offre.is.eps_k': 0 } }) // σ calculé nul
+    const base = projectScenario({ levers, overrides: { 'offre.e_L': 0, 'offre.sigma.is': 0 } }) // σ nul
     const zero = projectScenario({ levers, sigma: { tva_normal: { sigma: 0, L: 5 }, is: { sigma: 0, L: 0, t0: 3 } } })
     expect(zero.total).toEqual(base.total)
     expect(zero.supply.lignes).toEqual([])
@@ -511,9 +511,9 @@ describe('paramètres d\'offre décidés le 17 novembre (offre.sigma.*, offre.la
     expect([P['offre.lag.age_legal'], P['offre.t0.age_legal']]).toEqual([6, 0])
     expect(triple('offre.sigma.lvt')).toEqual([0.10, 0.20, 0.45])
     expect([P['offre.lag.lvt'], P['offre.t0.lvt']]).toEqual([12, 1])
-    // une seule source de vérité : plus de σ saisi pour les leviers fiscaux, ils sont calculés
-    for (const id of ['tva', 'ir', 'is', 'cotis', 'csg']) expect(PARAM_BY_ID[`offre.sigma.${id}`]).toBeUndefined()
-    expect([P['offre.lag.is'], P['offre.t0.is'], P['offre.lag.cotis'], P['offre.t0.cotis'], P['offre.lag.ir'], P['offre.lag.csg']]).toEqual([7, 1, 5, 0, 5, 5])
+    // une seule source de vérité : pas de σ saisi pour les impôts sur le travail et la TVA, ils sont calculés
+    for (const id of ['tva', 'ir', 'cotis', 'csg']) expect(PARAM_BY_ID[`offre.sigma.${id}`]).toBeUndefined()
+    expect([P['offre.lag.is'], P['offre.t0.is'], P['offre.lag.cotis'], P['offre.t0.cotis'], P['offre.lag.ir'], P['offre.lag.csg']]).toEqual([16, 1, 5, 0, 5, 5])
   })
   it('éducation : centre et bas nuls, haut non nul ; effet retardé de t0 = 8 ans puis lent', () => {
     const run = (ysCase, levers = { dep_enseignement: 10 }) => projectScenario({ levers, horizon: 'trenteAns', ysCase })
@@ -638,13 +638,10 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(t('offre.e_L')).toEqual([0.15, 0.25, 0.40])
     expect(PARAM_BY_ID['offre.e_L'].status).toBe('sourcé (fourchette), centre choisi')
     expect(P['comp.coin.part_nette']).toBe(0.57)
-    expect(P['offre.is.z']).toBe(0.742)
-    expect(t('offre.is.alpha')).toEqual([0.16, 0.18, 0.21])
+    expect(t('offre.sigma.is')).toEqual([-0.20, -0.10, -0.04]) // revue de littérature du 23 déc. 2026, même valeur que france-2040-sim
+    expect(PARAM_BY_ID['offre.sigma.is'].status).toBe('sourcé (fourchette), centre choisi')
     expect(['dette.beta'].map((id) => [PARAM_BY_ID[id].low, PARAM_BY_ID[id].value, PARAM_BY_ID[id].high])).toEqual([[1, 3, 5]]) // β : fourchette lue (Banque de France WP 494), centre choisi
     expect(PARAM_BY_ID['dette.beta'].status).toBe('sourcé (fourchette), centre choisi')
-    expect(t('offre.is.eps_k')).toEqual([0.25, 0.5, 1.0])
-    expect(PARAM_BY_ID['offre.is.eps_k'].status).toBe('sourcé (fourchette), centre choisi')
-    expect(P['offre.is.tau_effectif']).toBe(25.8)
     expect(P['comp.tau0.is']).toBe(25) // le taux normal reste dans comp.tau0.is
     expect(t('comp.tau0.ir')).toEqual([18, 21, 23])
     expect(PARAM_BY_ID['comp.tau0.ir'].status).toBe('estimé (analyse interne)')
@@ -674,16 +671,6 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(sigmaFiscal('tva_normal', P).value).toBeCloseTo(-0.12, 2)
     expect(sigmaFiscal('tva_normal', P).low).toBeCloseTo(-0.07, 2)
     expect(sigmaFiscal('tva_normal', P).high).toBeCloseTo(-0.19, 2)
-    // IS : α × ε_K × Δc/c, Δc/c = 0,01 × (1/(1 − τ) − z/(1 − τz)), τ = 25,8 %, z = 0,742
-    const tau = 0.258
-    const dc = 0.01 * (1 / (1 - tau) - 0.742 / (1 - tau * 0.742))
-    expect(coutUsageParPoint(P)).toBeCloseTo(dc, 12)
-    expect(dc).toBeCloseTo(0.0043, 4)
-    expect(sigmaFiscal('is', P).value).toBeCloseTo(-100 * 0.18 * 0.5 * dc, 10)
-    expect(sigmaFiscal('is', P).value).toBeCloseTo(-0.04, 2)
-    expect(sigmaFiscal('is', P).low).toBeCloseTo(-100 * 0.16 * 0.25 * dc, 10)
-    expect(sigmaFiscal('is', P).high).toBeCloseTo(-100 * 0.21 * 1.0 * dc, 10)
-    expect(sigmaFiscal('is', P).high).toBeCloseTo(-0.09, 2)
     // IR (révisé le 23 déc. 2026) : part_actifs × Σ_i (Z_i / Z) × e_i × 0,01 × τ_i × 0,738 / net_i ; calcul à la main
     const cot = (0.43 - 0.097 * 0.9825 - 0.27 * (1 - 0.068 * 0.9825)) / 0.73
     expect(baseSalaireBrut(P).horsIr).toBeCloseTo(cot + 0.097 * 0.9825, 10)
@@ -697,22 +684,26 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(sigmaFiscal('ir', P).low).toBeCloseTo(-0.0149, 4)
     expect(sigmaFiscal('ir', P).high).toBeCloseTo(-0.0693, 4)
   })
-  it('plafond de l\'IS (Gemini n° 4) : 0,15 par point en valeur absolue, sans effet au centre ; pas de plafond pour le travail', () => {
-    expect(Math.abs(sigmaFiscal('is', P).high)).toBeLessThan(P['offre.is.plafond'])
-    const grand = resolveParams({ 'offre.is.alpha': 0.9, 'offre.is.eps_k': 9 })
-    expect(sigmaFiscalCase('is', grand)).toBe(-0.15)
-    expect(sigmaFiscalCase('cotis_patronales', resolveParams({ 'offre.e_L': 5 }))).toBeLessThan(-0.15)
+  it('IS : 0,10 % de PIB par point, symétrique ; le cas « bas » est le PIB le plus bas dans les deux sens', () => {
+    const s = (x, c) => supplyForCase('is', x, P, undefined, c).sigma
+    expect(['bas', 'central', 'haut'].map((c) => s(1, c))).toEqual([-0.20, -0.10, -0.04])
+    expect(['bas', 'central', 'haut'].map((c) => s(-1, c))).toEqual([-0.04, -0.10, -0.20])
   })
-  it('le moteur applique le σ calculé : hausse = baisse du PIB, baisse = gain symétrique, L = 5 (IS : L = 7, t0 = 1)', () => {
+  it('IS : une baisse ne s\'autofinance pas, la moitié environ de son coût revient par la croissance', () => {
+    const recupere = -P['offre.sigma.is'] / 100 * P['base.pib.2025'] * P['fisc.eps_offre'] / P['rend.is']
+    expect(recupere).toBeCloseTo(0.50, 2)
+  })
+  it('le moteur applique le σ calculé : hausse = baisse du PIB, baisse = gain symétrique, L = 5 (IS : L = 16, t0 = 1)', () => {
     const up = projectScenario({ levers: { cotis_patronales: 1 } })
     const down = projectScenario({ levers: { cotis_patronales: -1 } })
     expect(ySigma(up)[6]).toBeCloseTo(sigmaFiscal('cotis_patronales', P).value / 100, 10)
     expect(yS(up)[6]).toBeLessThan(0)
     expect(yS(down)[6]).toBeCloseTo(-yS(up)[6], 12)
     expect(yS(up)[1]).toBe(0)
-    const is = projectScenario({ levers: { is: 1 } })
+    const is = projectScenario({ levers: { is: 1 }, horizon: 'trenteAns' })
     expect(yS(is)[2]).toBe(0) // τ = 1 = t0
-    expect(yS(is)[8]).toBeCloseTo(sigmaFiscal('is', P).value / 100, 10) // τ = 7 = L
+    expect(yS(is)[17]).toBeCloseTo(P['offre.sigma.is'] / 100, 10) // τ = 16 = L
+    expect(yS(is)[11] / yS(is)[17]).toBeCloseTo(0.6, 10) // τ = 10 : 60 % de l'effet, contre 62 % dans Mésange
   })
   it('θ non réel : ≥ 0, valeurs centrales attendues, jamais supérieur à θ', () => {
     const attendu = { cotis_patronales: 0.09, csg: 0.01, tva_normal: 0, ir: 0.10, is: 0.20 }
@@ -1428,7 +1419,7 @@ describe('montée en charge pluriannuelle (phasingYears : 1, 3, 5 ans)', () => {
 
   it('évalue θ au taux effectif de l\'année pendant la rampe et conserve les identités de blocs et de décomposition', () => {
     // IS n'a pas de θ_réel dominant θ : θ(IS +10 pts) > θ(IS +2 pts en année 1 d'une rampe 5 ans)
-    const is5 = projectScenario({ levers: { is: 10 }, phasingYears: 5, overrides: { 'offre.is.eps_k': 0 } })
+    const is5 = projectScenario({ levers: { is: 10 }, phasingYears: 5, overrides: { 'offre.sigma.is': 0 } })
     const thY1 = 1 - is5.total[1].byInstrument.is.exPost / is5.total[1].byInstrument.is.exAnte
     const thY5 = 1 - is5.total[5].byInstrument.is.exPost / is5.total[5].byInstrument.is.exAnte
     expect(thY1).toBeCloseTo(leverTheta(LEVER_BY_ID.is, 2, P), 10)

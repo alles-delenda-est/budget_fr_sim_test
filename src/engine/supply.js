@@ -13,8 +13,8 @@
 // Leviers fiscaux (docs/sigma-fiscal.md, décisions de Patrick du 18 nov. 2026) : σ est CALCULÉ à partir des paramètres, jamais écrit en dur.
 //   Travail (cotisations patronales, CSG, TVA, IR) : σ = −100 × e_L × |Δ ln(1 − T)| par unité du levier (% du PIB), un relèvement baisse le PIB.
 //   IR : Δ ln(1 − T) moyenné tranche par tranche (revenus DGFiP 2024 estimés, salaire net de cotisations salariales, CSG/CRDS, IR et CEHR ; élasticité réelle ≤ élasticité totale de la tranche ; ir-tranches.js).
-//   IS : σ = −100 × α × ε_K × Δc/c, Δc/c = 0,01 × (1/(1 − τ) − z/(1 − τz)), plafonné à offre.is.plafond en valeur absolue.
-// Cas bas / central / haut : e_L bas / central / haut (IS : α × ε_K bas / central / haut).
+//   IS : σ lu dans offre.sigma.is, tiré de la littérature (docs/sigma-fiscal.md §10), comme l'âge légal.
+// Cas bas / central / haut : e_L bas / central / haut.
 // Pas de double compte avec θ : levers.js ne garde dans θ que la part non réelle (voir `partReelle` ci-dessous).
 
 import { PARAM_BY_ID } from './params.js'
@@ -68,9 +68,8 @@ export const SUPPLY_EFFECTS = [
     nomCourt: 'Effet d\'offre de l\'IR', statut: 'estimé (analyse interne)',
     sigmaParams: ['offre.e_L', ...IR_SIGMA_PARAMS], L: 'offre.lag.ir', t0: 'offre.t0.ir',
     sigmaFn: 'ir', partReelle: (sigma, P) => thetaReelIr(P, sigma) },
-  { lever: 'is', libelle: 'Impôt sur les sociétés : effet d\'offre (coût d\'usage du capital)',
-    sigmaParams: ['offre.is.alpha', 'offre.is.eps_k', 'offre.is.z', 'offre.is.tau_effectif', 'offre.is.plafond'], L: 'offre.lag.is', t0: 'offre.t0.is',
-    sigmaFn: 'is', propre: (P) => P['base.is.produit_etat_2026'] },
+  { lever: 'is', libelle: 'Impôt sur les sociétés : effet d\'offre (investissement, salaires, implantation)',
+    sigma: 'offre.sigma.is', L: 'offre.lag.is', t0: 'offre.t0.is', propre: (P) => P['base.is.produit_etat_2026'] },
   { lever: 'cotis_patronales', libelle: 'Cotisations patronales : effet d\'offre',
     sigmaParams: ['offre.e_L', 'comp.tau0.cotis'], L: 'offre.lag.cotis', t0: 'offre.t0.cotis',
     sigmaFn: 'cotis_patronales', propre: (P) => (P['comp.tau0.cotis'] * P['rend.cotis']) },
@@ -96,24 +95,13 @@ const DLN = {
   tva_tous_taux: (P) => P['rend.tva_tous_taux'] / P['base.conso_menages'],
 }
 
-/** Variation relative du coût d'usage du capital pour 1 point d'IS : Δc/c = 0,01 × (1/(1 − τ) − z/(1 − τz)). */
-export const coutUsageParPoint = (P) => {
-  const tau = P['offre.is.tau_effectif'] / 100
-  const z = P['offre.is.z']
-  return 0.01 * (1 / (1 - tau) - z / (1 - tau * z))
-}
-
 /**
  * σ calculé d'un levier (fiscal ou assurance chômage) pour 1 unité de levier, en % du PIB (négatif : relever l'impôt baisse le PIB), pour un cas.
  * Assurance chômage : même variation d'emploi que Δu* (E12) : −Δu* / (1 − u) × productivité relative du retour à l'emploi.
- * Travail : −100 × e_L × Δ ln(1 − T). IS : −100 × α × ε_K × Δc/c, plafonné en valeur absolue.
+ * Travail : −100 × e_L × Δ ln(1 − T).
  * @param {'low'|'value'|'high'} c  cas : paramètres bas / centraux (avec remplacements) / hauts
  */
 export function sigmaFiscalCase(leverId, P, c = 'value') {
-  if (leverId === 'is') {
-    const s = 100 * pc(P, 'offre.is.alpha', c) * pc(P, 'offre.is.eps_k', c) * coutUsageParPoint(P)
-    return -Math.min(P['offre.is.plafond'], s)
-  }
   if (leverId === 'travail_assurance_chomage') {
     // Δu* points d'actifs = Δu* / (1 − u) % de l'emploi (l'effectif total s'annule dans le rapport)
     return -pc(P, 'emploi.u.assurance_chomage', c) * P['emploi.productivite_retour'] / (1 - P['base.chomage'] / 100)

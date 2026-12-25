@@ -156,7 +156,10 @@ describe('Hypothèses : catalogue des leviers et σ', () => {
     expect(byId.tva_normal.supply.mode).toBe('calculé')
     expect(byId.ir.supply.mode).toBe('calculé')
     expect(byId.ir.supply.statut).toBe('estimé (analyse interne)')
-    expect(byId.is.supply.mode).toBe('calculé')
+    expect(byId.is.supply.mode).toBe('décidé')
+    expect(byId.is.supply.central).toBe(-0.10)
+    // « bas » désigne le petit effet pour toutes les mesures, impôts compris
+    for (const { supply: s } of catalog.filter((c) => c.supply)) expect(Math.abs(s.low)).toBeLessThanOrEqual(Math.abs(s.high))
     expect(byId.age_legal.supply.mode).toBe('décidé')
     expect(byId.age_legal.supply.central).toBeCloseTo(0.50, 6)
     expect(byId.age_legal.unitYield).toBeCloseTo(4.95, 6)

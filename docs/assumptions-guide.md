@@ -1,6 +1,6 @@
 # Guide des hypothèses en langage clair — où concentrer votre attention
 
-Ce guide résume, sans jargon ni symbole grec, les **245 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
+Ce guide résume, sans jargon ni symbole grec, les **241 paramètres** du simulateur : ce qui pèse vraiment sur les chiffres, ce qui relève d'un choix d'expert à valider, et ce qui est déjà solidement établi dans les sources officielles.
 
 ---
 
@@ -41,9 +41,9 @@ Sur la trajectoire tendancielle (sans réforme), **5 hypothèses** expliquent la
 
 ## Priorité 3 — Ce qui est déjà solidement établi (rien à refaire)
 
-- **D'où viennent les 245 paramètres (23 déc. 2026, décompte par statut, vérifiable dans l'onglet Hypothèses) :**
-  - **148** reposent sur un chiffre officiel ou un texte de loi lu à la source, ou sur un calcul direct à partir de ce chiffre (statuts « sourcé » et « sourcé (calcul) » : comptes de l'Insee, lois de finances, DGFiP, CCSS, AFT, COR, Commission européenne, Banque de France, FMI, OCDE, Unédic, codes et traités). Exceptions signalées dans les sources : deux rendements repris de FIPECO (IR, CSG), un taux d'amortissement fiscal de la Tax Foundation et un plafond tiré d'une revue de littérature ;
-  - **71** sont des coefficients de comportement ou des hypothèses dont la fourchette vient de la littérature économique, y compris des documents de travail de la Banque de France, de l'Insee ou de la Commission, et dont le centre est un choix documenté (« sourcé (fourchette), centre choisi ») ;
+- **D'où viennent les 241 paramètres (24 déc. 2026, décompte par statut, vérifiable dans l'onglet Hypothèses) :**
+  - **145** reposent sur un chiffre officiel ou un texte de loi lu à la source, ou sur un calcul direct à partir de ce chiffre (statuts « sourcé » et « sourcé (calcul) » : comptes de l'Insee, lois de finances, DGFiP, CCSS, AFT, COR, Commission européenne, Banque de France, FMI, OCDE, Unédic, codes et traités). Exceptions signalées dans les sources : deux rendements repris de FIPECO (IR, CSG) ;
+  - **70** sont des coefficients de comportement ou des hypothèses dont la fourchette vient de la littérature économique, y compris des documents de travail de la Banque de France, de l'Insee ou de la Commission, et dont le centre est un choix documenté (« sourcé (fourchette), centre choisi ») ;
   - **23** sont des estimations, utilisées dans le calcul, dont le statut dit l'origine (décision du 20 déc. 2026) : **19** « estimé (analyse interne) » (valeur calculée ou choisie par nous, méthode décrite dans la source : effets de l'assurance chômage et de l'âge légal sur le chômage, fermeture de l'écart transitoire, multiplicateur des prestations, dérive des autres dépenses, revenus et parts par tranche de l'IR, taux marginal moyen de l'IR, taux d'actualisation foncière) et **4** « estimé (littérature) » (borne haute de l'OCDE pour la taxe sur la valeur du sol, taux de chômage structurel de 2025 et de 2040, effet du coin fiscal sur le chômage) ;
   - **3** reposent sur une source secondaire (« sourcé (secondaire) » : les deux rendements de la TVA, relayés par Vie-publique faute de document primaire publié, et un paramètre de demande).
 - **0 paramètre** en statut *« de mémoire »*, *« à collecter »* ou *« à valider »*.

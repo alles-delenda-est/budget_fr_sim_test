@@ -283,10 +283,10 @@ export default function HypothesesPage() {
       <section id="hyp-leviers" className="hyp-section">
         <h2>3. Catalogue des leviers et effets d'offre (σ)</h2>
         <p className="sb-help">
-          Les effets d'offre <code>σ</code> des impôts (cotisations, CSG, TVA, IR, IS) sont <strong>calculés</strong> dans{' '}
-          <code>supply.js</code> à partir de <code>offre.e_L</code> ({fmt(P['offre.e_L'], 2)} ; pour l'IR, plafonné par tranche) et du coût d'usage du capital
-          (IS). Celui de l'assurance chômage est calculé à partir de son effet sur le chômage structurel (E12). Ceux de
-          l'âge légal et de l'enseignement sont <strong>décidés</strong> d'après la revue de preuves.
+          Les effets d'offre <code>σ</code> des impôts sur le travail et de la TVA (cotisations, CSG, IR, TVA) sont <strong>calculés</strong> dans{' '}
+          <code>supply.js</code> à partir de <code>offre.e_L</code> ({fmt(P['offre.e_L'], 2)} ; pour l'IR, plafonné par tranche).
+          Celui de l'assurance chômage est calculé à partir de son effet sur le chômage structurel (E12). Ceux de
+          l'impôt sur les sociétés, de l'âge légal et de l'enseignement sont <strong>décidés</strong> d'après la revue de preuves.
         </p>
         <div className="hyp-table-wrap">
           <table className="hyp-table">
