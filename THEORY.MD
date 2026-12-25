@@ -88,7 +88,7 @@ hand, and with tests that pin the central values.
   (`public/data/economic-assumptions.json`) for the others to read, with standard results to compare against.
 
 - One engine rather than two that agree: `france-2040-sim`'s own budget measures are now levers here (25 Dec 2026). What it
-  still holds alone: housing, dismissal rules, immigration and the switch to funded pensions (energy and AI gains moved the same day). Once those
+  still holds alone: housing, dismissal rules and immigration (energy, AI gains and the switch to funded pensions moved the same day). Once those
   have moved, its packages can be links into this simulator.
 
 - Tax bases do not all follow GDP (25 Dec 2026). Energy, inheritance, wealth and tax-break levers needed bases that shrink

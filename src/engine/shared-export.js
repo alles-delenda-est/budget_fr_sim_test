@@ -105,7 +105,7 @@ function longRunLosses() {
     return -cumul(result, 'comportement', year) / cumul(result, 'leviers', year)
   }
   // Certains leviers ne vont que dans un sens : `null` pour l'autre
-  return Object.fromEntries(LEVERS.filter((l) => l.type === 'recette' && !l.sansMontant)
+  return Object.fromEntries(LEVERS.filter((l) => l.type === 'recette' && !l.sansMontant && !l.noteAnnuelle)
     .map(({ id, min, max }) => [id, { hausse: max > 0 ? share(id, 1) : null, baisse: min < 0 ? share(id, -1) : null }]))
 }
 
