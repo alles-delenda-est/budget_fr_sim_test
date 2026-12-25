@@ -127,6 +127,8 @@ export function payerSharesForInstrument(id, P) {
       return { G1: 0, G2: 1, G3: 0, G4: 0, G5: 0 }
     case 'taxe_valeur_sol':
       return { G1: 0, G2: 0, G3: HOUSEHOLDS_LAND_SHARE, G4: COMPANIES_LAND_SHARE, G5: 0 }
+    case 'energie_permis': // aucun montant
+      return { G1: 0, G2: 0, G3: 0, G4: 1, G5: 0 }
     default:
       return { G1: 0, G2: 0, G3: 0, G4: 0, G5: 1 }
   }

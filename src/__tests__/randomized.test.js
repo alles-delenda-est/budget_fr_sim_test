@@ -77,7 +77,7 @@ const TOTAL_FIELDS = ['gdp', 'debt', 'debtRatio', 'balanceRatio', 'interest', 'a
 const isFiniteOrNull = (v) => v === null || (typeof v === 'number' && Number.isFinite(v))
 const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b))
 // Impôts sur la fortune : ils se remplacent l'un l'autre, testés dans nouveaux-impots.test.js
-const revenueLevers = LEVERS.filter((l) => l.type === 'recette' && !l.nonLineaire && !l.remplacePar)
+const revenueLevers = LEVERS.filter((l) => l.type === 'recette' && !l.nonLineaire && !l.remplacePar && !l.sansMontant)
 const balanceUpLevers = LEVERS.filter((l) => l.signe > 0)
 // Refonte des allègements : le coût ne suit pas une ligne droite (une petite réforme rapporte), testée dans mesures-france-2040.test.js
 const balanceDownLevers = LEVERS.filter((l) => l.signe < 0 && !l.nonLineaire)

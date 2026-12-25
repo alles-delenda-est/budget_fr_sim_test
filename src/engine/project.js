@@ -3,6 +3,7 @@
 // Interprétations (la note est silencieuse) : voir les commentaires « INTERPRÉTATION ».
 
 import { resolveParams, interpolateSeries } from './params.js'
+import { aiLevel } from './ai.js'
 import { BLOCKS, LEVER_BY_ID, leversToInstruments, lvtActifs } from './levers.js'
 import { runModule } from './modules.js'
 import { coreSupplyLines } from './supply.js'
@@ -257,6 +258,7 @@ function project(options, { isCredible = () => false, noPremium = false }) {
     ...coreSupplyLines(instruments, P, N, options.sigma).map((l) => ({ id: l.id, libelle: l.libelle, origine: 'levier', statut: l.statut, nomCourt: l.nomCourt, sigma: l.sigma, L: l.L, t0: l.t0, yS: l.cas[ysCase] })),
     ...jobLines,
     ...moduleRuns.filter((inst) => inst.yS).map((inst) => ({ id: inst.id, libelle: inst.titre, origine: 'module', yS: inst.yS[ysCase] })),
+    { id: 'ia', libelle: 'Gains de l\'intelligence artificielle', origine: 'ia', statut: 'estimé (analyse interne)', nomCourt: 'Gains de l\'IA', yS: aiLevel(P, N, (instruments.find((i) => i.id === 'energie_permis')?.x ?? 0) / 100) },
     { id: 'externe', libelle: 'Chemin yS externe', origine: 'externe', yS: years.map((_, t) => (Number.isFinite(options.yS?.[t]) ? options.yS[t] : 0)) },
   ].filter((l) => l.yS.some((v) => v !== 0) || l.alloc?.some((v) => v !== 0))
   const allocOf = (t) => ysLines.reduce((sum, l) => sum + (l.alloc?.[t] ?? 0), 0)

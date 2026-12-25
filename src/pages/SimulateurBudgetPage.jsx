@@ -22,9 +22,9 @@ import { InfoPopover, ParamInfo, StatusBadge } from './budget/InfoPopover'
 import {
   buildSeries, snapshotAt, lastValidIdx, decomposeAtYear, hasSupplyEffect, mayHaveSupplySpread, blocksAt, paramIdsFor,
   extremeLevers, fmt, evaluateFiscalTargets, defaultScenarioLabel, scenariosEqual,
-  SUPPLY_CASES, DEMAND_REGIME_OPTIONS, MICRO_CALIBRATION_OPTIONS, PHASING_OPTIONS, REACTION_OPTIONS, FOSSIL_OPTIONS, readerLabels, overrideText, FLAGGED_STATUSES,
+  SUPPLY_CASES, DEMAND_REGIME_OPTIONS, MICRO_CALIBRATION_OPTIONS, PHASING_OPTIONS, REACTION_OPTIONS, FOSSIL_OPTIONS, IA_OPTIONS, readerLabels, overrideText, FLAGGED_STATUSES,
 } from './budget/helpers'
-import { NEUTRAL_SCENARIOS, MACRO_VARIANT_BY_ID, overridesForMacro, matchesScenario, readerOverrides, mergeOverrides, DEFAULT_REACTIONS, DEFAULT_FOSSILES } from './budget/presets'
+import { NEUTRAL_SCENARIOS, MACRO_VARIANT_BY_ID, overridesForMacro, matchesScenario, readerOverrides, mergeOverrides, DEFAULT_REACTIONS, DEFAULT_FOSSILES, DEFAULT_IA } from './budget/presets'
 import './SimulateurBudgetPage.css'
 
 const P = resolveParams()
@@ -97,6 +97,7 @@ export default function SimulateurBudgetPage() {
   const [microCalibration, setMicroCalibration] = useState(initial.microCalibration ?? DEFAULT_MICRO_CALIBRATION)
   const [reactions, setReactions] = useState(initial.reactions ?? DEFAULT_REACTIONS)
   const [fossiles, setFossiles] = useState(initial.fossiles ?? DEFAULT_FOSSILES)
+  const [ia, setIa] = useState(initial.ia ?? DEFAULT_IA)
   const [advOpen, setAdvOpen] = useState(() => (initial.demandRegime ?? DEFAULT_REGIME) !== DEFAULT_REGIME || Boolean(initial.endogenousInflation) || (initial.microCalibration ?? DEFAULT_MICRO_CALIBRATION) !== DEFAULT_MICRO_CALIBRATION)
   const [showBand, setShowBand] = useState(true)
   const [pinnedScenario, setPinnedScenario] = useState(() => initial.pinned ?? null)
@@ -110,7 +111,9 @@ export default function SimulateurBudgetPage() {
   const effectiveRegime = stressConfig?.demandRegime ?? demandRegime
   const macroVariant = !activeStress && macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId) ? MACRO_VARIANT_BY_ID[macroId] : null
   const macroOverrides = useMemo(() => (activeStress ? undefined : overridesForMacro(macroId)), [activeStress, macroId])
-  const overrides = useMemo(() => mergeOverrides(stressConfig ? stressConfig.overrides : macroOverrides, readerOverrides({ reactions, fossiles })), [stressConfig, macroOverrides, reactions, fossiles])
+  const overrides = useMemo(() => mergeOverrides(stressConfig ? stressConfig.overrides : macroOverrides, readerOverrides({ reactions, fossiles, ia })), [stressConfig, macroOverrides, reactions, fossiles, ia])
+  // Gains de l'IA : comptés aussi sans mesure, donc dans toutes les références.
+  const iaOverrides = useMemo(() => readerOverrides({ ia }), [ia])
   const activeP = useMemo(() => resolveParams(overrides), [overrides])
   // Module « taxe sur la valeur du sol » : inactif par défaut (scénario 0) ; la borne OCDE n'a de sens qu'en S2 et S3.
   const lvtScenario = LVT_SCENARIO_BY_CODE[lvt.scenario] ?? null
@@ -125,7 +128,7 @@ export default function SimulateurBudgetPage() {
   const reference = useMemo(
     () => projectScenario({
       levers: {},
-      overrides: stressConfig ? stressConfig.overrides : undefined,
+      overrides: mergeOverrides(stressConfig?.overrides, iaOverrides),
       horizon,
       ysCase,
       demandRegime: effectiveRegime,
@@ -134,7 +137,7 @@ export default function SimulateurBudgetPage() {
       yDExog: stressConfig?.yDExog,
       panic: stressConfig?.panic,
     }),
-    [stressConfig, horizon, ysCase, effectiveRegime, endogenousInflation, microCalibration],
+    [stressConfig, iaOverrides, horizon, ysCase, effectiveRegime, endogenousInflation, microCalibration],
   )
   const result = useMemo(
     () => projectScenario({
@@ -153,14 +156,14 @@ export default function SimulateurBudgetPage() {
     [deferredValues, overrides, horizon, ysCase, phasingYears, modules, effectiveRegime, endogenousInflation, microCalibration, stressConfig],
   )
   const centralReference = useMemo(
-    () => (stressConfig ? projectScenario({ levers: {}, horizon, ysCase, demandRegime, endogenousInflation, microCalibration }) : null),
-    [stressConfig, horizon, ysCase, demandRegime, endogenousInflation, microCalibration],
+    () => (stressConfig ? projectScenario({ levers: {}, overrides: iaOverrides, horizon, ysCase, demandRegime, endogenousInflation, microCalibration }) : null),
+    [stressConfig, iaOverrides, horizon, ysCase, demandRegime, endogenousInflation, microCalibration],
   )
   const unshockedResult = useMemo(
     () => (stressConfig
-      ? projectScenario({ levers: deferredValues, overrides: readerOverrides({ reactions, fossiles }), horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation, microCalibration })
+      ? projectScenario({ levers: deferredValues, overrides: readerOverrides({ reactions, fossiles, ia }), horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation, microCalibration })
       : null),
-    [stressConfig, deferredValues, reactions, fossiles, horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation, microCalibration],
+    [stressConfig, deferredValues, reactions, fossiles, ia, horizon, ysCase, phasingYears, modules, demandRegime, endogenousInflation, microCalibration],
   )
 
   // Éventail paramétrique des effets d'offre (bas / central / haut) : réutilise `result` pour le cas actif (au plus 2 appels différés).
@@ -212,9 +215,9 @@ export default function SimulateurBudgetPage() {
     const hasMeasures = modules.length > 0 || Object.values(deferredValues).some(Boolean) || Boolean(macroOverrides)
     return {
       scenario: crisisYears({ ...common, levers: deferredValues, overrides, phasingYears, modules }),
-      reference: hasMeasures ? crisisYears({ ...common, levers: {}, overrides: stress?.overrides }) : null,
+      reference: hasMeasures ? crisisYears({ ...common, levers: {}, overrides: mergeOverrides(stress?.overrides, iaOverrides) }) : null,
     }
-  }, [stressId, ysCase, effectiveRegime, endogenousInflation, microCalibration, modules, deferredValues, macroOverrides, overrides, phasingYears])
+  }, [stressId, ysCase, effectiveRegime, endogenousInflation, microCalibration, modules, deferredValues, macroOverrides, overrides, iaOverrides, phasingYears])
 
   const N = result.years.length - 1
   // Décomposition, incidence et blocs : pas d'année postérieure à une restructuration forcée du scénario, de la référence ou de A.
@@ -266,10 +269,10 @@ export default function SimulateurBudgetPage() {
     const pinnedStressCfg = pinnedScenario.stressId ? resolveStressConfig(pinnedScenario.stressId, horizonYears, P) : null
     const pinnedEffectiveRegime = pinnedStressCfg?.demandRegime ?? pinnedScenario.demandRegime ?? DEFAULT_REGIME
     return scenariosEqual(
-      { values: deferredValues, ysCase, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, demandRegime: effectiveRegime, endogenousInflation, microCalibration, phasingYears, reactions, fossiles },
+      { values: deferredValues, ysCase, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, demandRegime: effectiveRegime, endogenousInflation, microCalibration, phasingYears, reactions, fossiles, ia },
       { ...pinnedScenario, demandRegime: pinnedEffectiveRegime },
     )
-  }, [pinnedScenario, horizonYears, deferredValues, ysCase, activeStress, macroId, stressId, lvtSetting, effectiveRegime, endogenousInflation, microCalibration, phasingYears, reactions, fossiles])
+  }, [pinnedScenario, horizonYears, deferredValues, ysCase, activeStress, macroId, stressId, lvtSetting, effectiveRegime, endogenousInflation, microCalibration, phasingYears, reactions, fossiles, ia])
 
   // Adresse du scénario mise à jour sans entrée d'historique, avec un délai pour ne pas écrire à chaque cran de curseur.
   useEffect(() => {
@@ -277,28 +280,28 @@ export default function SimulateurBudgetPage() {
       window.history.replaceState(
         window.history.state,
         '',
-        scenarioHash({ values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, microCalibration, reactions, fossiles, pinned: pinnedScenario }),
+        scenarioHash({ values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, microCalibration, reactions, fossiles, ia, pinned: pinnedScenario }),
       )
     }, 300)
     return () => clearTimeout(timer)
-  }, [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, microCalibration, reactions, fossiles, pinnedScenario])
+  }, [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, microCalibration, reactions, fossiles, ia, pinnedScenario])
 
   const dynamicsLabel = useMemo(() => {
     const parts = []
     if (effectiveRegime !== DEFAULT_REGIME) {
       parts.push(`Régime E4 : ${DEMAND_REGIME_OPTIONS.find((o) => o.id === effectiveRegime)?.label ?? effectiveRegime}${stressConfig?.demandRegime ? ' (imposé par le choc)' : ''}`)
     }
-    parts.push(...readerLabels({ reactions, fossiles }))
+    parts.push(...readerLabels({ reactions, fossiles, ia }))
     if (endogenousInflation) parts.push('Inflation endogène et répercussion TVA actives')
     if (microCalibration !== DEFAULT_MICRO_CALIBRATION) {
       parts.push(`Calibrage microsimulé : ${MICRO_CALIBRATION_OPTIONS.find((o) => o.id === microCalibration)?.label ?? microCalibration}`)
     }
     return parts.length ? parts.join(' · ') : null
-  }, [effectiveRegime, endogenousInflation, microCalibration, reactions, fossiles, stressConfig])
+  }, [effectiveRegime, endogenousInflation, microCalibration, reactions, fossiles, ia, stressConfig])
 
   const shareScenarioState = useMemo(() => ({
-    values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, microCalibration, reactions, fossiles, pinned: pinnedScenario,
-  }), [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, microCalibration, reactions, fossiles, pinnedScenario])
+    values, horizon, ysCase, phasingYears, macroId, stressId, lvt: lvtSetting, demandRegime, endogenousInflation, microCalibration, reactions, fossiles, ia, pinned: pinnedScenario,
+  }), [values, horizon, ysCase, phasingYears, macroId, stressId, lvtSetting, demandRegime, endogenousInflation, microCalibration, reactions, fossiles, ia, pinnedScenario])
 
   const briefData = useMemo(() => buildBriefData({
     result,
@@ -319,6 +322,7 @@ export default function SimulateurBudgetPage() {
     endogenousInflation,
     reactions,
     fossiles,
+    ia,
     targets,
     incidence,
     warnings,
@@ -334,7 +338,7 @@ export default function SimulateurBudgetPage() {
   }), [
     result, reference, unshockedResult, centralReference, resultA, pinnedScenario, deferredValues,
     horizon, ysCase, phasingYears, macroVariant, activeStress, lvtSetting, lvtScenario,
-    effectiveRegime, endogenousInflation, reactions, fossiles, targets, incidence, warnings, crisis, paramIds, overrides, activeP, shareScenarioState,
+    effectiveRegime, endogenousInflation, reactions, fossiles, ia, targets, incidence, warnings, crisis, paramIds, overrides, activeP, shareScenarioState,
   ])
 
   const crisisLabel = `${crisis.reference ? 'Scénario : ' : ''}${crisisPhrase(crisis.scenario)}${crisis.reference ? ` ; sans mesure : ${crisisPhrase(crisis.reference)}` : ''}${result.restructuring || reference.restructuring ? ' ; cellules vides après la restructuration' : ''}`
@@ -397,7 +401,7 @@ export default function SimulateurBudgetPage() {
   }
 
   const captureCurrentAsPin = useCallback((labelOverride = null) => ({
-    label: labelOverride || defaultScenarioLabel({ values, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, phasingYears, reactions, fossiles }),
+    label: labelOverride || defaultScenarioLabel({ values, macroId: activeStress ? null : macroId, stressId, lvt: lvtSetting, phasingYears, reactions, fossiles, ia }),
     values: { ...values },
     ysCase,
     macroId: activeStress ? null : macroId,
@@ -409,7 +413,8 @@ export default function SimulateurBudgetPage() {
     phasingYears,
     reactions,
     fossiles,
-  }), [values, activeStress, macroId, stressId, lvtSetting, phasingYears, ysCase, demandRegime, endogenousInflation, microCalibration, reactions, fossiles])
+    ia,
+  }), [values, activeStress, macroId, stressId, lvtSetting, phasingYears, ysCase, demandRegime, endogenousInflation, microCalibration, reactions, fossiles, ia])
 
   const handlePinCurrent = () => {
     const nextPin = captureCurrentAsPin()
@@ -431,6 +436,7 @@ export default function SimulateurBudgetPage() {
     setPhasingYears(pinnedScenario.phasingYears ?? DEFAULT_PHASING)
     setReactions(pinnedScenario.reactions ?? DEFAULT_REACTIONS)
     setFossiles(pinnedScenario.fossiles ?? DEFAULT_FOSSILES)
+    setIa(pinnedScenario.ia ?? DEFAULT_IA)
     setPinnedScenario(prevB)
     setCompareLiveMsg('Scénarios A et B échangés.')
   }
@@ -487,6 +493,12 @@ export default function SimulateurBudgetPage() {
               <label htmlFor="sb-fossiles">Consommation d&apos;énergies fossiles</label>
               <select id="sb-fossiles" value={fossiles} onChange={(e) => setFossiles(e.target.value)}>
                 {FOSSIL_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="sb-ia">Gains de l&apos;intelligence artificielle</label>
+              <select id="sb-ia" value={ia} onChange={(e) => setIa(e.target.value)}>
+                {IA_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             </div>
           </div>
@@ -658,7 +670,7 @@ export default function SimulateurBudgetPage() {
                 {paramIds.map((id) => {
                   const param = PARAM_BY_ID[id]
                   const overridden = overrides && Object.hasOwn(overrides, id) ? overrides[id] : null
-                  const choisi = Object.hasOwn(readerOverrides({ reactions, fossiles }) ?? {}, id)
+                  const choisi = Object.hasOwn(readerOverrides({ reactions, fossiles, ia }) ?? {}, id)
                   const ovLabel = choisi ? 'votre choix' : activeStress ? 'stress-test' : 'comparateur'
                   const ovVal = overridden !== null ? overrideText(overridden, param.unit) : null
                   return (

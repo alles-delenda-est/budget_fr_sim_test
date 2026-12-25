@@ -215,6 +215,7 @@ export function buildBriefData({
   endogenousInflation = false,
   reactions,
   fossiles,
+  ia,
   targets = null,
   incidence = null,
   warnings = null,
@@ -241,7 +242,7 @@ export function buildBriefData({
   if (demandRegime && demandRegime !== 'normal') {
     dynParts.push(`Régime E4 : ${DEMAND_REGIME_OPTIONS.find((o) => o.id === demandRegime)?.label ?? demandRegime}`)
   }
-  dynParts.push(...readerLabels({ reactions, fossiles }))
+  dynParts.push(...readerLabels({ reactions, fossiles, ia }))
   if (endogenousInflation) dynParts.push('Inflation endogène et répercussion TVA actives')
   const dynamicsLabel = dynParts.length ? dynParts.join(' · ') : 'Standards'
 

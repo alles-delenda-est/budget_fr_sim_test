@@ -55,7 +55,7 @@ const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCas
       <div className="sb-lever-foot">
         <span className="sb-lever-value">{leverSetting(lever, value)}</span>
         <span className="sb-lever-yield" title={yieldTitle}>
-          {replaced ?? <>Étalon statique : <strong>{fmt(yieldMd, 1, { signed: true })} Md€</strong>/an{rampShort}</>}
+          {replaced ?? (lever.sansMontant ? 'Aucun montant direct : effet par l\'activité' : <>Étalon statique : <strong>{fmt(yieldMd, 1, { signed: true })} Md€</strong>/an{rampShort}</>)}
         </span>
       </div>
       <JobsNote leverId={lever.id} x={value} P={P} ysCase={ysCase} />
