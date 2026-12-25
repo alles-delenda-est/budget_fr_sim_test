@@ -4,7 +4,7 @@ Quinze leviers ajoutés le 25 décembre 2026. Ce document donne les sources, les
 
 **À retenir.** Les montants avant réaction viennent surtout de documents officiels. Les **réactions des contribuables** et les
 **effets sur le PIB** sont presque tous des **choix raisonnés**, pas des estimations publiées. Le lecteur peut prendre le bas ou le
-haut de toutes les fourchettes de réaction avec l'option « Réactions des contribuables ». Les effets sur le PIB suivent l'option
+haut des fourchettes de réaction avec l'option « Réactions des contribuables » (sauf pour la CSG, dont la réaction vient de la microsimulation). Les effets sur le PIB suivent l'option
 « Cas des effets d'offre ».
 
 ## Résultats
@@ -14,8 +14,8 @@ l'effet du PIB sur les autres recettes n'est pas compris. PIB : hypothèse centr
 
 | Mesure | Réglage | Avant réaction | Net en 2027 / 2031 / 2036 / 2056 | Net en 2036, réactions fortes à faibles | PIB en 2056, % |
 |---|---|---|---|---|---|
-| Taxe carbone sur les carburants et le gaz | +10 € par tonne de CO₂ | 1,70 | 1,32 / 0,80 / 0,61 / 0,38 | 0,37 à 0,74 | −0,02 (−0,03 à −0,01) |
-| Accise sur l'électricité | +5 € par MWh | 1,55 | 1,41 / 1,06 / 1,01 / 1,01 | 0,87 à 1,15 | −0,04 (−0,05 à −0,02) |
+| Taxe carbone sur les carburants et le gaz | +10 € par tonne de CO₂ | 1,70 | 1,32 / 0,83 / 0,61 / 0,28 | 0,37 à 0,74 | −0,02 (−0,03 à −0,01) |
+| Accise sur l'électricité | +5 € par MWh | 1,55 | 1,41 / 1,20 / 1,15 / 1,15 | 1,01 à 1,29 | −0,04 (−0,05 à −0,02) |
 | Fin des tarifs réduits sur le gazole professionnel | +100 % supprimé | 2,79 | 2,24 / 1,86 / 1,51 / 0,94 | 1,20 à 1,89 | −0,03 (−0,04 à −0,02) |
 | Droits de succession et de donation | +10 % du produit | 2,12 | 0,74 / 1,91 / 2,01 / 2,20 | 1,54 à 2,25 | 0,00 (−0,05 à 0,02) |
 | Abattement par enfant sur les successions | +50 milliers d'euros | −1,75 | −0,68 / −1,76 / −1,85 / −2,03 | −1,66 à −1,95 | 0,00 (−0,03 à 0,05) |
@@ -40,8 +40,9 @@ l'effet du PIB sur les autres recettes n'est pas compris. PIB : hypothèse centr
   - *Successions.* Elles croissent de 1 % par an de plus que le PIB jusqu'en 2040, puis de 0,5 % jusqu'en 2050 (fourchette : 0 à 2,4 %).
   - *Fortune.* L'impôt réduit la fortune taxée de 0,2 à 1 % par an, selon la mesure.
 - **Réaction.** Une part fixe, sauf pour l'énergie : 60 % de la réaction la première année, le reste en dix ans.
-- **Pensions et prestations.** Les taxes sur l'énergie payées par les ménages entrent dans les prix, donc dans l'indexation. Même part que pour la TVA
-  (20 % du rendement, un an plus tard) ; c'est une hypothèse.
+- **Pensions et prestations.** La part des taxes sur l'énergie payée par les ménages entre dans les prix, donc dans l'indexation : 20 % de cette part, un an
+  plus tard, comme pour la TVA (hypothèse). La hausse de prix est durable : ce coût reste même quand la consommation d'énergie fossile baisse. À long terme,
+  une taxe carbone rapporte donc de moins en moins.
 
 **Exemple, impôt minimal de 2 %, 2036.** 20 Md€ × (1 − 0,60) × 0,99¹⁰ = 7,2 Md€.
 
@@ -67,7 +68,7 @@ Les ajouter changerait la trajectoire décidée le 24 décembre 2026 dans les tr
 | Réaction, dix ans | 30 % (20–50) | Élasticité × part de la taxe dans le prix, plus les achats à l'étranger |
 | +1 €/MWh | 0,31 Md€ (0,27–0,34) | Environ 280 TWh taxés, déduits des recettes |
 | Tarifs réduits | 2,87 Md€ de 2026 | [PLF 2026, Voies et moyens, tome II](https://www.assemblee-nationale.fr/dyn/dyn/contenu/visualisation/1087933/file/Voies_et_moyens_Tome_2_2026.pdf) : transport routier 1 178 M€, gazole agricole 1 693 M€ |
-| PIB | −0,7 % pour une taxe d'un point de PIB (−0,4 à −1,4) | OFCE, ThreeME (2026) ; CAE, Note 80 (2023). Sans redistribution : si l'argent est rendu, l'effet est proche de zéro |
+| PIB | −0,7 % pour une taxe d'un point de PIB (−0,4 à −1,3) | OFCE, ThreeME (2026) ; CAE, Note 80 (2023). Sans redistribution : si l'argent est rendu, l'effet est proche de zéro |
 
 Volumes à venir : [CPO, *Quel avenir pour la fiscalité de l'énergie ?*, juin 2026](https://www.ccomptes.fr/sites/default/files/2026-06/20260603-Quel-avenir-pour-la-fiscalite-de-l-energie.pdf).
 Le marché européen du carbone pour les carburants et le chauffage (ETS2) doit commencer le 1er janvier 2028. Il s'ajoutera à la taxe ; il n'est pas compté.

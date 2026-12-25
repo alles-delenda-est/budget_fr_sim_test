@@ -132,14 +132,14 @@ export const LEVERS = [
     aide: 'Des allègements qui baissent régulièrement jusqu\'à 2,5 SMIC, pour qu\'une hausse de salaire coûte moins à l\'employeur. Le coût ne suit pas une ligne droite : une petite économie jusqu\'à la moitié de la réforme, 2,1 Md€ de coût à 100 %. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },
   // Énergie
   { id: 'carbone', titre: 'Taxe carbone sur les carburants et le gaz', unite: '€ par tonne de CO₂', min: -40, max: 100, step: 10, type: 'recette', signe: 1, groupe: 'energie',
-    rendement: (P) => P['rend.carbone'], categorie: 'tva', theta: { id: 'comp.theta.carbone', form: 'constante', progressif: true }, blocs: () => ALL_CENTRAL, prix: true, assiette: assietteFossile, assietteSurPib: true, statut: 'sourcé (calcul)',
-    aide: '44,6 € par tonne aujourd\'hui. Dix euros de plus : environ 2,7 centimes par litre de gazole et 1,7 Md€. Le rendement baisse avec la sortie des énergies fossiles : choisissez la trajectoire dans les options. À partir de 2028, le marché européen du carbone (ETS2) s\'y ajoutera ; il n\'est pas compté ici. Rien n\'est rendu aux ménages. Une part des recettes repart en pensions et prestations, qui suivent les prix.' },
+    rendement: (P) => P['rend.carbone'], categorie: 'tva', theta: { id: 'comp.theta.carbone', form: 'constante', progressif: true }, blocs: () => ALL_CENTRAL, prix: 'incid.carbone.part_menages', assiette: assietteFossile, assietteSurPib: true, statut: 'sourcé (calcul)',
+    aide: '44,6 € par tonne aujourd\'hui. Dix euros de plus : environ 3,2 centimes par litre de gazole, TVA comprise, et 1,7 Md€. Le rendement baisse avec la sortie des énergies fossiles : choisissez la trajectoire dans les options. À partir de 2028, le marché européen du carbone (ETS2) s\'y ajoutera ; il n\'est pas compté ici. Rien n\'est rendu aux ménages. Une part des recettes repart en pensions et prestations, qui suivent les prix.' },
   { id: 'accise_electricite', titre: 'Accise sur l\'électricité', unite: '€ par MWh', min: -20, max: 20, step: 1, type: 'recette', signe: 1, groupe: 'energie',
-    rendement: (P) => P['rend.accise_electricite'], categorie: 'tva', theta: { id: 'comp.theta.accise_electricite', form: 'constante', progressif: true }, blocs: () => ALL_CENTRAL, prix: true, statut: 'sourcé (calcul)',
+    rendement: (P) => P['rend.accise_electricite'], categorie: 'tva', theta: { id: 'comp.theta.accise_electricite', form: 'constante', progressif: true }, blocs: () => ALL_CENTRAL, prix: 'incid.electricite.part_menages', statut: 'sourcé (calcul)',
     aide: 'Environ 30 € par MWh pour les ménages. Un euro de plus : 0,31 Md€. Une hausse freine le passage du pétrole et du gaz à l\'électricité, ce qui n\'est pas compté.' },
   { id: 'gazole_pro', titre: 'Fin des tarifs réduits sur le gazole professionnel', unite: '% supprimé', min: 0, max: 100, step: 10, type: 'recette', signe: 1, groupe: 'energie',
     rendement: (P) => euros2025('rend.gazole_pro', P), categorie: 'tva', theta: { id: 'comp.theta.gazole_pro', form: 'constante', progressif: true }, blocs: () => ALL_CENTRAL, assiette: assietteFossile, assietteSurPib: true, statut: 'sourcé (calcul)',
-    aide: 'Transport routier et agriculture : 2,9 Md€ d\'avantage par an. Les camions peuvent faire le plein à l\'étranger. La hausse des prix alimentaires et du transport qui suivrait n\'est pas comptée.' },
+    aide: 'Transport routier et agriculture : 2,9 Md€ d\'avantage en 2026, soit 2,8 en euros de 2025. Les camions peuvent faire le plein à l\'étranger. La hausse des prix alimentaires et du transport qui suivrait n\'est pas comptée.' },
   // Patrimoine
   { id: 'droits_succession', titre: 'Droits de succession et de donation', unite: '% du produit', min: -50, max: 30, step: 5, type: 'recette', signe: 1, groupe: 'patrimoine',
     rendement: (P) => P['rend.droits_succession'], categorie: 'ir_csg', theta: { id: 'comp.theta.droits_succession', form: 'constante' }, blocs: () => ALL_CENTRAL, assiette: assietteDmtg, defaultRamp: { start: 1, years: 2, profile: [0.4, 1] }, statut: 'sourcé',
@@ -158,7 +158,7 @@ export const LEVERS = [
     aide: '2,8 Md€ en 2025, payés par environ 190 000 foyers. À −100 %, l\'impôt disparaît.' },
   { id: 'isf_2017', titre: 'Retour de l\'impôt sur la fortune de 2017 (ISF)', unite: 'réforme', min: 0, max: 1, step: 1, type: 'recette', signe: 1, groupe: 'patrimoine',
     rendement: (P) => P['rend.isf_2017'], categorie: 'ir_csg', theta: { id: 'comp.theta.isf_2017', form: 'constante' }, blocs: () => ALL_CENTRAL, interrupteur: true, assiette: erosion('isf_2017'), statut: 'sourcé (fourchette), centre choisi',
-    aide: 'Remplace l\'IFI par l\'impôt en vigueur en 2017, avec son plafonnement : environ 4,5 Md€ de plus avant réaction. Les études divergent fortement sur les départs et sur l\'activité.' },
+    aide: 'Remplace l\'IFI par l\'impôt en vigueur en 2017, avec son plafonnement : environ 4,5 Md€ de plus avant réaction. Si une taxe sur le sol supprime déjà l\'IFI, seul ce supplément est compté. Les études divergent fortement sur les départs et sur l\'activité.' },
   { id: 'plancher_100m', titre: 'Impôt minimal de 2 % sur les patrimoines de plus de 100 M€', unite: 'réforme', min: 0, max: 1, step: 1, type: 'recette', signe: 1, groupe: 'patrimoine',
     rendement: (P) => P['rend.plancher_100m'], categorie: 'ir_csg', theta: { id: 'comp.theta.plancher_100m', form: 'constante' }, blocs: () => ALL_CENTRAL, interrupteur: true, remplacePar: ['isf_2017'], assiette: erosion('plancher_100m'), statut: 'sourcé (fourchette), centre choisi',
     aide: 'Environ 1 800 foyers. Les évaluations vont de 4 à 20 Md€ par an, selon la réaction supposée et selon que l\'on déduit ou non l\'impôt déjà payé par leurs entreprises. Voyez aussi les réactions faibles et fortes dans les options. Aucun pays n\'a appliqué un tel impôt, et le risque de censure constitutionnelle est élevé.' },
@@ -401,6 +401,9 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
     })
     if (lever.theta?.progressif) for (let t = 0; t <= nYears; t++) thetaByYear[t] *= partReaction(P, t - start)
     const assiette = (t) => (lever.assiette ? lever.assiette(P, t) : 1)
+    // Part du rendement qui passe dans les prix à la consommation. La hausse de prix est durable : elle ne recule pas avec l'assiette.
+    const partPrix = lever.prix === true ? 1 : lever.prix ? P[lever.prix] : 0
+    const prix = Array.from({ length: nYears + 1 }, (_, t) => partPrix * total * ramp(t, leverRamp))
     const aBlocks = { centrales: [], securiteSociale: [], locales: [] }
     for (let t = 0; t <= nYears; t++) for (const b of BLOCKS) aBlocks[b].push(total * shares[b] * ramp(t, leverRamp) * assiette(t))
     // x : valeur signée du levier ; start : année (t) d'entrée en vigueur ; sizeByYear : taille de la mesure
@@ -410,7 +413,7 @@ export function leversToInstruments(values, P, nYears, rampOpts, supply = {}) {
     const useSupplyLagOnly = Boolean(lever.rampInSupplyLag && !rampOpts)
     const sizeByYear = Array.from({ length: nYears + 1 }, (_, t) => (useSupplyLagOnly ? (t >= start ? x : 0) : x * ramp(t, leverRamp) * (lever.assietteSurPib ? assiette(t) : 1)))
     const inst = { id: lever.id, source: 'levier', categorie: lever.categorie, aBlocks, theta: thetaByYear,
-      x, start, sizeByYear }
+      x, start, sizeByYear, ...(partPrix ? { prix } : {}) }
     if (microAtFull) inst.mMicro = microAtFull.mEffective
     out.push(inst)
   }

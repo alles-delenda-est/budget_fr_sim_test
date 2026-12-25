@@ -64,9 +64,18 @@ describe('rendement après réaction, année par année', () => {
   it('taxes sur l\'énergie payées par les ménages : une part repart en pensions indexées l\'année suivante, comme pour la TVA', () => {
     const r = rows({ carbone: 10 })
     expect(r[1].byInstrument.carbone.indexation).toBe(0)
-    expect(r[2].byInstrument.carbone.indexation / r[2].gdpBase).toBeCloseTo(0.20 * r[1].byInstrument.carbone.exAnte / r[1].gdpBase, 10)
+    // 20 % × part des ménages (75 %) × 1,7 Md€ = 0,26 Md€ par an ; la hausse de prix est durable, même si l'assiette baisse
+    for (const t of [2, 30]) expect(r[t].byInstrument.carbone.indexation / r[t].gdpBase).toBeCloseTo((0.20 * 0.75 * 1.7) / PIB, 12)
     expect(rows({ gazole_pro: 100 })[2].byInstrument.gazole_pro.indexation).toBe(0)
   })
+})
+
+it('inflation endogène : la hausse de prix d\'une taxe carbone constante ne s\'efface pas quand la consommation baisse', () => {
+  const niveau = (levers) => projectScenario({ levers, horizon: 'trenteAns', endogenousInflation: true, overrides: { ...readerOverrides({ fossiles: 'objectifs' }), 'infl.phillips.gamma': 0 } }).total.map((r) => r.gdpBase)
+  const [avec, sans] = [niveau({ carbone: 100 }), niveau({})]
+  const hausse = avec.map((v, t) => v / sans[t] - 1)
+  expect(hausse[1]).toBeGreaterThan(0.002)
+  expect(hausse[24]).toBeCloseTo(hausse[1], 10)
 })
 
 describe('effet sur le PIB en 2056 (%)', () => {
@@ -106,7 +115,8 @@ describe('choix du lecteur', () => {
     expect(readerOverrides()).toBeUndefined()
     expect(mergeOverrides(undefined, undefined)).toBeUndefined()
     const fortes = readerOverrides({ reactions: 'fortes' })
-    for (const l of LEVERS) if (l.theta && PARAM_BY_ID[l.theta.id].high !== null) expect(fortes[l.theta.id], l.id).toBe(PARAM_BY_ID[l.theta.id].high)
+    for (const l of LEVERS) if (l.theta && l.id !== 'csg' && PARAM_BY_ID[l.theta.id].high !== null) expect(fortes[l.theta.id], l.id).toBe(PARAM_BY_ID[l.theta.id].high)
+    expect(fortes).not.toHaveProperty(['comp.theta.csg']) // sans effet : la microsimulation s'en charge
     expect(Object.keys(fortes).every((id) => id.startsWith('comp.theta.'))).toBe(true)
   })
   it('liens : les deux choix et les réformes sans dosage survivent, y compris pour le scénario A ; valeurs inconnues ignorées', () => {

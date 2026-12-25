@@ -74,6 +74,13 @@ export const FOSSIL_OPTIONS = [
   { id: 'objectifs', label: 'Objectifs climatiques tenus (−43 % en 2036)' },
 ]
 
+/** Valeur qui remplace celle du catalogue : nombre, ou dernière année d'une série (« 2050 : 0,05 … »). */
+export function overrideText(v, unit = '') {
+  if (typeof v === 'number' && Number.isFinite(v)) return `${fmt(v, Math.abs(v) < 1 ? 3 : 2)} ${unit}`.trim()
+  const annee = v && typeof v === 'object' ? Object.keys(v).map(Number).filter((y) => Number.isFinite(v[y])).sort((a, b) => a - b).at(-1) : undefined
+  return annee === undefined ? '—' : `${annee} : ${fmt(v[annee], Math.abs(v[annee]) < 1 ? 2 : 1)} ${unit}`.trim()
+}
+
 /** Options de lecture qui s'écartent du défaut, en toutes lettres ([] sinon). */
 export const readerLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES } = {}) => [
   ...(reactions !== DEFAULT_REACTIONS ? [`Réactions des contribuables ${reactions}`] : []),
@@ -583,14 +590,16 @@ const SHORT_LEVER_NAMES = {
 }
 
 /** Génère automatiquement un libellé court (≤ 40 car.) pour un scénario épinglé A. */
-export function defaultScenarioLabel({ values = {}, macroId = null, stressId = null, lvt = null } = {}) {
+export function defaultScenarioLabel({ values = {}, macroId = null, stressId = null, lvt = null, reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES } = {}) {
   const lvtActive = Boolean(lvt && lvt.scenario > 0)
-  const matched = !stressId && NEUTRAL_SCENARIOS.find((sc) => matchesScenario(sc, values, macroId, lvtActive))
+  const parts = []
+  if (reactions !== DEFAULT_REACTIONS) parts.push(`Réactions ${reactions}`)
+  if (fossiles !== DEFAULT_FOSSILES) parts.push('Climat tenu')
+  const matched = parts.length === 0 && !stressId && NEUTRAL_SCENARIOS.find((sc) => matchesScenario(sc, values, macroId, lvtActive))
   if (matched) {
     const t = matched.titre.replace(/\s*\([^)]*\)\s*/g, ' ').trim()
     return t.length <= 40 ? t : `${t.slice(0, 39)}…`
   }
-  const parts = []
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) parts.push(STRESS_TEST_BY_ID[stressId].shortLabel)
   else if (macroId && MACRO_VARIANT_BY_ID[macroId]) parts.push('RESF 2027')
   for (const l of LEVERS) {
@@ -662,6 +671,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
     if (l.offsetParam) ids.push(l.offsetParam)
     if (l.offsetGroup === 'prestations') ids.push('comp.offset.prestations')
     if (l.categorie) ids.push(`dem.m.${l.categorie}`)
+    if (typeof l.prix === 'string') ids.push(l.prix)
     if (l.prix && !result?.endogenousInflation) ids.push('comp.offset.tva_indexation')
     const reg = SUPPLY_BY_LEVER[l.id]
     if (reg) ids.push(...(reg.sigma ? [reg.sigma] : reg.sigmaParams), reg.L, reg.t0)
