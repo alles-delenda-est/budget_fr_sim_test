@@ -86,10 +86,20 @@ export function payerSharesForInstrument(id, P) {
       }
     case 'tva_normal':
     case 'tva_tous_taux':
+    case 'pfu':
+    case 'dmto':
       return { G1: 0, G2: 0, G3: 1, G4: 0, G5: 0 }
     case 'is':
     case 'cotis_patronales':
+    case 'rgdu':
       return { G1: 0, G2: 0, G3: 0, G4: 1, G5: 0 }
+    // Familles avec enfants : rattachées aux revenus d'activité
+    case 'plafond_qf':
+    case 'af_deplafonnement':
+    case 'af_premier_enfant':
+      return { G1: 1, G2: 0, G3: 0, G4: 0, G5: 0 }
+    case 'abattement_pensions':
+    case 'equinoxe':
     case 'indexation_pensions':
     case 'sous_indexation_ciblee':
     case 'age_legal':

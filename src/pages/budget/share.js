@@ -72,7 +72,9 @@ function decodeCoreFields(q, prefix = '') {
     if (!Number.isFinite(x)) continue
     const lever = LEVER_BY_ID[id]
     const clamped = Math.min(lever.max, Math.max(lever.min, x))
-    if (clamped !== 0) out.values[id] = clamped
+    // Coût connu en quelques points seulement (`nonLineaire`) : un lien se cale sur le cran le plus proche.
+    const value = lever.nonLineaire ? Math.round(clamped / lever.step) * lever.step : clamped
+    if (value !== 0) out.values[id] = value
   }
   const lvt = { scenario: Number(q.get(`${prefix}lvt`)), ocde: q.get(`${prefix}lvt_ocde`) === '1' ? 1 : 0 }
   if (lvtActive(lvt)) out.lvt = lvt

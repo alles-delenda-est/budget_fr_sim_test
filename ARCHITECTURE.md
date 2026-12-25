@@ -21,8 +21,8 @@ src/
 │   ├── Navigation.jsx/.css     # Barre d'onglets
 │   └── ReviewBanner.jsx/.css   # Bandeau « Version de relecture »
 ├── engine/                     # Moteur de projection v2 (pur JavaScript, sans dépendance React)
-│   ├── params.js               # Catalogue unique des 253 paramètres (PARAMS, PARAM_BY_ID, resolveParams, interpolateSeries)
-│   ├── levers.js               # 15 leviers actifs (LEVERS) + 2 leviers structurels désactivés (STRUCTURAL_LEVERS)
+│   ├── params.js               # Catalogue unique des 272 paramètres (PARAMS, PARAM_BY_ID, resolveParams, interpolateSeries)
+│   ├── levers.js               # 24 leviers actifs (LEVERS) + 2 leviers structurels désactivés (STRUCTURAL_LEVERS)
 │   ├── supply.js               # Effets d'offre E5 (σ calculé fiscal + σ décidé) et θ_non_réel
 │   ├── unemployment.js         # Chômage E12 : taux structurel, écart transitoire, effets des mesures
 │   ├── ir-tranches.js          # Barème IR par tranche (revenus DGFiP 2024, coin marginal complet, σ IR et thetaIrTranches)
@@ -91,8 +91,8 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 ## 3. Flux de calcul du moteur (`projectScenario`)
 
 ### 3.1 Résolution des paramètres et instruments
-1. `resolveParams(overrides)` résout les 253 paramètres de `PARAMS` en validant les identifiants et la finitude des valeurs.
-2. `leversToInstruments(levers, P, N, ramp, { sigma, ysCase })` convertit les 15 leviers actifs (`LEVERS`) en séries annuelles par bloc `aBlocks[bloc][t]` (fraction du PIB de référence) et `theta[t]`.
+1. `resolveParams(overrides)` résout les 272 paramètres de `PARAMS` en validant les identifiants et la finitude des valeurs.
+2. `leversToInstruments(levers, P, N, ramp, { sigma, ysCase })` convertit les 24 leviers actifs (`LEVERS`) en séries annuelles par bloc `aBlocks[bloc][t]` (fraction du PIB de référence) et `theta[t]`.
 3. Chaque module passé dans `options.modules` est exécuté par `runModule(mod, values, context)` avec un `context` profondément gelé (`deepFreeze`). Le contrat impose qu'un module ne renvoie que `{ annees, flux, explications }`, ne touche jamais à la dette ni aux intérêts, et fournisse `a` par bloc, `theta ∈ [0, 1]`, `categorie` ou `m`, et un `yS` optionnel `{ bas, central, haut }`.
 4. `coreSupplyLines` calcule les séries d'effets d'offre E5 des leviers natifs pour les trois cas (`bas`, `central`, `haut`), auxquelles s'ajoutent celles des modules et d'un éventuel chemin `options.yS` externe.
 
@@ -116,10 +116,10 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 - **E12 — Chômage** (`src/engine/unemployment.js`) : `u(t) = u*(t) + c(t) + Σ Δu*_j(t) − κ × 100 × yD(t)`. `u*` : taux structurel (7,8 % en 2025 → 7,0 % en 2040) ; `c` : écart transitoire (prévision Banque de France jusqu'en 2029, refermé en 2032) ; `Δu*_j` : effet des mesures (coin fiscal, assurance chômage, âge légal) ; Okun sur la demande seule (`κ = 0,35`). Les emplois dus aux impôts sur le travail ont leur ligne d'offre (`<levier>:emploi`, `wedgeEmploymentLines`) : PIB et allocations chômage économisées. Le reste de `u` n'agit sur les montants que par le régime de demande `endogene`.
 
 ### 3.3 Catalogue des leviers et modules
-- **15 leviers actifs (`LEVERS`)** :
-  - *Recettes (6)* : `tva_normal`, `tva_tous_taux`, `csg`, `ir`, `is`, `cotis_patronales`.
-  - *Dépenses par fonction COFOG (4)* : `dep_enseignement`, `dep_defense`, `dep_ordre_securite`, `dep_affaires_eco`.
-  - *Prestations sociales / ASSO (5)* : `ondam`, `travail_assurance_chomage`, `indexation_pensions`, `sous_indexation_ciblee`, `age_legal`.
+- **24 leviers actifs (`LEVERS`)** :
+  - *Recettes (11)* : `tva_normal`, `tva_tous_taux`, `csg`, `ir`, `is`, `cotis_patronales`, `pfu`, `dmto` (ignoré quand le module LVT est actif, qui remplace cet impôt : `remplacePar`), `plafond_qf`, `abattement_pensions`, `rgdu` (coût non linéaire, cinq points).
+  - *Dépenses par fonction COFOG (4)* : `dep_enseignement`, `dep_defense`, `dep_ordre_securite`, `dep_affaires_eco` ; et `dep_admin` (économies supposées sur l'État, en six ans).
+  - *Prestations sociales / ASSO (8)* : `af_deplafonnement`, `af_premier_enfant`, `equinoxe` (en dix ans), `ondam`, `travail_assurance_chomage`, `indexation_pensions`, `sous_indexation_ciblee`, `age_legal`.
 - **2 leviers structurels désactivés (`STRUCTURAL_LEVERS`)** : `logement_offre`, `travail_licenciement` (`actif: false`, `statut: 'à valider'`, `σ = 0`).
 - **Module actif sur la page Retraites (`NDC_MODULE`, `src/engine/ndc-module.js`)** :
   - `id: 'comptes_notionnels_ndc'`, `statut: 'estimé (analyse interne)'` (confiance basse, D8).

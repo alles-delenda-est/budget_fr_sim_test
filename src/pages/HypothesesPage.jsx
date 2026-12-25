@@ -323,7 +323,7 @@ export default function HypothesesPage() {
                   </th>
                   <td>{l.unite} ({fmt(l.min, 0)} à {fmt(l.max, 0, { signed: true })})</td>
                   <td className="hyp-num">
-                    <div>{fmt(l.unitYield, 2, { signed: true })} Md€</div>
+                    <div>{l.unitYield === null ? `à ${l.max} : ${fmt(l.fullYield, 2, { signed: true })}` : fmt(l.unitYield, 2, { signed: true })} Md€</div>
                     {l.unitYieldDown !== null && (
                       <div className="hyp-sub">−1 u. : {fmt(l.unitYieldDown, 2, { signed: true })} Md€</div>
                     )}

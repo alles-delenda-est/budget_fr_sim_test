@@ -1,12 +1,14 @@
 // Export « Note de synthèse » (Markdown GFM + données structurées pour l'impression A4).
 // Fonctions pures sans dépendance externe, conformes CSP (vercel.json) et CWE-74 (assainissement URL & cellules).
 
-import { LEVERS, effectiveRampFor } from '../../engine/levers.js'
+import { LEVERS, effectiveRampFor, isReplaced } from '../../engine/levers.js'
 import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
 import { PARAM_BY_ID, resolveParams } from '../../engine/params.js'
 import { HORIZONS, START_YEAR } from '../../engine/project.js'
+import { LVT_MODULE } from '../../engine/lvt-module.js'
 import { APP_VERSION, versionStamp } from '../../version.js'
 import {
+  OWN_CALENDAR_NOTE, REPLACED_NOTE,
   fmt,
   leverGroup,
   SUPPLY_CASES,
@@ -285,7 +287,8 @@ export function buildBriefData({
   for (const l of LEVERS) {
     const x = values?.[l.id]
     if (typeof x !== 'number' || !Number.isFinite(x) || x === 0) continue
-    const yieldMd = l.signe * l.rendement(P, x) * x
+    const replaced = isReplaced(l, lvtScenario ? [LVT_MODULE.id] : [])
+    const yieldMd = replaced ? 0 : l.signe * l.rendement(P, x) * x
     totalExAnteMd += yieldMd
     if (l.type === 'recette') grossRevMd += yieldMd
     else grossSpendMd += yieldMd
@@ -293,7 +296,7 @@ export function buildBriefData({
     else if (yieldMd < -1e-6) grossNegMd += yieldMd
 
     const fam = FAMILY_LABELS[leverGroup(l)] ?? l.type
-    let status = l.statut
+    let status = replaced ? REPLACED_NOTE : l.statut
     if (l.id === 'ir') status = `${l.statut} ; Effet d'offre de l'IR : ${SUPPLY_BY_LEVER.ir.statut}`
     else if (l.id === 'age_legal') {
       const jn = jobsNote('age_legal', x, P, ysCase)
@@ -492,7 +495,7 @@ export function buildBriefData({
       ysCaseLabel: extractCaseLabel(ysCase),
       ysCaseNote: activeSupply ? `${extractCaseLabel(ysCase)}` : `${extractCaseLabel(ysCase)} (sans effet d'offre actif)`,
       phasingYears,
-      phasingLabel: phasingYears > 1 ? `Progressive sur ${phasingYears} ans (2027–${2026 + phasingYears}, hors calendrier légal)` : 'Immédiate dès 2027 (1 an)',
+      phasingLabel: phasingYears > 1 ? `Progressive sur ${phasingYears} ans (2027–${2026 + phasingYears}, ${OWN_CALENDAR_NOTE})` : `Immédiate dès 2027 (1 an), ${OWN_CALENDAR_NOTE}`,
       frameworkLabel,
       dynamicsLabel,
       pinnedLabel: pinnedScenario ? (pinnedScenario.label?.trim() || 'Scénario A') : null,

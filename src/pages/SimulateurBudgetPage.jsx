@@ -114,6 +114,7 @@ export default function SimulateurBudgetPage() {
   const lvtScenario = LVT_SCENARIO_BY_CODE[lvt.scenario] ?? null
   const lvtSetting = useMemo(() => (lvtScenario ? { scenario: lvtScenario.code, ocde: lvtScenario.code >= 2 && lvt.ocde === 1 ? 1 : 0 } : null), [lvtScenario, lvt.ocde])
   const modules = useMemo(() => (lvtSetting ? [{ module: LVT_MODULE, levers: { scenario: lvtSetting.scenario, offre_ocde: lvtSetting.ocde } }] : []), [lvtSetting])
+  const modulesActifs = useMemo(() => modules.map((m) => m.module.id), [modules])
 
   // Curseurs fluides à 60 fps : les valeurs de calcul des graphiques/tableaux sont différées pendant le glissement.
   const deferredValues = useDeferredValue(values)
@@ -342,7 +343,7 @@ export default function SimulateurBudgetPage() {
       crisisLabel,
       pinnedMeta: pinnedScenario ? { label: pinnedScenario.label } : null,
       values, rows: buildExportRows(result, reference, EPS, EPS_OFFRE),
-      modules: lvtScenario ? [[`Module ${LVT_MODULE.titre}`, `${lvtScenario.libelle}${lvtSetting.ocde ? ' ; borne haute OCDE incluse dans le cas « haut »' : ''}`]] : [],
+      modulesActifs, modules: lvtScenario ? [[`Module ${LVT_MODULE.titre}`, `${lvtScenario.libelle}${lvtSetting.ocde ? ' ; borne haute OCDE incluse dans le cas « haut »' : ''}`]] : [],
     })
     downloadCsv(csv, `simulateur-budget-${horizon}-${ysCase}${phasingYears > 1 ? `-rampe${phasingYears}a` : ''}${macroVariant ? `-${macroId}` : ''}${activeStress ? `-${activeStress.id}` : ''}${lvtScenario ? `-lvt-${lvtScenario.id}` : ''}.csv`)
   }
@@ -358,7 +359,7 @@ export default function SimulateurBudgetPage() {
       crisisLabel,
       pinnedMeta: { label: pinnedScenario.label },
       values, rows: buildExportRows(result, resultA, EPS, EPS_OFFRE), columns: COLUMNS_VS_A,
-      modules: lvtScenario ? [[`Module ${LVT_MODULE.titre}`, `${lvtScenario.libelle}${lvtSetting.ocde ? ' ; borne haute OCDE incluse dans le cas « haut »' : ''}`]] : [],
+      modulesActifs, modules: lvtScenario ? [[`Module ${LVT_MODULE.titre}`, `${lvtScenario.libelle}${lvtSetting.ocde ? ' ; borne haute OCDE incluse dans le cas « haut »' : ''}`]] : [],
     })
     downloadCsv(csv, `simulateur-budget-comparaison-${horizon}.csv`)
   }
@@ -569,7 +570,7 @@ export default function SimulateurBudgetPage() {
 
       <div className="sb-layout">
         <div className="sb-screen-only">
-          <LeverPanel values={values} onChange={setLever} onReset={handleReset} onExtreme={handleExtreme} P={P} ysCase={ysCase} phasingYears={phasingYears}>
+          <LeverPanel values={values} onChange={setLever} onReset={handleReset} onExtreme={handleExtreme} P={P} ysCase={ysCase} phasingYears={phasingYears} modulesActifs={modulesActifs}>
             <LvtModuleControl lvt={lvt} onChange={setLvt} />
           </LeverPanel>
         </div>

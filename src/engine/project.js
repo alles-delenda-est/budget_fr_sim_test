@@ -167,6 +167,9 @@ export function crisisYears(options = {}) {
   return { calm: yearOf(false), panic: yearOf(true) }
 }
 
+/** Modules qui remplacent un impôt existant : la taxe sur la valeur du sol, dès qu'un scénario est choisi. */
+export const activeModules = (modules = []) => modules.filter(({ module, levers }) => module.id === 'taxe_valeur_sol' && levers?.scenario > 0).map(({ module }) => module.id)
+
 /** Projection proprement dite (options : voir projectScenario). `isCredible` et `noPremium` règlent la prime de risque (E9). */
 function project(options, { isCredible = () => false, noPremium = false }) {
   const hKey = options.horizon ?? 'dixAns'
@@ -198,7 +201,9 @@ function project(options, { isCredible = () => false, noPremium = false }) {
   const context = hasModules
     ? deepFreeze(structuredClone({ startYear: START_YEAR, endYear: horizon.endYear, nYears: N, years, gdpBase2025: P['base.pib.2025'], params: P }))
     : null
-  const instruments = leversToInstruments(options.levers, P, N, options.ramp, { sigma: options.sigma, ysCase, phasingYears, microCalibration })
+  const instruments = leversToInstruments(options.levers, P, N, options.ramp, {
+    sigma: options.sigma, ysCase, phasingYears, microCalibration, modulesActifs: activeModules(options.modules),
+  })
   const moduleRuns = []
   for (const { module, levers } of options.modules ?? []) {
     const inst = runModule(module, levers, context)

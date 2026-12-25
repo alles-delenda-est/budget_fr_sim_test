@@ -87,6 +87,10 @@ hand, and with tests that pin the central values.
   site used the household simulation (24 %). One shared value, 10 %, replaces both. This repo becomes the source: it exports one generated file
   (`public/data/economic-assumptions.json`) for the others to read, with standard results to compare against.
 
+- One engine rather than two that agree: `france-2040-sim`'s own budget measures are now levers here (25 Dec 2026). What it
+  still holds alone: housing, dismissal rules, energy, immigration, AI gains and the switch to funded pensions. Once those
+  have moved, its packages can be links into this simulator.
+
 ## Open questions
 
 - Income tax sits near break-even: a cut recovers about 90 % of its cost, and the sign flips within the range. The
