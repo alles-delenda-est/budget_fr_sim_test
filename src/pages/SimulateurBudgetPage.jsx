@@ -112,6 +112,8 @@ export default function SimulateurBudgetPage() {
   const macroVariant = !activeStress && macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId) ? MACRO_VARIANT_BY_ID[macroId] : null
   const macroOverrides = useMemo(() => (activeStress ? undefined : overridesForMacro(macroId)), [activeStress, macroId])
   const overrides = useMemo(() => mergeOverrides(stressConfig ? stressConfig.overrides : macroOverrides, readerOverrides({ reactions, fossiles, ia })), [stressConfig, macroOverrides, reactions, fossiles, ia])
+  // Gains de l'IA : comptés aussi sans mesure, donc dans toutes les références.
+  const iaOverrides = useMemo(() => readerOverrides({ ia }), [ia])
   const activeP = useMemo(() => resolveParams(overrides), [overrides])
   // Module « taxe sur la valeur du sol » : inactif par défaut (scénario 0) ; la borne OCDE n'a de sens qu'en S2 et S3.
   const lvtScenario = LVT_SCENARIO_BY_CODE[lvt.scenario] ?? null
@@ -126,7 +128,7 @@ export default function SimulateurBudgetPage() {
   const reference = useMemo(
     () => projectScenario({
       levers: {},
-      overrides: stressConfig ? stressConfig.overrides : undefined,
+      overrides: mergeOverrides(stressConfig?.overrides, iaOverrides),
       horizon,
       ysCase,
       demandRegime: effectiveRegime,
@@ -135,7 +137,7 @@ export default function SimulateurBudgetPage() {
       yDExog: stressConfig?.yDExog,
       panic: stressConfig?.panic,
     }),
-    [stressConfig, horizon, ysCase, effectiveRegime, endogenousInflation, microCalibration],
+    [stressConfig, iaOverrides, horizon, ysCase, effectiveRegime, endogenousInflation, microCalibration],
   )
   const result = useMemo(
     () => projectScenario({
@@ -154,8 +156,8 @@ export default function SimulateurBudgetPage() {
     [deferredValues, overrides, horizon, ysCase, phasingYears, modules, effectiveRegime, endogenousInflation, microCalibration, stressConfig],
   )
   const centralReference = useMemo(
-    () => (stressConfig ? projectScenario({ levers: {}, overrides: readerOverrides({ ia }), horizon, ysCase, demandRegime, endogenousInflation, microCalibration }) : null),
-    [stressConfig, ia, horizon, ysCase, demandRegime, endogenousInflation, microCalibration],
+    () => (stressConfig ? projectScenario({ levers: {}, overrides: iaOverrides, horizon, ysCase, demandRegime, endogenousInflation, microCalibration }) : null),
+    [stressConfig, iaOverrides, horizon, ysCase, demandRegime, endogenousInflation, microCalibration],
   )
   const unshockedResult = useMemo(
     () => (stressConfig
@@ -213,9 +215,9 @@ export default function SimulateurBudgetPage() {
     const hasMeasures = modules.length > 0 || Object.values(deferredValues).some(Boolean) || Boolean(macroOverrides)
     return {
       scenario: crisisYears({ ...common, levers: deferredValues, overrides, phasingYears, modules }),
-      reference: hasMeasures ? crisisYears({ ...common, levers: {}, overrides: stress?.overrides }) : null,
+      reference: hasMeasures ? crisisYears({ ...common, levers: {}, overrides: mergeOverrides(stress?.overrides, iaOverrides) }) : null,
     }
-  }, [stressId, ysCase, effectiveRegime, endogenousInflation, microCalibration, modules, deferredValues, macroOverrides, overrides, phasingYears])
+  }, [stressId, ysCase, effectiveRegime, endogenousInflation, microCalibration, modules, deferredValues, macroOverrides, overrides, iaOverrides, phasingYears])
 
   const N = result.years.length - 1
   // Décomposition, incidence et blocs : pas d'année postérieure à une restructuration forcée du scénario, de la référence ou de A.

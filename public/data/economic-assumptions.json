@@ -311,7 +311,7 @@
     "offre.sigma.energie_permis": {"value":0.001,"low":0,"high":0.003,"unite":"% du PIB (niveau) par % de la réforme","statut":"estimé (analyse interne)"},
     "offre.lag.energie_permis": {"value":8,"low":null,"high":null,"unite":"années","statut":"estimé (analyse interne)"},
     "offre.t0.energie_permis": {"value":0,"low":null,"high":null,"unite":"années","statut":"estimé (analyse interne)"},
-    "ia.actif": {"value":0,"low":0,"high":1,"unite":"0 ou 1","statut":"estimé (analyse interne)"},
+    "ia.actif": {"value":0,"low":0,"high":1,"unite":"(1 = comptés)","statut":"estimé (analyse interne)"},
     "ia.pointe": {"value":0.3,"low":0.1,"high":0.65,"unite":"point de croissance par an","statut":"sourcé (fourchette), centre choisi"},
     "ia.annee_pointe": {"value":2033,"low":null,"high":null,"unite":"année","statut":"estimé (analyse interne)"},
     "ia.largeur": {"value":3.5,"low":null,"high":null,"unite":"années","statut":"estimé (analyse interne)"},
