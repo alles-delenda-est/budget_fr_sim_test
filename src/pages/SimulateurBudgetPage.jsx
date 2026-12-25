@@ -468,7 +468,7 @@ export default function SimulateurBudgetPage() {
             </div>
             <div className="sb-module-check">
               <input id="sb-infl" type="checkbox" checked={endogenousInflation} onChange={(e) => setEndogenousInflation(e.target.checked)} />
-              <label htmlFor="sb-infl">Inflation endogène et répercussion TVA (courbe de Phillips, indexation pensions t−1, OATi)</label>
+              <label htmlFor="sb-infl">Inflation endogène et répercussion TVA (courbe de Phillips, indexation pensions t−1, OATi) ; remplace le reversement forfaitaire d&apos;une part de la TVA aux prestations</label>
             </div>
           </div>
           <p className="sb-help">Le calibrage microsimulé Day 2b (<code>policyengine-fr</code> avec émigration fiscale, ASPA et APL inclus) est actif par défaut pour éviter le double compte de m et θ par tranche (repli Day 1 accessible via « Désactivé (Day 1) »). Le régime de récession ou ELB (Gechert &amp; Rannenberg 2018 ; BdF WP 883) et l&apos;inflation endogène (répercussion TVA ~80 %, courbe de Phillips bornée à ±3 pts, OATi et décalage d&apos;un an CSS L. 161-25) restent désactivés par défaut.</p>

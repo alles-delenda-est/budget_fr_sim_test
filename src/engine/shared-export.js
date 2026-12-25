@@ -39,10 +39,10 @@ const DEFINITIONS = {
     + 'low, value, high : petite, centrale, grande ampleur. L : années pour atteindre le plein effet ; t0 : années sans aucun effet au début ; l\'effet monte en ligne droite de t0 à L. '
     + 'Les deux se comptent depuis l\'année d\'entrée en vigueur (debut, selon le sens de la mesure), où l\'effet est nul.',
   pertes_long_terme: 'Part du rendement d\'un impôt perdue (hausse) ou regagnée (baisse) à long terme sans passer par le PIB, pour +1 et −1 unité : évitement de l\'impôt et, '
-    + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib. La part varie avec la taille de la mesure.',
+    + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib ; pour la TVA, fraude et pensions et prestations indexées sur les prix. La part varie avec la taille de la mesure.',
   reference: 'Trajectoire sans réforme : pib_md en Md€ courants, taux_emission_pct et prime_risque_pct en % par an, le reste en % du PIB.',
   reformes_types: 'Écart à la trajectoire sans réforme, mesure en vigueur en entier dès 2027, sauf l\'âge légal, qui monte en charge à partir de 2028 (hausse) ou 2029 (baisse). '
-    + 'mesure_pct : montant avant toute réaction. reactions_pct : évitement de l\'impôt, ou, pour les prestations et l\'âge légal, impôts perdus et autres prestations versées (comp.offset.*) ; '
+    + 'mesure_pct : montant avant toute réaction. reactions_pct : évitement de l\'impôt (pour la TVA, aussi les prestations indexées sur les prix), ou, pour les prestations et l\'âge légal, impôts perdus et autres prestations versées (comp.offset.*) ; '
     + 'les premières années, il contient aussi la baisse d\'activité qui passe ensuite dans le PIB. '
     + 'solde_primaire_pct contient en plus l\'effet du PIB et les allocations chômage. Ne pas déduire une baisse d\'une hausse par symétrie.',
 }
@@ -87,7 +87,7 @@ function gdpEffects(P) {
   return out
 }
 
-/** Part du rendement perdue par évitement une fois les effets installés, pour une hausse et une baisse d'une unité de chaque impôt. */
+/** Part du rendement perdue sans passer par le PIB (évitement ; pour la TVA, aussi les prestations indexées) une fois les effets installés, pour une hausse et une baisse d'une unité de chaque impôt. */
 function longRunLosses() {
   const share = (id, x) => {
     const result = project({ [id]: x })

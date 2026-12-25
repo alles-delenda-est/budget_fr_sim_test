@@ -6,7 +6,7 @@ Instructions de travail pour les agents et contributeurs sur **Simulateur Budget
 
 - **Spécification du modèle** : `docs/model-note.md` (note de modèle v0.3, équations E1–E12, décisions D1–D13, limites §10–§12).
 - **Données et collecte** : `docs/baseline-data.md`, `docs/sigma-fiscal.md`, `docs/review-supply-effects-gemini.md`, `docs/review-age-legal.md`, `docs/review-day0-parameters.md`, `docs/review-comptes-notionnels.md`, `docs/review-lvt-module.md`, `docs/citations.md`.
-- **Catalogue unique des paramètres** : `src/engine/params.js` (241 paramètres avec valeur centrale, fourchette `low`/`high`, unité, source, statut et explication ; par statut au 24 déc. 2026 : 125 `sourcé`, 20 `sourcé (calcul)`, 3 `sourcé (secondaire)`, 70 `sourcé (fourchette), centre choisi`, 19 `estimé (analyse interne)`, 4 `estimé (littérature)`, 0 `à collecter`, 0 `à valider`, 0 `de mémoire`). Ne jamais dupliquer de constante économique dans les pages UI.
+- **Catalogue unique des paramètres** : `src/engine/params.js` (242 paramètres avec valeur centrale, fourchette `low`/`high`, unité, source, statut et explication ; par statut au 24 déc. 2026 : 125 `sourcé`, 20 `sourcé (calcul)`, 3 `sourcé (secondaire)`, 71 `sourcé (fourchette), centre choisi`, 19 `estimé (analyse interne)`, 4 `estimé (littérature)`, 0 `à collecter`, 0 `à valider`, 0 `de mémoire`). Ne jamais dupliquer de constante économique dans les pages UI.
 - **Seuils d'avertissement** : `src/config.js` (`WARNING_THRESHOLDS`, source unique).
 
 ## 2. Architecture du moteur v2 (`src/engine/`)
@@ -39,7 +39,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 - **E5** : Effets d'offre permanents sur le niveau du PIB (`yS`), isolés ligne par ligne avec cas `bas` / `central` / `haut` ordonnés par résultat PIB.
 - **E6** : PIB réalisé `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.
 - **E7 (D13)** : Passage au solde par deux coefficients distincts : `ε = 0,6` (`fisc.eps`) pour la demande `yD`, `ε_offre = 0,436` (`fisc.eps_offre`, fourchette révisée `0,34–0,47`, taux de prélèvements obligatoires 2025) pour l'offre `yS`. S'y ajoutent les allocations chômage économisées par les emplois des impôts sur le travail (E12), au crédit de `securiteSociale`.
-- **E8** : Solde primaire par bloc = référence (`spb0` moins dérive `dA + dB`) + mesures ex post + stabilisateurs.
+- **E8** : Solde primaire par bloc = référence (`spb0` moins dérive `dA + dB`) + mesures ex post + stabilisateurs. Une hausse de TVA relève l'année suivante les pensions et prestations indexées (`comp.offset.tva_indexation = 0,20`, sauf si `endogenousInflation`).
 - **E9** : Taux à l'émission `i_new = clamp(i* + min(SPREAD_MAX, β * (ratioPrev - ratioRef) * 100), 0, 25 %)`, avec `i*` pondéré BTF / OAT 2–8 ans / OAT 10 ans+ (≈ 4,38 %), `SPREAD_MAX = +400 pb` (`0,04`), et `β = 3 pb/pt` (fourchette 1–5) ancré sur 2026.
 - **E10** : Inertie du taux moyen du stock `φ = min(1, 1/M + max(0, ΔD)/D)`, `M = 8,45 ans`.
 - **E11** : Intérêts `INT = i_moy * D(t-1)` et dette `D(t) = D(t-1) + INT - primary` (ajustements stock-flux nuls).
@@ -51,7 +51,7 @@ Le moteur projette les **administrations publiques consolidées (APU)** en compt
 1. **`IntroPage.jsx`** : présentation pédagogique du moteur v2, chiffres 2025 lus depuis `PARAMS`, trajectoire de référence à 10 ans et sensibilité à `β` à 30 ans, limites assumées.
 2. **`SimulateurBudgetPage.jsx`** (`src/pages/budget/`) : 15 leviers actifs en 3 groupes (recettes, dépenses, prestations), 2 leviers structurels désactivés, **6 scénarios types neutres** (`presets.js`, dont le comparateur macroéconomique RESF 2027), 3 horizons, 3 cas d'offre, décomposition exacte par cause (`decomposeAtYear`, somme = écart au centième de milliard), 3 blocs APU, avertissements palier 1 (`260 %`, record Japon 2020) / palier 2 (`500 %` dette ou `50 %` intérêts/recettes), **URL partageables** (`share.js`), **export CSV** (`exportCsv.js`).
 3. **`SimulateurRetraitesPage.jsx`** (`src/pages/retraites/`) : variantes de productivité COR juin 2026 (`1,0 %` / `0,7 %` / `0,4 %`), variantes santé/dépendance Commission européenne 2024, leviers validés (`age_legal` 62–67 ans dès janv. 2028 avec effet d'offre emploi seniors, `indexation_pensions`), **préréglage Comptes notionnels (D8)** (`age_legal = 65 ans` + `NDC_MODULE`, `estimé (analyse interne)`, confiance basse), mesure désactivée (`plafonnement_pensions`), 4 graphiques, décomposition exacte et 3 blocs.
-4. **`HypothesesPage.jsx`** (`src/pages/hypotheses/`) : lit 100 % de ses tableaux dans `PARAMS`, `LEVERS`, `STRUCTURAL_LEVERS`, `SUPPLY_EFFECTS`, `internal-derivations.js` et `WARNING_THRESHOLDS` (comptes APU 2025, COFOG 2025, équations E1–E12, catalogue leviers/σ, table filtrable des 241 paramètres, vue avancée repliable de méthodologie des dérivations internes, 4 questions ouvertes aux relecteurs).
+4. **`HypothesesPage.jsx`** (`src/pages/hypotheses/`) : lit 100 % de ses tableaux dans `PARAMS`, `LEVERS`, `STRUCTURAL_LEVERS`, `SUPPLY_EFFECTS`, `internal-derivations.js` et `WARNING_THRESHOLDS` (comptes APU 2025, COFOG 2025, équations E1–E12, catalogue leviers/σ, table filtrable des 242 paramètres, vue avancée repliable de méthodologie des dérivations internes, 4 questions ouvertes aux relecteurs).
 
 ## 4. Suite de tests (`npm test`)
 

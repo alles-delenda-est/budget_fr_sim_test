@@ -116,6 +116,7 @@ export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) 
           <p className="sb-help">
             Distinction entre <em>effort brut ex ante</em> (ponction ou économie légale) et <em>effet net APU</em> (après θ ou reports).
             Les impôts réagissent par érosion d&apos;assiette (qui ne rend pas de pouvoir d&apos;achat au contribuable), alors que les retours sur pensions amortissent partiellement la baisse pour les retraités.
+            Exception : une hausse de TVA relève les pensions et prestations indexées. Ce montant va aux retraités et aux allocataires, mais il est retiré ici de la ligne de la TVA (G3), sauf avec l&apos;option d&apos;inflation endogène, qui le compte à part.
           </p>
 
           <table className="sb-table sb-incid-table">

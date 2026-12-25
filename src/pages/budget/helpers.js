@@ -265,6 +265,7 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     if (lever?.offsetParam === 'comp.offset.pensions_hautes') behavSuffix = 'retour fiscal hautes pensions (IR/CSG)'
     else if (lever?.offsetParam === 'comp.offset.age_legal') behavSuffix = 'effets de report (autres prestations)'
     else if (lever?.offsetGroup === 'prestations' || id === 'comptes_notionnels' || id === 'comptes_notionnels_ndc') behavSuffix = 'retour fiscal et aides (IR/CSG/ASPA/APL)'
+    else if (lever?.categorie === 'tva') behavSuffix = `fraude et évitement${(vB.indexation || vA.indexation) ? ', pensions et prestations indexées sur les prix' : ''}`
     else if (lever?.type === 'depense') behavSuffix = 'effets de report (autres prestations)'
     lines.push({ key: `static:${id}`, kind: 'statique', leverId: id, label: `${titre} : effet statique`, montant: vB.exAnte - vA.exAnte })
     lines.push({ key: `behav:${id}`, kind: 'comportement', leverId: id, label: `${titre} : ${behavSuffix}`, montant: (vB.exPost - vB.exAnte) - (vA.exPost - vA.exAnte) })
@@ -449,7 +450,8 @@ export function evaluateFiscalTargets(result, P) {
       const discEffort = Object.entries(row.byInstrument ?? {}).reduce((sum, [id, v]) => {
         if (id === 'taxe_valeur_sol') return sum
         if (id === 'age_legal') return sum + v.exPost
-        return sum + v.exAnte
+        // Pensions et prestations indexées après une hausse de TVA : une dépense de plus, comptée dans la règle européenne
+        return sum + v.exAnte - (v.indexation ?? 0)
       }, 0)
       return Math.max(1e-6, refPrimSpend - discEffort)
     })
@@ -585,6 +587,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
     if (l.offsetParam) ids.push(l.offsetParam)
     if (l.offsetGroup === 'prestations') ids.push('comp.offset.prestations')
     if (l.categorie) ids.push(`dem.m.${l.categorie}`)
+    if (l.categorie === 'tva' && !result?.endogenousInflation) ids.push('comp.offset.tva_indexation')
     const reg = SUPPLY_BY_LEVER[l.id]
     if (reg) ids.push(...(reg.sigma ? [reg.sigma] : reg.sigmaParams), reg.L, reg.t0)
     if (reg?.emplois) ids.push(reg.emplois)

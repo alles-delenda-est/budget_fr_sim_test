@@ -111,6 +111,14 @@ describe('décomposition par cause', () => {
     expect(offre[0].label).toBe('Effet d\'offre (cas haut) : TVA, taux normal')
     expect(offre[0].montant).toBeGreaterThan(0)
   })
+  it('la ligne de réaction de la TVA ne cite les pensions indexées que si le forfait s\'applique', () => {
+    const label = (options) => {
+      const [r, ref] = [{ tva_normal: 3 }, {}].map((levers) => projectScenario({ levers, horizon: 'dixAns', ...options }))
+      return decomposeAtYear(r, ref, 8, EPS, EPS_OFFRE).lines.find((l) => l.key === 'behav:tva_normal').label
+    }
+    expect(label({})).toBe('TVA, taux normal : fraude et évitement, pensions et prestations indexées sur les prix')
+    expect(label({ endogenousInflation: true })).toBe('TVA, taux normal : fraude et évitement')
+  })
   it('une hausse de TVA montre sa perte d\'offre au cas bas', () => {
     const { r, ref } = run({ tva_normal: 3 }, 'bas')
     const offre = visibleLines(decomposeAtYear(r, ref, 8, EPS, EPS_OFFRE).lines).filter((l) => l.kind === 'offre')
@@ -219,6 +227,8 @@ describe('blocs et paramètres', () => {
     const { r } = run({ tva_normal: 1, csg: 1, ir: 5, dep_enseignement: -5 }, 'haut')
     const ids = paramIdsFor({ tva_normal: 1, csg: 1, ir: 5, dep_enseignement: -5 }, r)
     expect(ids).toContain('comp.theta.tva')
+    expect(ids).toContain('comp.offset.tva_indexation')
+    expect(paramIdsFor({ tva_normal: 1 }, projectScenario({ levers: { tva_normal: 1 }, endogenousInflation: true }))).not.toContain('comp.offset.tva_indexation')
     expect(ids).toContain('offre.e_L')
     expect(ids).toContain('base.conso_menages')
     for (const id of ids) {
@@ -432,7 +442,8 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(evOld.debtStabilization.status).toBe('unreached')
     const rTrans = projectScenario({
       // 23 déc. 2026 : les emplois perdus par la hausse de CSG entrent dans le solde ; il faut aussi ONDAM −7 % (au lieu de −5 %).
-      levers: { ...transLevers, csg: 3, ondam: -7 },
+      // 24 déc. 2026 : 20 % de la hausse de TVA (7,5 Md€ pour 5 points) revient aux pensions et prestations indexées ; ONDAM −9 %.
+      levers: { ...transLevers, csg: 3, ondam: -9 },
       horizon: 'trenteAns',
     })
     const evTrans = evaluateFiscalTargets(rTrans, P0)
@@ -459,24 +470,37 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(refEv.euNetExpenditure.withinCeiling).toBe(false)
 
     // Symétrie Règlement UE 2024/1263 art. 2(2) : +15 Md€ de TVA ex ante (+2 pts) et +15 Md€ de baisse COFOG réduisent identiquement la DPN
-    const rTax = projectScenario({ levers: { tva_normal: 2 } }) // +15,0 Md€ ex ante
+    // (hors pensions et prestations qui suivent les prix après une hausse de TVA : elles sont une dépense de plus)
+    const rTax = projectScenario({ levers: { tva_normal: 2 }, overrides: { 'comp.offset.tva_indexation': 0 } }) // +15,0 Md€ ex ante
     const rExp = projectScenario({ levers: { dep_defense: -15 / 0.567 } }) // +15,0 Md€ ex ante (défense COFOG 2025 : 56,7 Md€)
     expect(evaluateFiscalTargets(rTax, P0).euNetExpenditure.cumGrowthPct).toBeCloseTo(
       evaluateFiscalTargets(rExp, P0).euNetExpenditure.cumGrowthPct,
       8,
     )
+    // 5 points de TVA : 37,5 Md€, dont 7,5 Md€ reversés en 2029 ; la dépense nette cumulée augmente de 7,98 % au lieu de 7,48 %
+    const cumul = (overrides) => evaluateFiscalTargets(projectScenario({ levers: { tva_normal: 5 }, overrides }), P0).euNetExpenditure.cumGrowthPct
+    expect(cumul({ 'comp.offset.tva_indexation': 0 })).toBeCloseTo(7.48, 2)
+    expect(cumul({})).toBeCloseTo(7.98, 2)
     // LVT seul (échange d'impôts) ne déplace pas la DPN reconstituée
     const rLvt = projectScenario({ modules: [{ module: LVT_MODULE, levers: { scenario: 4 } }] })
     expect(evaluateFiscalTargets(rLvt, P0).euNetExpenditure.cumGrowthPct).toBeCloseTo(refEv.euNetExpenditure.cumGrowthPct, 10)
-    // Avec étalement 3 ans (2027–2029), le profil annuel est lissé sur les 3 années mais rejoint le même cumul 2029
-    const rImm = projectScenario({ levers: { tva_normal: 3, dep_affaires_eco: -15 }, phasingYears: 1 })
-    const rPh3 = projectScenario({ levers: { tva_normal: 3, dep_affaires_eco: -15 }, phasingYears: 3 })
+    // Avec étalement 3 ans (2027–2029), le profil annuel est lissé sur les 3 années mais rejoint le même cumul 2029 (hors prestations qui suivent la TVA)
+    const horsIndexation = { 'comp.offset.tva_indexation': 0 }
+    const rImm = projectScenario({ levers: { tva_normal: 3, dep_affaires_eco: -15 }, phasingYears: 1, overrides: horsIndexation })
+    const rPh3 = projectScenario({ levers: { tva_normal: 3, dep_affaires_eco: -15 }, phasingYears: 3, overrides: horsIndexation })
     const dpnImm = evaluateFiscalTargets(rImm, P0).euNetExpenditure
     const dpnPh3 = evaluateFiscalTargets(rPh3, P0).euNetExpenditure
     expect(dpnPh3.annualGrowthPct[2027]).toBeGreaterThan(dpnImm.annualGrowthPct[2027])
     expect(dpnPh3.annualGrowthPct[2028]).toBeLessThan(dpnImm.annualGrowthPct[2028])
     expect(dpnPh3.annualGrowthPct[2029]).toBeLessThan(dpnImm.annualGrowthPct[2029])
     expect(dpnPh3.cumGrowthPct).toBeCloseTo(dpnImm.cumGrowthPct, 8)
+    // Ces prestations suivent d'un an : en 2029, l'étalement n'a encore reversé que 2 points sur 3 (3,0 Md€ de 2025 au lieu de 4,5)
+    const verse2029 = (phasingYears) => {
+      const r = projectScenario({ levers: { tva_normal: 3, dep_affaires_eco: -15 }, phasingYears }).total[3]
+      return r.byInstrument.tva_normal.indexation * P0['base.pib.2025'] / r.gdpBase
+    }
+    expect(verse2029(1)).toBeCloseTo(4.5, 8)
+    expect(verse2029(3)).toBeCloseTo(3.0, 8)
   })
 
   it('decomposeAtYear reste exact à 1e-9 Md€ entre deux scénarios quelconques avec leviers et modules différents', () => {

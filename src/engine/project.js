@@ -149,6 +149,11 @@ export function projectScenario(options = {}) {
   }
   const tvaShareAt = (t) => instruments.reduce((s, inst) => (inst.id === 'tva_normal' || inst.id === 'tva_tous_taux' ? s + aTot(inst, t) : s), 0)
 
+  // Pensions et prestations suivent les prix avec un an de retard : une part du rendement de la TVA est reversée par la sécurité
+  // sociale. L'inflation endogène calcule déjà cet effet (inflFiscal) : pas de double compte.
+  const indexationTva = (inst, t) => (!endogenousInflation && t > 0 && (inst.id === 'tva_normal' || inst.id === 'tva_tous_taux')
+    ? P['comp.offset.tva_indexation'] * aTot(inst, t - 1) : 0)
+
   // ---- Paramètres convertis ----
   const lambda = P['dem.lambda']
   const eps = P['fisc.eps'] // demande (stabilisateurs cycliques)
@@ -292,6 +297,7 @@ export function projectScenario(options = {}) {
     let behavTot = 0
     let refTot = 0
     let refExogTot = 0
+    let indexationTot = 0
     let stabTot = 0
     const perInstrument = {}
     for (const b of BLOCKS) {
@@ -304,11 +310,14 @@ export function projectScenario(options = {}) {
       instruments.forEach((inst) => {
         const a = inst.aBlocks[b][t] * Yb
         const th = inst.theta[t]
+        const reverse = b === 'securiteSociale' ? indexationTva(inst, t) * Yb : 0
         exAnte += a
-        behav -= th * a
-        perInstrument[inst.id] ??= { exAnte: 0, exPost: 0 }
+        behav -= th * a + reverse
+        indexationTot += reverse
+        perInstrument[inst.id] ??= { exAnte: 0, exPost: 0, indexation: 0 }
         perInstrument[inst.id].exAnte += a
-        perInstrument[inst.id].exPost += (1 - th) * a
+        perInstrument[inst.id].exPost += (1 - th) * a - reverse
+        perInstrument[inst.id].indexation += reverse // pensions et prestations versées en plus (TVA)
       })
       // E7 : la demande passe au solde par ε (stabilisateurs), l'offre par le taux de prélèvements obligatoires (D13).
       // Les allocations chômage économisées par les emplois créés (jobLines) vont à la sécurité sociale (Unédic).
@@ -328,7 +337,7 @@ export function projectScenario(options = {}) {
     // en valeur relative ; il est assumé, la série n'entre ni dans le solde ni dans la dette.
     // Elle sert au seul indicateur « intérêts / recettes » des avertissements ; elle n'entre jamais dans le solde ni dans la dette.
     const revenue = (P['base.recettes.apu'] / P['base.pib.2025'] - tempOut(t)) * Y
-      + Object.entries(perInstrument).reduce((sum, [id, v]) => sum + (LEVER_BY_ID[id]?.type === 'recette' ? v.exPost : 0), 0)
+      + Object.entries(perInstrument).reduce((sum, [id, v]) => sum + (LEVER_BY_ID[id]?.type === 'recette' ? v.exPost : 0), 0) + indexationTot // les prestations indexées sont une dépense, pas une recette en moins
     const balance = primary - INT
     // E11 : dette
     const D = Dprev + INT - primary
@@ -408,7 +417,7 @@ export const DECOMPOSITION_LABELS = {
   refGrowth: 'Croissance de l\'économie sur le solde de référence',
   refDrift: 'Dérive de référence (vieillissement, autres dépenses)',
   leviers: 'Mesures (effet ex ante)',
-  comportement: 'Réaction des contribuables (θ)',
+  comportement: 'Réactions : contribuables et prestations (θ)',
   stabilisateurs: 'Stabilisateurs automatiques (écart de PIB dû à la demande)',
   offre: 'Effets d\'offre (E5), une ligne par mesure',
   inflation: 'Inflation endogène (indexation retardée des pensions)',
