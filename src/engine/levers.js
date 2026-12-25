@@ -120,7 +120,7 @@ export const LEVERS = [
     blocs: () => ALL_SECU, statut: 'sourcé (fourchette), centre choisi', aide: AIDE_COTIS },
   { id: 'pfu', titre: 'Prélèvement forfaitaire unique sur le capital', unite: 'points de taux', min: -10, max: 10, type: 'recette', signe: 1,
     rendement: (P) => euros2025('rend.pfu', P), categorie: 'ir_csg', theta: { id: 'comp.theta.pfu', tau0: 'comp.tau0.pfu', mode: 'point', form: 'constante', asymBaisse: 'comp.pfu.asym_baisse' },
-    blocs: () => ALL_CENTRAL, statut: 'sourcé (calcul)', aide: `Dividendes, intérêts et plus-values taxés à 31,4 %. Un point : environ 0,45 Md€. ${pct0(P0['comp.theta.pfu'])} % d'une hausse sont perdus, car les ménages reportent ou déplacent ces revenus. Aucun effet sur la croissance n'est compté. Montants en euros de 2026 ; l'étalon affiché est en euros de 2025.` },
+    blocs: () => ALL_CENTRAL, statut: 'sourcé (calcul)', aide: `Dividendes, intérêts et plus-values taxés à 31,4 %. Un point : environ 0,45 Md€. ${pct0(P0['comp.theta.pfu'])} % d'une hausse sont perdus, car les ménages reportent ou déplacent ces revenus. Une baisse déclenche une réaction plus faible : ${fr(P0['comp.theta.pfu'] * P0['comp.pfu.asym_baisse'] * 100)} % de son coût revient. Aucun effet sur la croissance n'est compté. Montants en euros de 2026 ; l'étalon affiché est en euros de 2025.` },
   { id: 'dmto', titre: 'Droits de mutation sur les achats immobiliers', unite: '% du produit', min: -100, max: 20, step: 5, type: 'recette', signe: 1,
     rendement: (P) => euros2025('rend.dmto', P), categorie: 'ir_csg', blocs: () => ALL_LOCAL, remplacePar: 'taxe_valeur_sol', statut: 'sourcé (calcul)',
     aide: 'Environ 13,8 Md€ par an, surtout pour les départements. Sans effet quand la taxe sur la valeur du sol est active : elle remplace déjà ces droits. L\'effet sur les déménagements n\'est pas compté. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },
@@ -314,8 +314,8 @@ export function leverTheta(lever, x, P) {
     const tau0 = clampTau(P[t.tau0] / 100)
     const tau1 = postReformRate(lever, x, P)
     const theta = thetaAtRate(P[t.id], tau0, tau1, t.form)
-    // Réaction asymétrique (IS) : une baisse de taux ne fait revenir qu'une fraction `asymBaisse` des bénéfices qu'une
-    // hausse équivalente ferait partir (décision de Patrick du 7 déc. 2026, voir comp.is.asym_baisse).
+    // Réaction asymétrique (IS, prélèvement forfaitaire) : une baisse de taux ne fait revenir qu'une fraction `asymBaisse` des bénéfices qu'une
+    // hausse équivalente ferait partir (décisions de Patrick des 7 et 25 déc. 2026, voir comp.is.asym_baisse et comp.pfu.asym_baisse).
     if (t.asymBaisse && tau1 < tau0) {
       const a = P[t.asymBaisse]
       return Number.isFinite(a) ? theta * Math.min(1, Math.max(0, a)) : theta
