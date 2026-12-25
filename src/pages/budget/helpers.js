@@ -1,7 +1,7 @@
 // Fonctions pures de la page « Simulateur budgétaire » (moteur v2) : formats, séries de graphiques,
 // décomposition par cause, filtrage des lignes nulles, paramètres à expliquer. Testées dans helpers.test.js.
 
-import { LEVERS, LEVER_BY_ID, BLOCKS, replacedBy } from '../../engine/levers.js'
+import { LEVERS, LEVER_BY_ID, BLOCKS, isReplaced, replacedBy } from '../../engine/levers.js'
 import { PARAM_BY_ID, ESTIMATED_STATUSES, isEstimated } from '../../engine/params.js'
 import { SUPPLY_BY_LEVER, impliedJobs, roundJobs, supplyForCase } from '../../engine/supply.js'
 import { UNEMPLOYMENT_EFFECTS } from '../../engine/unemployment.js'
@@ -592,10 +592,9 @@ const SHORT_LEVER_NAMES = {
 /** Génère automatiquement un libellé court (≤ 40 car.) pour un scénario épinglé A. */
 export function defaultScenarioLabel({ values = {}, macroId = null, stressId = null, lvt = null, reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES } = {}) {
   const lvtActive = Boolean(lvt && lvt.scenario > 0)
+  const choix = [...(reactions !== DEFAULT_REACTIONS ? [`réactions ${reactions}`] : []), ...(fossiles !== DEFAULT_FOSSILES ? ['objectifs climatiques'] : [])]
   const parts = []
-  if (reactions !== DEFAULT_REACTIONS) parts.push(`Réactions ${reactions}`)
-  if (fossiles !== DEFAULT_FOSSILES) parts.push('Climat tenu')
-  const matched = parts.length === 0 && !stressId && NEUTRAL_SCENARIOS.find((sc) => matchesScenario(sc, values, macroId, lvtActive))
+  const matched = choix.length === 0 && !stressId && NEUTRAL_SCENARIOS.find((sc) => matchesScenario(sc, values, macroId, lvtActive))
   if (matched) {
     const t = matched.titre.replace(/\s*\([^)]*\)\s*/g, ' ').trim()
     return t.length <= 40 ? t : `${t.slice(0, 39)}…`
@@ -609,9 +608,13 @@ export function defaultScenarioLabel({ values = {}, macroId = null, stressId = n
     }
   }
   if (lvtActive && LVT_SCENARIO_BY_CODE[lvt.scenario]) parts.push(`LVT ${LVT_SCENARIO_BY_CODE[lvt.scenario].id}`)
-  if (parts.length === 0) return 'Scénario A'
-  const head = parts.slice(0, 2).join(', ') + (parts.length > 2 ? ` (+${parts.length - 2})` : '')
-  return head.length <= 40 ? head : `${head.slice(0, 39)}…`
+  if (parts.length === 0 && choix.length === 0) return 'Scénario A'
+  // Un choix de lecture prend la place de la deuxième mesure : c'est lui qui distingue souvent A de B.
+  const max = choix.length ? 1 : 2
+  const suite = choix.length ? ` [${choix.join(', ')}]` : ''
+  const head = parts.slice(0, max).join(', ') + (parts.length > max ? ` (+${parts.length - max})` : '')
+  const place = Math.max(12, 40 - suite.length)
+  return `${head.length <= place ? head : `${head.slice(0, place - 1)}…`}${suite}`.trim()
 }
 
 /** Vrai si deux configurations de scénarios (leviers, cas, macro, stress-test, LVT, régime, inflation, étalement) coïncident. */
@@ -662,7 +665,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
   if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) ids.push(...MACRO_VARIANT_BY_ID[macroId].paramIds)
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) ids.push(...STRESS_TEST_BY_ID[stressId].paramIds)
   for (const l of LEVERS) {
-    if (!values?.[l.id]) continue
+    if (!values?.[l.id] || isReplaced(l, null, values)) continue
     if (l.rendParams) ids.push(...l.rendParams)
     else if (PARAM_BY_ID[`rend.${l.id}`]) ids.push(`rend.${l.id}`)
     if (l.theta) ids.push(l.theta.id, ...(l.theta.form === 'constante' ? [] : [l.theta.tau0]))
@@ -734,7 +737,7 @@ export const isFlagged = (status) => FLAGGED_STATUSES.includes(status)
 export function paramRange(q) {
   const v = (x) => (typeof x === 'number' ? fmt(x, Math.abs(x) < 1 ? 3 : 2) : null)
   const central = v(q.value)
-  if (central === null) return ''
+  if (central === null) return q.value && typeof q.value === 'object' ? overrideText(q.value, q.unit) : '' // série : dernière année
   const lo = v(q.low)
   const hi = v(q.high)
   const range = lo !== null && hi !== null && (q.low !== q.value || q.high !== q.value) ? ` (bas ${lo} / haut ${hi})` : ''

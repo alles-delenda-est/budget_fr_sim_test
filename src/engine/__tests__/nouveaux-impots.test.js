@@ -6,7 +6,7 @@ import { projectScenario } from '../project.js'
 import { LVT_MODULE } from '../lvt-module.js'
 import { mergeOverrides, readerOverrides } from '../../pages/budget/presets.js'
 import { decodeScenario, encodeScenario } from '../../pages/budget/share.js'
-import { leverSetting, replacedNote, scenariosEqual } from '../../pages/budget/helpers.js'
+import { defaultScenarioLabel, leverSetting, replacedNote, scenariosEqual } from '../../pages/budget/helpers.js'
 import { buildBriefData } from '../../pages/budget/exportBrief.js'
 
 const P = resolveParams()
@@ -126,6 +126,16 @@ describe('choix du lecteur', () => {
     expect(back.pinned.fossiles).toBeUndefined()
     expect(scenariosEqual(s, { ...s, reactions: 'centrales' })).toBe(false)
     expect(decodeScenario('h=dixAns&reac=folles&fossiles=__proto__&isf_2017=0.3')).toEqual(decodeScenario('h=dixAns'))
+  })
+  it('taxe carbone et objectifs climatiques : le net devient négatif vers 2045 (dit dans l\'aide et la documentation)', () => {
+    const net = (y) => md({ carbone: 10 }, 'carbone', y, 'exPost', { overrides: readerOverrides({ fossiles: 'objectifs' }) })
+    expect(net(2040)).toBeGreaterThan(0)
+    expect(net(2046)).toBeLessThan(0)
+    expect(net(2050)).toBeCloseTo(-0.21, 2)
+  })
+  it('nom proposé pour le scénario A : la mesure, puis le choix de lecture', () => {
+    expect(defaultScenarioLabel({ values: { plancher_100m: 1 }, reactions: 'fortes' })).toBe('Minimal 2 % [réactions fortes]')
+    expect(defaultScenarioLabel({ values: { plancher_100m: 1 } })).toBe('Minimal 2 %')
   })
   it('réglages en toutes lettres et choix cités dans la note', () => {
     expect(leverSetting(LEVER_BY_ID.isf_2017, 1)).toBe('activée')

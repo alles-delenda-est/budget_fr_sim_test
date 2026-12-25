@@ -32,13 +32,12 @@ export const MACRO_VARIANTS = [
 
 export const MACRO_VARIANT_BY_ID = Object.fromEntries(MACRO_VARIANTS.map((v) => [v.id, v]))
 
-/** Renvoie les remplacements de paramètres d'une variante macroéconomique valide, ou undefined. */
 // Choix du lecteur sur des hypothèses contestées : ampleur des réactions (tous les comp.theta.*) et sortie des énergies fossiles.
 export const DEFAULT_REACTIONS = 'centrales'
 export const DEFAULT_FOSSILES = 'actuelles'
 export const REACTIONS = ['faibles', DEFAULT_REACTIONS, 'fortes']
 export const FOSSILES = [DEFAULT_FOSSILES, 'objectifs']
-/** Remplacements de paramètres pour ces deux choix, ou undefined au défaut. La CSG n'en fait pas partie : sa réaction vient de la microsimulation. */
+/** Remplacements de paramètres pour ces deux choix, ou undefined au défaut. La CSG n'en fait pas partie : par défaut, sa réaction vient de la microsimulation. */
 export function readerOverrides({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES } = {}) {
   const bound = { faibles: 'low', fortes: 'high' }[reactions]
   const out = {}
@@ -49,6 +48,7 @@ export function readerOverrides({ reactions = DEFAULT_REACTIONS, fossiles = DEFA
 /** Réunit des jeux de remplacements ; undefined si tous sont vides. */
 export const mergeOverrides = (...sets) => (sets.some(Boolean) ? Object.assign({}, ...sets) : undefined)
 
+/** Renvoie les remplacements de paramètres d'une variante macroéconomique valide, ou undefined. */
 export function overridesForMacro(macroId) {
   return macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId) ? MACRO_VARIANT_BY_ID[macroId].overrides : undefined
 }
