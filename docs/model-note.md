@@ -194,7 +194,7 @@ Limites assumées : élasticité unitaire des recettes au PIB dans la référenc
 
 | Mesure | Unité | Effet sur le solde (Md€ 2026) | Réaction, délai |
 |---|---|---|---|
-| Prélèvement forfaitaire unique | +1 pt | +0,45 (0,35–0,55) | 35 % d'une hausse perdus (20–50 %), rien pour une baisse |
+| Prélèvement forfaitaire unique | +1 pt | +0,45 (0,35–0,55) | 35 % d'une hausse perdus (20–50 %) ; 17,5 % du coût d'une baisse reviennent |
 | Droits de mutation immobiliers | −100 % | −13,8 | Sans effet si la taxe sur la valeur du sol est active |
 | Plafond du quotient familial | +100 % | −1,9 (1,6–2,3) | Aucune |
 | Fin de l'abattement de 10 % sur les pensions | 100 % | +3,7 (3,2–4,1) | 1,3 Md€ de plus est déjà dans la trajectoire sans réforme |
@@ -204,7 +204,7 @@ Limites assumées : élasticité unitaire des recettes au PIB dans la référenc
 | Allocations familiales dès le premier enfant | 16 % de la base | −3,2 (2,8–3,8) | Aucune |
 | Équinoxe 2025 | 100 % | +17,7 (16,6–20,5) | En 10 ans ; 32 % repartent en impôts perdus (23–45 %) |
 
-Contrôle : passées dans les deux moteurs, ces mesures donnent le même solde primaire en 2056, à 0,001 point de PIB près. Avant 2036, l'écart vient de la demande, plus détaillée ici. À trancher : une baisse du prélèvement forfaitaire ne ramène aucune recette, alors que l'IR et l'IS comptent une réaction dans les deux sens.
+Contrôle : passées dans les deux moteurs, ces mesures donnent le même solde primaire en 2056, à 0,001 point de PIB près. Avant 2036, l'écart vient de la demande, plus détaillée ici. Exception depuis le 25 déc. 2026 : une baisse du prélèvement forfaitaire ramène ici la moitié de la réaction d'une hausse, et encore rien dans `france-2040-sim` (écart de 0,013 point de PIB pour −5 points, à aligner).
 
 Le levier IR devient une variation proportionnelle du barème, faute d'étalon officiel pour « 1 point d'IR ».
 
