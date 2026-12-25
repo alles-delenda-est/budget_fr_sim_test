@@ -20,7 +20,9 @@ const LeverSlider = memo(function LeverSlider({ lever, value, onChange, P, ysCas
   const fullYear = activeRamp ? startYear + activeRamp.years - 1 : null
   const rampNote = activeRamp ? ` (entrée en vigueur en ${startYear}, plein effet en ${fullYear})` : ''
   const rampShort = activeRamp ? ` (dès ${startYear}, plein effet ${fullYear})` : ''
-  const yieldTitle = activeRamp
+  const yieldTitle = lever.noteAnnuelle
+    ? 'Effet ex ante sur le solde, variable selon l\'année'
+    : activeRamp
     ? `Étalon statique en régime permanent : effet ex ante sur le solde dès ${startYear}, plein effet en ${fullYear}`
     : 'Étalon statique : effet ex ante sur le solde'
   const upStart = START_YEAR + (lever.defaultRamp?.start ?? 1)
@@ -75,7 +77,7 @@ export default function LeverPanel({ values, onChange, onReset, onExtreme, P, ys
       <p className="sb-help">Chaque curseur change une mesure {phasingDesc} (sauf l&apos;âge légal de retraite : dès janvier 2028 en hausse ou 2029 en baisse selon le calendrier LFSS 2026 ; les économies sur l&apos;État s&apos;étalent sur 6 ans, Équinoxe 2025 sur 10 ans, les mesures sur les successions sur 2 ans, et la capitalisation s&apos;applique entière dès 2027). L&apos;étalon statique est l&apos;effet brut en régime permanent sur le solde, avant reports et réaction comportementale : signe positif = solde amélioré.</p>
       <div className="sb-toolbar">
         <button type="button" className="sb-btn" onClick={onReset}>Tout remettre à zéro</button>
-        <button type="button" className="sb-btn" onClick={() => onExtreme('min')}>Tout au minimum</button>
+        <button type="button" className="sb-btn" title="Sauf la capitalisation des retraites, qui garde votre réglage" onClick={() => onExtreme('min')}>Tout au minimum</button>
         <button type="button" className="sb-btn" title="Sauf la capitalisation des retraites, qui garde votre réglage" onClick={() => onExtreme('max')}>Tout au maximum</button>
       </div>
       {GROUPED_LEVERS.map((g) => (

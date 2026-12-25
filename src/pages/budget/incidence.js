@@ -6,7 +6,7 @@ import { LEVER_BY_ID } from '../../engine/levers.js'
 import { LVT_BASE_FONCIERE } from '../../engine/lvt-snapshot.js'
 
 /** Mention affichée dès que la capitalisation est choisie. */
-const CAPI_NOTE = 'Retraites par capitalisation : le montant inscrit aux revenus d\'activité n\'est pas un gain de pouvoir d\'achat. Les cotisations sont versées sur un compte bloqué jusqu\'à la retraite, au lieu de financer les pensions actuelles. Les moyennes par ménage et par emploi les laissent de côté.'
+const CAPI_NOTE = 'Retraites par capitalisation : le montant inscrit aux revenus d\'activité n\'est pas un gain de pouvoir d\'achat. Les cotisations sont versées sur un compte bloqué jusqu\'à la retraite, au lieu de financer les pensions actuelles. Les moyennes par ménage et par emploi, quand elles sont affichées, ne comptent pas ces montants.'
 
 const COMPANIES_LAND_SHARE = (LVT_BASE_FONCIERE.companiesSharePct ?? 31.2) / 100
 const HOUSEHOLDS_LAND_SHARE = 1 - COMPANIES_LAND_SHARE

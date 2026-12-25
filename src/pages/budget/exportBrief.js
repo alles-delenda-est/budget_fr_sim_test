@@ -1,7 +1,7 @@
 // Export « Note de synthèse » (Markdown GFM + données structurées pour l'impression A4).
 // Fonctions pures sans dépendance externe, conformes CSP (vercel.json) et CWE-74 (assainissement URL & cellules).
 
-import { LEVERS, effectiveRampFor, lvtActifs } from '../../engine/levers.js'
+import { LEVERS, LEVER_BY_ID, effectiveRampFor, lvtActifs } from '../../engine/levers.js'
 import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
 import { PARAM_BY_ID, resolveParams } from '../../engine/params.js'
 import { HORIZONS, START_YEAR } from '../../engine/project.js'
@@ -333,7 +333,9 @@ export function buildBriefData({
     })
   }
 
-  const permanent = LEVERS.some((l) => l.noteAnnuelle && values?.[l.id]) ? `en ${START_YEAR + N}` : 'en régime permanent'
+  // Profil annuel : montant de la dernière année. Les autres mesures restent comptées à plein effet, et on le dit.
+  const annuelles = measures.filter((m) => LEVER_BY_ID[m.id]?.noteAnnuelle && m.exAnteMd !== 0).length
+  const permanent = annuelles === 0 ? 'en régime permanent' : `en ${START_YEAR + N}${measures.length > annuelles ? ' (autres mesures : plein effet)' : ''}`
   const isMixedSignExec = grossPosMd > 0.05 && grossNegMd < -0.05
   const totalAbsEff = Math.abs(grossRevMd) + Math.abs(grossSpendMd)
   const revSharePct = !isMixedSignExec && totalAbsEff > 0.05 ? (Math.abs(grossRevMd) / totalAbsEff) * 100 : null

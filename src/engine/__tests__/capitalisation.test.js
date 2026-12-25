@@ -1,8 +1,11 @@
 // Bascule vers la capitalisation : flux de CapiModel, vérifiables à la main (docs/capitalisation-retraites.md).
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { projectScenario } from '../project.js'
 import { evaluateFiscalTargets, extremeChoice, replacedNote, yearlyNote } from '../../pages/budget/helpers.js'
 import { buildBriefData, formatBriefMarkdown } from '../../pages/budget/exportBrief.js'
+import { PolicyBriefPrint } from '../../pages/budget/PolicyBriefPrint.jsx'
 import { computeIncidenceAtYear } from '../../pages/budget/incidence.js'
 import { computeStageBIncidence } from '../../pages/budget/incidence-stage-b.js'
 import { LEVER_BY_ID } from '../levers.js'
@@ -52,6 +55,11 @@ describe('retraites par capitalisation', () => {
     expect(data.measures[0].exAnteMd).toBeGreaterThan(-346)
     expect(data.measures[0].calendar).toBe('Entière dès 2027')
     expect(formatBriefMarkdown(data)).toContain('compte bloqué')
+    // Version imprimée : mêmes mentions que la version à télécharger.
+    const imprime = renderToString(createElement(PolicyBriefPrint, { data })).replace(/<!-- -->/g, '')
+    expect(imprime).toContain('compte bloqué')
+    expect(imprime).toContain(`Total ex ante en ${fin}`)
+    expect(imprime).not.toContain('régime permanent')
   })
 
   it('« Qui paie ? » : les moyennes par ménage et par emploi laissent la capitalisation de côté', () => {

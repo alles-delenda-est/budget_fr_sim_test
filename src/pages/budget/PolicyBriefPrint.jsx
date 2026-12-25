@@ -71,7 +71,7 @@ export const PolicyBriefPrint = memo(function PolicyBriefPrint({ data }) {
             </tbody>
             <tfoot>
               <tr>
-                <th colSpan={3}>Total ex ante en régime permanent (base PIB 2025)</th>
+                <th colSpan={3}>Total ex ante {data.permanent ?? 'en régime permanent'} (base PIB 2025)</th>
                 <td className="sb-num">{fmt(totalExAnteMd, 1, { signed: true })}</td>
                 <td colSpan={2} />
               </tr>
@@ -205,6 +205,7 @@ export const PolicyBriefPrint = memo(function PolicyBriefPrint({ data }) {
                 .filter((g) => Math.abs(g.exAnte) >= 0.05)
                 .map((g) => `${g.id} ${fmt(g.exAnte, 1, { signed: true })} Md€`)
                 .join(' · ')}
+              {subsectors.incidence.capiNote && <><br />{subsectors.incidence.capiNote}</>}
             </p>
           )}
           {subsectors.stageB && subsectors.stageB.deciles?.length === 10 && (
