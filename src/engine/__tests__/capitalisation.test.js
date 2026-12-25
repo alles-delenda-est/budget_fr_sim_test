@@ -73,6 +73,17 @@ describe('retraites par capitalisation', () => {
     expect(valeur({ ...BASCULE, ir: 10 })).toBeCloseTo(valeur({ ir: 10 }), 4)
   })
 
+  it('« Qui paie ? » : la mention reste affichée même quand coût et prélèvements se compensent', () => {
+    // Même trajectoire pour les deux flux : leur somme est nulle chaque année, alors que des centaines de Md€ se déplacent.
+    const egaux = { 'capi.prelevements': resolveParams()['capi.cout'] }
+    const r = projectScenario({ levers: BASCULE, horizon: 'trenteAns', overrides: egaux })
+    for (const t of [1, 19, 30]) {
+      const b = r.total[t].byInstrument
+      expect(b.capitalisation.exAnte + b.capi_prelevements.exAnte).toBeCloseTo(0, 6)
+      expect(computeIncidenceAtYear(r, t, resolveParams(egaux)).capiNote).toContain('compte bloqué')
+    }
+  })
+
   it('« Tout au maximum » garde le réglage du lecteur pour la capitalisation', () => {
     expect(extremeChoice('max', {})).toMatchObject({ capitalisation: 0, capi_prelevements: 0, ir: LEVER_BY_ID.ir.max })
     expect(extremeChoice('min', BASCULE)).toMatchObject(BASCULE)
