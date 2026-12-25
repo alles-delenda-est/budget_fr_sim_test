@@ -16,13 +16,13 @@ ensuite acquis ; la croissance de long terme ne change pas. L'effet sur les rece
 
 | Adoption de l'IA (OCDE, 2025) | France | États-Unis | Rapport |
 |---|---|---|---|
-| Lente, comme l'électricité | 0,25 | 0,41 | 62 % |
-| **Moyenne, comme internet** | **0,72** | **0,99** | **72 %** |
-| Rapide, comme le téléphone mobile | 1,05 | 1,28 | 82 % |
+| Lente, comme l'électricité | 0,253 | 0,410 | 62 % |
+| **Moyenne, comme internet** | **0,717** | **0,993** | **72 %** |
+| Rapide, comme le téléphone mobile | 1,051 | 1,282 | 82 % |
 
-Gains de productivité du travail, en points par an pendant dix ans. Valeurs mesurées sur la figure 2 de la
+Gains de productivité du travail, en points par an pendant dix ans. Dans les cas moyen et rapide, l'OCDE suppose aussi une IA plus capable. Valeurs mesurées sur la figure 2 de la
 [note SUERF n° 1283](https://www.suerf.org/publications/suerf-policy-notes-and-briefs/macroeconomic-productivity-gains-from-artificial-intelligence-in-g7-economies/)
-des auteurs (Filippucci, Gal, Laengle et Schief), à environ 0,01 point près : le texte ne les donne pas, et le rapport complet n'a pas pu être lu. Seul le **rapport**
+des auteurs (Filippucci, Gal, Laengle et Schief), à environ 0,01 point près (le rapport du cas lent peut donc aller de 57 à 65 %) : le texte ne les donne pas, et le rapport complet n'a pas pu être lu. Seul le **rapport**
 entre les deux pays est repris : la pointe de gains (0,10 à 0,65 point) reste celle du modèle, plus basse que celle de l'OCDE. Jusqu'au 25 décembre 2026, la part était de 62 %, sans source.
 
 **Exemple.** Cas central, sans réforme : 10 années de pointe × 0,30 × 72 % ≈ 2,2 % de PIB, dont 2,1 % obtenus en 2040.

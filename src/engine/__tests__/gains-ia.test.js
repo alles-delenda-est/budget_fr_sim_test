@@ -6,7 +6,7 @@ import { resolveParams } from '../params.js'
 import { projectScenario } from '../project.js'
 import { IA, readerOverrides } from '../../pages/budget/presets.js'
 import { decodeScenario, encodeScenario } from '../../pages/budget/share.js'
-import { decomposeAtYear, hasSupplyEffect } from '../../pages/budget/helpers.js'
+import { IA_OPTIONS, decomposeAtYear, hasSupplyEffect } from '../../pages/budget/helpers.js'
 
 const P = resolveParams()
 const ON = resolveParams({ 'ia.actif': 1 })
@@ -41,6 +41,13 @@ describe('gains de l\'IA', () => {
     expect(ligne(run({ tva_normal: 1 }, 'centraux')).montant).toBeCloseTo(0, 9)
     expect(ligne(run({ energie_permis: 100 }, 'centraux')).gdpPct).toBeCloseTo(2.2807200 - 2.0918706, 6)
     expect(hasSupplyEffect(ref)).toBe(false)
+  })
+
+  it('les libellés du menu donnent le gain de 2044 calculé par le moteur', () => {
+    for (const { id, label } of IA_OPTIONS.filter((o) => o.id !== 'non')) {
+      const gain = 100 * aiLevel(resolveParams(readerOverrides({ ia: id })), 30)[18]
+      expect(label, id).toContain(`+${gain.toFixed(1).replace('.', ',')} %`)
+    }
   })
 
   it('option dans les liens ; valeur inconnue ignorée', () => {
