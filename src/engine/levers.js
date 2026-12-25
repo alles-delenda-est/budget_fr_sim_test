@@ -140,6 +140,9 @@ export const LEVERS = [
   { id: 'gazole_pro', titre: 'Fin des tarifs réduits sur le gazole professionnel', unite: '% supprimé', min: 0, max: 100, step: 10, type: 'recette', signe: 1, groupe: 'energie',
     rendement: (P) => euros2025('rend.gazole_pro', P), categorie: 'tva', theta: { id: 'comp.theta.gazole_pro', form: 'constante', progressif: true }, blocs: () => ALL_CENTRAL, assiette: assietteFossile, assietteSurPib: true, statut: 'sourcé (calcul)',
     aide: 'Transport routier et agriculture : 2,9 Md€ d\'avantage par an. Les camions peuvent faire le plein à l\'étranger. La hausse des prix alimentaires et du transport qui suivrait n\'est pas comptée.' },
+  { id: 'energie_permis', titre: 'Nucléaire, raccordements et permis industriels', unite: '% de la réforme', min: 0, max: 100, step: 25, type: 'recette', signe: 1, groupe: 'energie',
+    sansMontant: true, rendement: () => 0, rendParams: [], categorie: 'achats_invest', blocs: () => ALL_CENTRAL, statut: 'estimé (analyse interne)',
+    aide: 'Réforme supposée : raccordements et permis plus rapides, nucléaire. Aucun coût pour l\'État n\'est compté. Effet choisi, faute d\'étude : +0,1 % de PIB. Si les gains de l\'IA sont comptés (options), la France en obtient aussi une part plus grande.' },
   // Patrimoine
   { id: 'droits_succession', titre: 'Droits de succession et de donation', unite: '% du produit', min: -50, max: 30, step: 5, type: 'recette', signe: 1, groupe: 'patrimoine',
     rendement: (P) => P['rend.droits_succession'], categorie: 'ir_csg', theta: { id: 'comp.theta.droits_succession', form: 'constante' }, blocs: () => ALL_CENTRAL, assiette: assietteDmtg, defaultRamp: { start: 1, years: 2, profile: [0.4, 1] }, statut: 'sourcé',

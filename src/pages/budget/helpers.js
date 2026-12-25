@@ -6,7 +6,7 @@ import { PARAM_BY_ID, ESTIMATED_STATUSES, isEstimated } from '../../engine/param
 import { SUPPLY_BY_LEVER, impliedJobs, roundJobs, supplyForCase } from '../../engine/supply.js'
 import { UNEMPLOYMENT_EFFECTS } from '../../engine/unemployment.js'
 import { LVT_SCENARIO_BY_CODE } from '../../engine/lvt-snapshot.js'
-import { MACRO_VARIANT_BY_ID, matchesScenario, NEUTRAL_SCENARIOS, DEFAULT_REACTIONS, DEFAULT_FOSSILES } from './presets.js'
+import { MACRO_VARIANT_BY_ID, matchesScenario, NEUTRAL_SCENARIOS, DEFAULT_REACTIONS, DEFAULT_FOSSILES, DEFAULT_IA } from './presets.js'
 import { STRESS_TEST_BY_ID } from './stressTests.js'
 
 const NF = (d) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -74,10 +74,18 @@ export const FOSSIL_OPTIONS = [
   { id: 'objectifs', label: 'Objectifs climatiques tenus (−43 % en 2036)' },
 ]
 
+export const IA_OPTIONS = [
+  { id: 'non', label: 'Non comptés (défaut)' },
+  { id: 'prudents', label: 'Prudents (+0,6 % de PIB en 2044)' },
+  { id: 'centraux', label: 'Centraux (+1,8 %)' },
+  { id: 'ambitieux', label: 'Ambitieux (+4,0 %)' },
+]
+
 /** Options de lecture qui s'écartent du défaut, en toutes lettres ([] sinon). */
-export const readerLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES } = {}) => [
+export const readerLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES, ia = DEFAULT_IA } = {}) => [
   ...(reactions !== DEFAULT_REACTIONS ? [`Réactions des contribuables ${reactions}`] : []),
   ...(fossiles !== DEFAULT_FOSSILES ? ['Sortie des énergies fossiles conforme aux objectifs climatiques'] : []),
+  ...(ia !== DEFAULT_IA ? [`Gains ${ia} de l'IA comptés, avec et sans mesures`] : []),
 ]
 
 export const PHASING_OPTIONS = [
@@ -536,7 +544,8 @@ export function evaluateFiscalTargets(result, P) {
 }
 
 /** Vrai si au moins une ligne d'offre du résultat a un effet non nul dans le cas choisi (sinon bas / central / haut sont sans effet). */
-export const hasSupplyEffect = (result) => result.supply.lignes.some((l) => l.yS.some((v) => Number.isFinite(v) && v !== 0))
+/** Vrai si une mesure a un effet d'offre (les gains de l'IA, comptés aussi sans mesure, n'en sont pas un). */
+export const hasSupplyEffect = (result) => result.supply.lignes.some((l) => l.id !== 'ia' && l.yS.some((v) => Number.isFinite(v) && v !== 0))
 
 /** Retire les lignes nulles (affichées « 0,0 ») : un σ nul dans le cas choisi n'apparaît pas. */
 export const visibleLines = (lines, threshold = HIDE_BELOW) =>
@@ -576,7 +585,7 @@ const SHORT_LEVER_NAMES = {
   dep_enseignement: 'Éduc.', dep_defense: 'Déf.', dep_ordre_securite: 'Sécu.', dep_affaires_eco: 'Aff. éco.',
   ondam: 'ONDAM', travail_assurance_chomage: 'Chômage', indexation_pensions: 'Pensions', sous_indexation_ciblee: 'Pensions >2k',
   age_legal: 'Âge légal', pfu: 'PFU', dmto: 'DMTO', plafond_qf: 'QF', abattement_pensions: 'Abatt. pensions', rgdu: 'Allègements',
-  carbone: 'Carbone', accise_electricite: 'Électricité', gazole_pro: 'Gazole pro', droits_succession: 'Successions', abattement_succession: 'Abatt. successions',
+  energie_permis: 'Permis énergie', carbone: 'Carbone', accise_electricite: 'Électricité', gazole_pro: 'Gazole pro', droits_succession: 'Successions', abattement_succession: 'Abatt. successions',
   dutreil: 'Dutreil', assurance_vie: 'Assurance-vie', ifi: 'IFI', isf_2017: 'ISF 2017', plancher_100m: 'Minimal 2 %', plancher_2m: 'Minimal 0,5 %',
   cir: 'CIR', services_domicile: 'Serv. domicile', heures_sup: 'Heures sup.', dons: 'Dons',
   dep_admin: 'Éco. État', af_deplafonnement: 'AF sans cond.', af_premier_enfant: 'AF 1er enfant', equinoxe: 'Équinoxe',
@@ -616,6 +625,7 @@ export function scenariosEqual(a, b) {
   if ((a.microCalibration ?? 'off') !== (b.microCalibration ?? 'off')) return false
   if ((a.phasingYears ?? 1) !== (b.phasingYears ?? 1)) return false
   if ((a.reactions ?? DEFAULT_REACTIONS) !== (b.reactions ?? DEFAULT_REACTIONS)) return false
+  if ((a.ia ?? DEFAULT_IA) !== (b.ia ?? DEFAULT_IA)) return false
   if ((a.fossiles ?? DEFAULT_FOSSILES) !== (b.fossiles ?? DEFAULT_FOSSILES)) return false
   const lvtA = a.lvt?.scenario > 0 ? `${a.lvt.scenario}:${a.lvt.ocde ? 1 : 0}` : '0'
   const lvtB = b.lvt?.scenario > 0 ? `${b.lvt.scenario}:${b.lvt.ocde ? 1 : 0}` : '0'
@@ -671,6 +681,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
   for (const line of result?.supply?.lignes ?? []) {
     const reg = SUPPLY_BY_LEVER[line.id]
     if (reg) ids.push(...(reg.sigma ? [reg.sigma] : reg.sigmaParams), reg.L, reg.t0)
+    if (line.id === 'ia') ids.push(...Object.keys(PARAM_BY_ID).filter((id) => id.startsWith('ia.')))
   }
   if (result?.demandRegime && result.demandRegime !== 'normal') {
     ids.push('dem.recession.mult_depenses', 'dem.recession.mult_prestations', 'dem.recession.mult_impots')

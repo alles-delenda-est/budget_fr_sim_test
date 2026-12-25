@@ -78,6 +78,8 @@ export const SUPPLY_EFFECTS = [
   { lever: 'csg', libelle: 'CSG : effet d\'offre',
     sigmaParams: ['offre.e_L', 'offre.csg.part_actifs', 'offre.csg.assiette', 'offre.csg.part_deductible', 'offre.csg.tmi_salarie', 'comp.coin.part_nette'], L: 'offre.lag.csg', t0: 'offre.t0.csg',
     sigmaFn: 'csg', propre: (P) => P['comp.tau0.csg'] * P['rend.csg'] },
+  { lever: 'energie_permis', libelle: 'Énergie et permis industriels : effet sur l\'activité', nomCourt: 'Effet sur le PIB', statut: 'estimé (analyse interne)',
+    sigma: 'offre.sigma.energie_permis', L: 'offre.lag.energie_permis', t0: 'offre.t0.energie_permis' },
   // Nouveaux impôts et niches : σ choisis, faute d'estimation publiée (docs/nouveaux-impots.md)
   ...[
     ['carbone', 'Taxe carbone', 'energie'],
