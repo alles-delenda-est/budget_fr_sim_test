@@ -340,7 +340,7 @@ export function computeIncidenceAtYear(result, t, P, { lvtScenario = null, lvtCo
     pillars,
     payers,
     lvtShift,
-    // chaque flux à part : vers 2045, coût et prélèvements se compensent presque, et leur somme passerait sous le seuil
+    // chaque flux à part : vers 2045, coût et prélèvements se compensent presque, et leur somme pourrait passer sous le seuil
     capiNote: ['capitalisation', 'capi_prelevements'].some((id) => Math.abs(row.byInstrument?.[id]?.exAnte ?? 0) > 0.05) ? CAPI_NOTE : null,
     benchmarks,
     stageB,
