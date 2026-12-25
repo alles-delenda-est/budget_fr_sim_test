@@ -3,7 +3,8 @@
 // Interprétations (la note est silencieuse) : voir les commentaires « INTERPRÉTATION ».
 
 import { resolveParams, interpolateSeries } from './params.js'
-import { BLOCKS, LEVER_BY_ID, leversToInstruments } from './levers.js'
+import { aiLevel } from './ai.js'
+import { BLOCKS, LEVER_BY_ID, leversToInstruments, lvtActifs } from './levers.js'
 import { runModule } from './modules.js'
 import { coreSupplyLines } from './supply.js'
 import { structuralRate, transitoryGap, unemploymentLines, wedgeEmploymentLines, thetaNetOfEmployment } from './unemployment.js'
@@ -167,6 +168,9 @@ export function crisisYears(options = {}) {
   return { calm: yearOf(false), panic: yearOf(true) }
 }
 
+/** Modules qui remplacent un impôt existant : la taxe sur la valeur du sol, dès qu'un scénario est choisi. */
+export const activeModules = (modules = []) => modules.flatMap(({ module, levers }) => (module.id === 'taxe_valeur_sol' ? lvtActifs(levers?.scenario) : []))
+
 /** Projection proprement dite (options : voir projectScenario). `isCredible` et `noPremium` règlent la prime de risque (E9). */
 function project(options, { isCredible = () => false, noPremium = false }) {
   const hKey = options.horizon ?? 'dixAns'
@@ -198,7 +202,9 @@ function project(options, { isCredible = () => false, noPremium = false }) {
   const context = hasModules
     ? deepFreeze(structuredClone({ startYear: START_YEAR, endYear: horizon.endYear, nYears: N, years, gdpBase2025: P['base.pib.2025'], params: P }))
     : null
-  const instruments = leversToInstruments(options.levers, P, N, options.ramp, { sigma: options.sigma, ysCase, phasingYears, microCalibration })
+  const instruments = leversToInstruments(options.levers, P, N, options.ramp, {
+    sigma: options.sigma, ysCase, phasingYears, microCalibration, modulesActifs: activeModules(options.modules),
+  })
   const moduleRuns = []
   for (const { module, levers } of options.modules ?? []) {
     const inst = runModule(module, levers, context)
@@ -213,12 +219,11 @@ function project(options, { isCredible = () => false, noPremium = false }) {
       : (inst.mByYear ? inst.mByYear[t] : P[`dem.m.${cat}`])
     return cat ? effectiveMultiplier(cat, baseM, demandRegime, slackProb, P) : baseM
   }
-  const tvaShareAt = (t) => instruments.reduce((s, inst) => (inst.id === 'tva_normal' || inst.id === 'tva_tous_taux' ? s + aTot(inst, t) : s), 0)
+  const tvaShareAt = (t) => instruments.reduce((s, inst) => s + (inst.prix?.[t] ?? 0), 0)
 
-  // Pensions et prestations suivent les prix avec un an de retard : une part du rendement de la TVA est reversée par la sécurité
+  // Pensions et prestations suivent les prix avec un an de retard : une part du rendement de la TVA et des taxes sur l'énergie est reversée par la sécurité
   // sociale. L'inflation endogène calcule déjà cet effet (inflFiscal) : pas de double compte.
-  const indexationTva = (inst, t) => (!endogenousInflation && t > 0 && (inst.id === 'tva_normal' || inst.id === 'tva_tous_taux')
-    ? P['comp.offset.tva_indexation'] * aTot(inst, t - 1) : 0)
+  const indexationTva = (inst, t) => (!endogenousInflation && t > 0 && inst.prix ? P['comp.offset.tva_indexation'] * inst.prix[t - 1] : 0)
 
   // ---- Paramètres convertis ----
   const lambda = P['dem.lambda']
@@ -253,6 +258,7 @@ function project(options, { isCredible = () => false, noPremium = false }) {
     ...coreSupplyLines(instruments, P, N, options.sigma).map((l) => ({ id: l.id, libelle: l.libelle, origine: 'levier', statut: l.statut, nomCourt: l.nomCourt, sigma: l.sigma, L: l.L, t0: l.t0, yS: l.cas[ysCase] })),
     ...jobLines,
     ...moduleRuns.filter((inst) => inst.yS).map((inst) => ({ id: inst.id, libelle: inst.titre, origine: 'module', yS: inst.yS[ysCase] })),
+    { id: 'ia', libelle: 'Gains de l\'intelligence artificielle', origine: 'ia', statut: 'estimé (analyse interne)', nomCourt: 'Gains de l\'IA', yS: aiLevel(P, N, (instruments.find((i) => i.id === 'energie_permis')?.x ?? 0) / 100) },
     { id: 'externe', libelle: 'Chemin yS externe', origine: 'externe', yS: years.map((_, t) => (Number.isFinite(options.yS?.[t]) ? options.yS[t] : 0)) },
   ].filter((l) => l.yS.some((v) => v !== 0) || l.alloc?.some((v) => v !== 0))
   const allocOf = (t) => ysLines.reduce((sum, l) => sum + (l.alloc?.[t] ?? 0), 0)

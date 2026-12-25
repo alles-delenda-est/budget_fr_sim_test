@@ -1,12 +1,14 @@
 // Export « Note de synthèse » (Markdown GFM + données structurées pour l'impression A4).
 // Fonctions pures sans dépendance externe, conformes CSP (vercel.json) et CWE-74 (assainissement URL & cellules).
 
-import { LEVERS, effectiveRampFor } from '../../engine/levers.js'
+import { LEVERS, LEVER_BY_ID, effectiveRampFor, lvtActifs } from '../../engine/levers.js'
 import { SUPPLY_BY_LEVER } from '../../engine/supply.js'
 import { PARAM_BY_ID, resolveParams } from '../../engine/params.js'
 import { HORIZONS, START_YEAR } from '../../engine/project.js'
+import { LVT_MODULE } from '../../engine/lvt-module.js'
 import { APP_VERSION, versionStamp } from '../../version.js'
 import {
+  OWN_CALENDAR_NOTE, yieldInYear, yearlyNote, replacedNote, leverSetting, readerLabels, overrideText,
   fmt,
   leverGroup,
   SUPPLY_CASES,
@@ -28,6 +30,9 @@ import { betaRegimeText, restructuringText, crisisPhrase } from './warnings.js'
 
 const FAMILY_LABELS = {
   recettes: 'Recettes',
+  energie: 'Énergie',
+  patrimoine: 'Successions et fortune',
+  niches: 'Niches fiscales',
   depenses: 'Dépenses',
   prestations: 'Prestations',
 }
@@ -93,6 +98,7 @@ function describeLeverCalendar(lever, x) {
 }
 
 function measureCalendarWithPhasing(lever, x, phasingYears) {
+  if (lever.noteAnnuelle) return 'Entière dès 2027'
   if (lever.id === 'age_legal' || lever.defaultRamp || lever.defaultRampDown) {
     return describeLeverCalendar(lever, x)
   }
@@ -111,16 +117,6 @@ function formatMilestoneTitle(t, N, year, crisisNote = '') {
   if (t === 10 && N > 10) return `${year} (10 ans)`
   if (t === N) return `${year} (Fin)`
   return `${year}`
-}
-
-function formatOverrideValue(v, unit = '') {
-  if (typeof v === 'number' && Number.isFinite(v)) {
-    return `${fmt(v, Math.abs(v) < 1 ? 3 : 2)} ${unit}`.trim()
-  }
-  if (v && typeof v === 'object' && Number.isFinite(v[2070])) {
-    return `2070 : ${fmt(v[2070], 1)} ${unit}`.trim()
-  }
-  return '—'
 }
 
 function milestoneIndices(N) {
@@ -218,6 +214,9 @@ export function buildBriefData({
   lvtScenario = null,
   demandRegime = 'normal',
   endogenousInflation = false,
+  reactions,
+  fossiles,
+  ia,
   targets = null,
   incidence = null,
   warnings = null,
@@ -244,6 +243,7 @@ export function buildBriefData({
   if (demandRegime && demandRegime !== 'normal') {
     dynParts.push(`Régime E4 : ${DEMAND_REGIME_OPTIONS.find((o) => o.id === demandRegime)?.label ?? demandRegime}`)
   }
+  dynParts.push(...readerLabels({ reactions, fossiles, ia }))
   if (endogenousInflation) dynParts.push('Inflation endogène et répercussion TVA actives')
   const dynamicsLabel = dynParts.length ? dynParts.join(' · ') : 'Standards'
 
@@ -285,7 +285,8 @@ export function buildBriefData({
   for (const l of LEVERS) {
     const x = values?.[l.id]
     if (typeof x !== 'number' || !Number.isFinite(x) || x === 0) continue
-    const yieldMd = l.signe * l.rendement(P, x) * x
+    const replaced = replacedNote(l, lvtActifs(lvtScenario?.code), values)
+    const yieldMd = replaced ? 0 : yieldInYear(l, x, P, N) // profil annuel : dernière année de l'horizon
     totalExAnteMd += yieldMd
     if (l.type === 'recette') grossRevMd += yieldMd
     else grossSpendMd += yieldMd
@@ -293,7 +294,7 @@ export function buildBriefData({
     else if (yieldMd < -1e-6) grossNegMd += yieldMd
 
     const fam = FAMILY_LABELS[leverGroup(l)] ?? l.type
-    let status = l.statut
+    let status = replaced ?? (l.noteAnnuelle ? `${l.statut} ; montant de ${START_YEAR + N}, variable selon l'année : ${yearlyNote(l, P)} (Md€, à PIB de 2025)` : l.statut)
     if (l.id === 'ir') status = `${l.statut} ; Effet d'offre de l'IR : ${SUPPLY_BY_LEVER.ir.statut}`
     else if (l.id === 'age_legal') {
       const jn = jobsNote('age_legal', x, P, ysCase)
@@ -306,7 +307,7 @@ export function buildBriefData({
       id: l.id,
       titre: l.titre,
       family: fam,
-      setting: `${fmt(x, Math.abs(x) % 1 ? 1 : 0, { signed: true })} ${l.unite}`,
+      setting: leverSetting(l, x, Math.abs(x) % 1 ? 1 : 0),
       exAnteMd: yieldMd,
       calendar: measureCalendarWithPhasing(l, x, phasingYears),
       status,
@@ -332,6 +333,9 @@ export function buildBriefData({
     })
   }
 
+  // Profil annuel : montant de la dernière année. Les autres mesures restent comptées à plein effet, et on le dit.
+  const annuelles = measures.filter((m) => LEVER_BY_ID[m.id]?.noteAnnuelle && m.exAnteMd !== 0).length
+  const permanent = annuelles === 0 ? 'en régime permanent' : `en ${START_YEAR + N}${measures.length > annuelles ? ' (autres mesures : plein effet)' : ''}`
   const isMixedSignExec = grossPosMd > 0.05 && grossNegMd < -0.05
   const totalAbsEff = Math.abs(grossRevMd) + Math.abs(grossSpendMd)
   const revSharePct = !isMixedSignExec && totalAbsEff > 0.05 ? (Math.abs(grossRevMd) / totalAbsEff) * 100 : null
@@ -343,14 +347,14 @@ export function buildBriefData({
     execPoints.push('Aucun levier budgétaire actif (trajectoire sans mesure nouvelle).')
   } else if (isMixedSignExec) {
     execPoints.push(
-      `Effort statique net en régime permanent : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — paquet mixte : ${fmt(grossPosMd, 1, { signed: true })} Md€ de redressement / ${fmt(grossNegMd, 1, { signed: true })} Md€ d'allègements ou moyens nouveaux.`,
+      `Effort statique net ${permanent} : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — paquet mixte : ${fmt(grossPosMd, 1, { signed: true })} Md€ de redressement / ${fmt(grossNegMd, 1, { signed: true })} Md€ d'allègements ou moyens nouveaux.`,
     )
   } else if (revSharePct !== null) {
     execPoints.push(
-      `Effort statique en régime permanent : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — ${fmt(revSharePct, 0)} % recettes / ${fmt(spendSharePct, 0)} % dépenses et prestations.`,
+      `Effort statique ${permanent} : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (base PIB 2025) — ${fmt(revSharePct, 0)} % recettes / ${fmt(spendSharePct, 0)} % dépenses et prestations.`,
     )
   } else {
-    execPoints.push(`Effort statique net en régime permanent : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (bascule fiscale nette proche de zéro).`)
+    execPoints.push(`Effort statique net ${permanent} : ${fmt(totalExAnteMd, 1, { signed: true })} Md€/an (bascule fiscale nette proche de zéro).`)
   }
 
   if (milestoneTexts) {
@@ -450,6 +454,7 @@ export function buildBriefData({
           sharePct: g.sharePct,
         })),
         lvtShift: incidence.lvtShift,
+        capiNote: incidence.capiNote ?? null,
       }
     : null
 
@@ -464,8 +469,10 @@ export function buildBriefData({
     `Élasticités budgétaires : stabilisateurs ε = ${fmt(P['fisc.eps'], 2)}, offre ε_offre = ${fmt(P['fisc.eps_offre'], 3)}, persistance λ = ${fmt(P['dem.lambda'], 2)}, Okun κ = ${fmt(P['emploi.kappa'], 2)}`,
   ]
   if (overrides && Object.keys(overrides).length > 0) {
-    const ovStr = Object.entries(overrides).map(([k, v]) => `${k} = ${formatOverrideValue(v, PARAM_BY_ID[k]?.unit ?? '')}`).join(' ; ')
-    anchors.push(`Surcharges actives : ${ovStr}`)
+    // Les réactions des mesures absentes du scénario ne pèsent sur rien : elles ne sont pas citées.
+    const ovStr = Object.entries(overrides).filter(([k]) => !k.startsWith('comp.theta.') || (paramIds ?? []).includes(k))
+      .map(([k, v]) => `${k} = ${overrideText(v, PARAM_BY_ID[k]?.unit ?? '')}`).join(' ; ')
+    if (ovStr) anchors.push(`Surcharges actives : ${ovStr}`)
   }
 
   const flaggedParams = (paramIds ?? [])
@@ -492,7 +499,7 @@ export function buildBriefData({
       ysCaseLabel: extractCaseLabel(ysCase),
       ysCaseNote: activeSupply ? `${extractCaseLabel(ysCase)}` : `${extractCaseLabel(ysCase)} (sans effet d'offre actif)`,
       phasingYears,
-      phasingLabel: phasingYears > 1 ? `Progressive sur ${phasingYears} ans (2027–${2026 + phasingYears}, hors calendrier légal)` : 'Immédiate dès 2027 (1 an)',
+      phasingLabel: phasingYears > 1 ? `Progressive sur ${phasingYears} ans (2027–${2026 + phasingYears}, ${OWN_CALENDAR_NOTE})` : `Immédiate dès 2027 (1 an), ${OWN_CALENDAR_NOTE}`,
       frameworkLabel,
       dynamicsLabel,
       pinnedLabel: pinnedScenario ? (pinnedScenario.label?.trim() || 'Scénario A') : null,
@@ -504,6 +511,7 @@ export function buildBriefData({
     milestoneTexts,
     measures,
     totalExAnteMd,
+    permanent,
     trajectory,
     year1Paradox,
     stressResilience,
@@ -545,7 +553,7 @@ export function buildBriefData({
 
 /** Formate la note de synthèse en Markdown GFM propre et assaini. */
 export function formatBriefMarkdown(data) {
-  const { meta, alerts, execPoints, measures, totalExAnteMd, trajectory, year1Paradox, stressResilience, decomposition, subsectors, assumptions } = data
+  const { meta, alerts, execPoints, measures, totalExAnteMd, permanent = 'en régime permanent', trajectory, year1Paradox, stressResilience, decomposition, subsectors, assumptions } = data
   const lines = []
 
   lines.push(`# Note de synthèse — Simulation budgétaire (APU consolidées, Maastricht)`)
@@ -577,7 +585,7 @@ export function formatBriefMarkdown(data) {
     for (const m of measures) {
       lines.push(`| ${mdCell(m.titre)} | ${mdCell(m.family)} | ${mdCell(m.setting)} | ${fmt(m.exAnteMd, 1, { signed: true })} | ${mdCell(m.calendar)} | ${mdCell(m.status)} |`)
     }
-    lines.push(`| **Total ex ante en régime permanent** | | | **${fmt(totalExAnteMd, 1, { signed: true })}** | | |`)
+    lines.push(`| **Total ex ante ${permanent}** | | | **${fmt(totalExAnteMd, 1, { signed: true })}** | | |`)
   }
   lines.push('')
 
@@ -659,6 +667,7 @@ export function formatBriefMarkdown(data) {
       lines.push(`- ${mdCell(`${g.id} — ${g.titre}`)} : ${fmt(g.exAnte, 1, { signed: true })} Md€ ex ante${share} · net APU ${fmt(g.exPost, 1, { signed: true })} Md€`)
     }
   }
+  if (subsectors.incidence?.capiNote) lines.push('', mdCell(subsectors.incidence.capiNote))
   if (subsectors.stageB && subsectors.stageB.deciles?.length > 0) {
     const sb = subsectors.stageB
     lines.push('')

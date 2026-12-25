@@ -133,7 +133,7 @@ describe('buildCsv : module actif', () => {
     const ref = projectScenario({ levers: {}, horizon: 'dixAns' })
     const rows = buildExportRows(r3, ref, EPS, EPS_OFFRE)
     const csv3 = buildCsv({ stamp: 'v', url: 'u', horizonLabel: '10 ans', ysCase: 'central', phasingYears: 3, values: { tva_normal: 3 }, rows })
-    expect(csv3).toContain('Montée en charge des leviers;Progressive sur 3 ans (2027–2029, hors calendrier légal retraites)')
+    expect(csv3).toContain('Montée en charge des leviers;Progressive sur 3 ans (2027–2029, sauf âge légal (calendrier LFSS 2026), économies sur l\'État (6 ans), Équinoxe 2025 (10 ans), successions (2 ans) et capitalisation (entière dès 2027))')
     expect(csv3).toContain('Leviers (étalés sur 3 ans [2027–2029]')
     const csv1 = buildCsv({ stamp: 'v', url: 'u', horizonLabel: '10 ans', ysCase: 'central', phasingYears: 1, values: { tva_normal: 3 }, rows })
     expect(csv1).not.toContain('Montée en charge des leviers')

@@ -38,10 +38,11 @@ const DEFINITIONS = {
   effets_pib: 'Effet durable de +1 unité du levier sur le niveau du PIB, en % ; proportionnel à la taille de la mesure, de signe opposé pour une baisse. '
     + 'offre : heures travaillées et investissement pour les impôts, retour à l\'emploi pour l\'assurance chômage et l\'âge légal, qualifications pour l\'enseignement. '
     + 'emploi : pour les impôts sur le travail, emplois liés à son coût, à ajouter à offre ; null : rien à ajouter. '
-    + 'low, value, high : petite, centrale, grande ampleur. L : années pour atteindre le plein effet ; t0 : années sans aucun effet au début ; l\'effet monte en ligne droite de t0 à L. '
-    + 'Les deux se comptent depuis l\'année d\'entrée en vigueur (debut, selon le sens de la mesure), où l\'effet est nul.',
+    + 'low, value, high : petite, centrale, grande ampleur (si signe_incertain : PIB le plus bas, central, le plus haut). L : années pour atteindre le plein effet ; t0 : années sans aucun effet au début ; l\'effet monte en ligne droite de t0 à L. '
+    + 'Les deux se comptent depuis l\'année d\'entrée en vigueur (debut, selon le sens de la mesure), où l\'effet est nul. '
+    + 'part_assiette (taxes sur les énergies fossiles) : assiette taxée rapportée au PIB, 2025 = 1 ; l\'effet de l\'année est offre × montée en charge (t0, L) × part_assiette.',
   pertes_long_terme: 'Part du rendement d\'un impôt perdue (hausse) ou regagnée (baisse) à long terme sans passer par le PIB, pour +1 et −1 unité : évitement de l\'impôt et, '
-    + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib ; pour la TVA, fraude et pensions et prestations indexées sur les prix. La part varie avec la taille de la mesure, sauf pour l\'impôt sur le revenu.',
+    + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib ; pour la TVA, fraude et pensions et prestations indexées sur les prix ; pour carbone et accise_electricite, consommation réduite et pensions et prestations indexées. null : la mesure ne peut pas aller dans ce sens. La part varie avec la taille de la mesure, sauf pour l\'impôt sur le revenu.',
   restructuration: 'Sans réforme : première année où la restructuration de la dette est forcée (dette au-delà de dette.restructuration.dette, ou emprunts nouveaux à dette.restructuration.taux), '
     + 'avec la prime de risque ordinaire (calme) et si les marchés paniquent (panique) ; null : pas d\'ici 2056. Seuils choisis, non estimés. '
     + 'Après cette année (calme), les intérêts, le solde, les taux et la dette n\'ont plus de sens et valent null ; le PIB et le solde primaire n\'en dépendent pas dans ce modèle.',
@@ -80,13 +81,16 @@ function gdpEffects(P) {
     const cas = ['bas', 'central', 'haut'].map((c) => supplyForCase(id, 1, P, undefined, c))
     const emploi = wedgeEmploymentPerUnit(id, P)
     const [bas, central, haut] = cas.map((c) => c?.sigma ?? 0)
-    const petitDabord = Math.abs(bas) <= Math.abs(haut)
+    const signeIncertain = bas * haut < 0 // aucune direction établie : bas et haut sont alors rangés par le PIB
+    const petitDabord = signeIncertain || Math.abs(bas) <= Math.abs(haut)
     if (!bas && !central && !haut && !emploi) continue
     const debut = (x) => START_YEAR + (effectiveRampFor(lever, x)?.start ?? 1)
     out[id] = {
       unite,
       debut: { hausse: debut(1), baisse: debut(-1) },
       offre: { low: petitDabord ? bas : haut, value: central, high: petitDabord ? haut : bas, L: cas[1]?.L ?? null, t0: cas[1]?.t0 ?? null },
+      ...(lever.assietteSurPib ? { part_assiette: Object.fromEntries(SHARED_YEARS.map((y) => [y, lever.assiette(P, y - START_YEAR)])) } : {}),
+      ...(signeIncertain ? { signe_incertain: true } : {}),
       emploi: emploi && { low: emploi.low, value: emploi.value, high: emploi.high, L: P['emploi.u.lag.coin'], t0: 0 },
     }
   }
@@ -100,7 +104,9 @@ function longRunLosses() {
     const year = SHARED_YEARS.at(-1)
     return -cumul(result, 'comportement', year) / cumul(result, 'leviers', year)
   }
-  return Object.fromEntries(LEVERS.filter((l) => l.type === 'recette').map(({ id }) => [id, { hausse: share(id, 1), baisse: share(id, -1) }]))
+  // Certains leviers ne vont que dans un sens : `null` pour l'autre
+  return Object.fromEntries(LEVERS.filter((l) => l.type === 'recette' && !l.sansMontant && !l.noteAnnuelle)
+    .map(({ id, min, max }) => [id, { hausse: max > 0 ? share(id, 1) : null, baisse: min < 0 ? share(id, -1) : null }]))
 }
 
 /** Contenu du fichier partagé, calculé par le moteur avec les hypothèses par défaut. */

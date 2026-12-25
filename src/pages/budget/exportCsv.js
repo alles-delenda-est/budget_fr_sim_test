@@ -3,7 +3,7 @@
 // UTF-8 avec BOM, fins de ligne CRLF.
 
 import { LEVERS } from '../../engine/levers.js'
-import { decomposeAtYear, rowAt, lastValidIdx } from './helpers.js'
+import { decomposeAtYear, rowAt, lastValidIdx, OWN_CALENDAR_NOTE, replacedNote } from './helpers.js'
 
 const SEP = ';'
 const EOL = '\r\n'
@@ -68,7 +68,7 @@ export function buildExportRows(result, reference, eps, epsOffre) {
  * Contenu complet du CSV (avec BOM) : bloc d'en-tête (version, lien, horizon, cas, variante macro éventuelle, dynamiques avancées, crise de la dette, modules actifs, leviers),
  * ligne vide, tableau. `modules` : [[libellé du module, réglage]] des modules actifs (p. ex. taxe sur la valeur du sol).
  */
-export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, macroLabel = null, stressLabel = null, dynamicsLabel = null, crisisLabel = null, pinnedMeta = null, modules = [], values, rows, columns = COLUMNS }) {
+export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, macroLabel = null, stressLabel = null, dynamicsLabel = null, crisisLabel = null, pinnedMeta = null, modules = [], modulesActifs = [], values, rows, columns = COLUMNS }) {
   const headerRows = [
     [pinnedMeta ? 'Simulateur Budget France : comparaison scénario B vs scénario A' : 'Simulateur Budget France : export du scénario'],
     ['Version', stamp],
@@ -77,7 +77,7 @@ export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, m
     ['Cas des effets d\'offre', ysCase],
   ]
   if (Number.isInteger(phasingYears) && phasingYears > 1) {
-    headerRows.push(['Montée en charge des leviers', `Progressive sur ${phasingYears} ans (2027–${2026 + phasingYears}, hors calendrier légal retraites)`])
+    headerRows.push(['Montée en charge des leviers', `Progressive sur ${phasingYears} ans (2027–${2026 + phasingYears}, ${OWN_CALENDAR_NOTE})`])
   }
   if (macroLabel) headerRows.push(['Hypothèses macroéconomiques', macroLabel])
   if (stressLabel) headerRows.push(['Choc macroéconomique (stress-test)', stressLabel])
@@ -89,8 +89,8 @@ export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, m
   }
   for (const m of modules ?? []) headerRows.push(m.map(String))
   const leverHeading = Number.isInteger(phasingYears) && phasingYears > 1
-    ? `Leviers (étalés sur ${phasingYears} ans [2027–${2026 + phasingYears}], âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033])`
-    : 'Leviers (dès 2027, âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033])'
+    ? `Leviers (étalés sur ${phasingYears} ans [2027–${2026 + phasingYears}], âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l'État sur 6 ans, Équinoxe 2025 sur 10 ans, successions sur 2 ans, capitalisation entière dès 2027)`
+    : 'Leviers (dès 2027, âge légal dès 2028 en hausse [2028–2034] ou 2029 en baisse [2029–2033], économies sur l\'État sur 6 ans, Équinoxe 2025 sur 10 ans, successions sur 2 ans, capitalisation entière dès 2027)'
   headerRows.push([leverHeading])
   const lines = headerRows.map((cells) => cells.map(csvText).join(SEP))
   const active = LEVERS.filter((l) => typeof values?.[l.id] === 'number' && Number.isFinite(values[l.id]) && values[l.id] !== 0)
@@ -98,7 +98,7 @@ export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, m
     const why = modules?.length ? 'Aucun levier actif (modules seuls)' : stressLabel ? 'Aucun levier actif (stress-test macroéconomique seul)' : macroLabel ? 'Aucun levier actif (comparateur macroéconomique seul)' : 'Aucun levier actif (scénario identique à la référence)'
     lines.push(csvText(why))
   }
-  for (const l of active) lines.push([csvText(l.titre), csvNumber(values[l.id], 2), csvText(l.unite)].join(SEP))
+  for (const l of active) lines.push([csvText(l.titre), csvNumber(values[l.id], 2), csvText(l.unite), ...(replacedNote(l, modulesActifs, values) ? [csvText(replacedNote(l, modulesActifs, values))] : [])].join(SEP))
   lines.push('')
   lines.push(columns.map(csvText).join(SEP))
   for (const row of rows) lines.push(row.map((v, i) => (i === 0 ? String(v) : csvNumber(v))).join(SEP))

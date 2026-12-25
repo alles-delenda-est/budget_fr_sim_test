@@ -1,7 +1,8 @@
 // Analyse d'incidence microsimulée (Stage B, policyengine-fr sur 1 180 tranches calibrées ERFS/DGFiP/CCSS + BDF).
 // Fonctions pures lues depuis `microsim-snapshot.json` et `microsim-snapshot.source.json`.
 
-import { LEVERS, LEVER_BY_ID, staticYield } from '../../engine/levers.js'
+import { LVT_MODULE } from '../../engine/lvt-module.js'
+import { LEVERS, LEVER_BY_ID, isReplaced, lvtActifs, staticYield } from '../../engine/levers.js'
 import {
   MICROSIM_COVERED_LEVERS,
   MICROSIM_SNAPSHOT,
@@ -102,7 +103,7 @@ export function computeStageBIncidence({ values = {}, lvtScenario = null, P, sna
 
   for (const lever of LEVERS) {
     const x = Number(values?.[lever.id] ?? 0)
-    if (!Number.isFinite(x) || Math.abs(x) < 1e-9) continue
+    if (!Number.isFinite(x) || Math.abs(x) < 1e-9 || isReplaced(lever, lvtActifs(lvtScenario?.code), values) || (lever.exige && !values?.[lever.exige])) continue
     const yMd = P ? Math.abs(staticYield(lever, x, P)) : Math.abs(x)
     totalAbsExAnte += yMd
     if (MICROSIM_COVERED_LEVERS.includes(lever.id)) {

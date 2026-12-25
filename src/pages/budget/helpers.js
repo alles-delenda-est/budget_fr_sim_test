@@ -1,12 +1,12 @@
 // Fonctions pures de la page « Simulateur budgétaire » (moteur v2) : formats, séries de graphiques,
 // décomposition par cause, filtrage des lignes nulles, paramètres à expliquer. Testées dans helpers.test.js.
 
-import { LEVERS, LEVER_BY_ID, BLOCKS } from '../../engine/levers.js'
+import { LEVERS, LEVER_BY_ID, BLOCKS, isReplaced, replacedBy, staticYield } from '../../engine/levers.js'
 import { PARAM_BY_ID, ESTIMATED_STATUSES, isEstimated } from '../../engine/params.js'
 import { SUPPLY_BY_LEVER, impliedJobs, roundJobs, supplyForCase } from '../../engine/supply.js'
 import { UNEMPLOYMENT_EFFECTS } from '../../engine/unemployment.js'
 import { LVT_SCENARIO_BY_CODE } from '../../engine/lvt-snapshot.js'
-import { MACRO_VARIANT_BY_ID, matchesScenario, NEUTRAL_SCENARIOS } from './presets.js'
+import { MACRO_VARIANT_BY_ID, matchesScenario, NEUTRAL_SCENARIOS, DEFAULT_REACTIONS, DEFAULT_FOSSILES, DEFAULT_IA } from './presets.js'
 import { STRESS_TEST_BY_ID } from './stressTests.js'
 
 const NF = (d) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -63,6 +63,45 @@ export const MICRO_CALIBRATION_OPTIONS = [
   { id: 'off', label: 'Standard Day 1 (θ et m agrégés du catalogue)' },
 ]
 
+export const REACTION_OPTIONS = [
+  { id: 'faibles', label: 'Faibles (bas des fourchettes)' },
+  { id: 'centrales', label: 'Centrales (défaut)' },
+  { id: 'fortes', label: 'Fortes (haut des fourchettes)' },
+]
+
+export const FOSSIL_OPTIONS = [
+  { id: 'actuelles', label: 'Politiques actuelles (−19 % en 2036, défaut)' },
+  { id: 'objectifs', label: 'Objectifs climatiques tenus (−43 % en 2036)' },
+]
+
+export const IA_OPTIONS = [
+  { id: 'non', label: 'Non comptés (défaut)' },
+  { id: 'prudents', label: 'Prudents (+0,6 % de PIB en 2044)' },
+  { id: 'centraux', label: 'Centraux (+1,8 %)' },
+  { id: 'ambitieux', label: 'Ambitieux (+4,0 %)' },
+]
+
+/** Valeur qui remplace celle du catalogue : nombre, ou dernière année d'une série (« 2050 : 0,05 … »). */
+export function overrideText(v, unit = '') {
+  if (typeof v === 'number' && Number.isFinite(v)) return `${fmt(v, Math.abs(v) < 1 ? 3 : 2)} ${unit}`.trim()
+  const annee = v && typeof v === 'object' ? Object.keys(v).map(Number).filter((y) => Number.isFinite(v[y])).sort((a, b) => a - b).at(-1) : undefined
+  return annee === undefined ? '—' : `${annee} : ${fmt(v[annee], Math.abs(v[annee]) < 1 ? 2 : 1)} ${unit}`.trim()
+}
+
+/** Options de lecture qui s'écartent du défaut, en toutes lettres ([] sinon). */
+export const readerLabels = ({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES, ia = DEFAULT_IA } = {}) => [
+  ...(reactions !== DEFAULT_REACTIONS ? [`Réactions des contribuables ${reactions}`] : []),
+  ...(fossiles !== DEFAULT_FOSSILES ? ['Sortie des énergies fossiles conforme aux objectifs climatiques'] : []),
+  ...(ia !== DEFAULT_IA ? [`Gains ${ia} de l'IA comptés, avec et sans mesures`] : []),
+]
+
+/** Montant avant réaction d'une année donnée (0 pour 2026), en Md€, à PIB de 2025 ; constant sauf pour une mesure au profil annuel. */
+export const yieldInYear = (lever, x, P, t) => staticYield(lever, x, P) * (lever.noteAnnuelle ? lever.assiette(P, t) : 1)
+
+/** Montants d'une mesure au profil annuel, en Md€, à PIB de 2025 : « −333 en 2027 ; … ». */
+export const yearlyNote = (lever, P, years = [2027, 2032, 2040, 2056]) =>
+  years.map((y) => `${fmt(yieldInYear(lever, 1, P, y - 2026), 0, { signed: true })} en ${y}`).join(' ; ')
+
 export const PHASING_OPTIONS = [
   { id: 1, label: 'Immédiate dès 2027 (1 an — défaut)' },
   { id: 3, label: 'Progressive sur 3 ans (2027–2029)' },
@@ -84,16 +123,20 @@ export const FISCAL_BENCHMARKS = Object.freeze({
 const TARGET_EPS = 1e-9
 
 /** Pas du curseur d'un levier : 0,5 si l'amplitude est faible, 1 sinon. */
-export const sliderStep = (lever) => (lever.max - lever.min <= 10 ? 0.5 : 1)
+export const sliderStep = (lever) => lever.step ?? (lever.max - lever.min <= 10 ? 0.5 : 1)
 
 /** Groupe d'affichage d'un levier : recettes, dépenses ou prestations (retraites, santé, chômage). */
 export function leverGroup(lever) {
+  if (lever.groupe) return lever.groupe
   if (lever.type === 'recette') return 'recettes'
   return lever.categorie === 'prestations' ? 'prestations' : 'depenses'
 }
 
 export const GROUPS = [
   { id: 'recettes', titre: 'Recettes', aide: 'Impôts et cotisations : relever un taux améliore le solde avant réaction des contribuables.' },
+  { id: 'energie', titre: 'Taxes sur l\'énergie', aide: 'Rendements calculés à partir des volumes de 2025 : aucun chiffre officiel récent. Effets sur l\'activité : voir la fiche de chaque mesure.' },
+  { id: 'patrimoine', titre: 'Successions et fortune', aide: 'Les réactions des contribuables sont mal connues : comparez les réactions faibles et fortes dans les options.' },
+  { id: 'niches', titre: 'Niches fiscales', aide: 'Montants officiels, sans réaction. Les niches se recoupent : ne pas additionner leurs coûts à la légère.' },
   { id: 'depenses', titre: 'Dépenses', aide: 'Fonctions de dépense publique : une baisse améliore le solde avant effets sur l\'activité.' },
   { id: 'prestations', titre: 'Prestations', aide: 'Retraites, santé, assurance chômage : lignes de prestations sociales (sécurité sociale).' },
 ]
@@ -104,6 +147,10 @@ export function groupedLevers() {
 
 /** Valeurs de tous les leviers au minimum ou au maximum (test de robustesse). */
 export const extremeLevers = (which) => Object.fromEntries(LEVERS.map((l) => [l.id, which === 'min' ? l.min : l.max]))
+
+/** Boutons « Tout au minimum / maximum » : la capitalisation, changement de système et non taux, garde le réglage du lecteur. */
+export const extremeChoice = (which, values = {}) =>
+  Object.fromEntries(Object.entries(extremeLevers(which)).map(([id, v]) => [id, LEVER_BY_ID[id].noteAnnuelle ? values[id] ?? 0 : v]))
 
 /** Vrai si au moins un levier actif ou le module LVT OCDE peut ouvrir une fourchette d'offre bas ≠ haut. */
 export function mayHaveSupplySpread(values, lvtSetting = null) {
@@ -303,6 +350,7 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     if (lever?.offsetParam === 'comp.offset.pensions_hautes') behavSuffix = 'retour fiscal hautes pensions (IR/CSG)'
     else if (lever?.offsetParam === 'comp.offset.age_legal') behavSuffix = 'effets de report (autres prestations)'
     else if (lever?.offsetGroup === 'prestations' || id === 'comptes_notionnels' || id === 'comptes_notionnels_ndc') behavSuffix = 'retour fiscal et aides (IR/CSG/ASPA/APL)'
+    else if (lever?.groupe === 'energie') behavSuffix = `consommation réduite${(vB.indexation || vA.indexation) ? ', pensions et prestations indexées sur les prix' : ''}`
     else if (lever?.categorie === 'tva') behavSuffix = `fraude et évitement${(vB.indexation || vA.indexation) ? ', pensions et prestations indexées sur les prix' : ''}`
     else if (lever?.type === 'depense') behavSuffix = 'effets de report (autres prestations)'
     lines.push({ key: `static:${id}`, kind: 'statique', leverId: id, label: `${titre} : effet statique`, montant: vB.exAnte - vA.exAnte })
@@ -325,7 +373,7 @@ export function decomposeAtYear(result, reference, t, eps, epsOffre) {
     offreTotalB += mB
     offreTotalA += mA
     const ySDelta = (lB ? lB.yS[t] : 0) - (lA ? lA.yS[t] : 0)
-    const casText = lB && lA && lB.cas !== lA.cas ? `cas ${lB.cas} vs ${lA.cas}` : `cas ${meta.cas}`
+    const casText = sid === 'ia' ? 'option choisie' : lB && lA && lB.cas !== lA.cas ? `cas ${lB.cas} vs ${lA.cas}` : `cas ${meta.cas}`
     const titre = LEVER_BY_ID[meta.id]?.titre ?? meta.libelle
     // Effet d'offre estimé (IR) : le libellé donne le statut et donc l'origine de l'estimation (littérature ou analyse interne).
     const label = isEstimated(meta.statut) ? `${meta.nomCourt ?? 'Effet d\'offre'} (${casText}) : ${meta.statut}` : `Effet d'offre (${casText}) : ${titre}`
@@ -532,7 +580,8 @@ export function evaluateFiscalTargets(result, P) {
 }
 
 /** Vrai si au moins une ligne d'offre du résultat a un effet non nul dans le cas choisi (sinon bas / central / haut sont sans effet). */
-export const hasSupplyEffect = (result) => result.supply.lignes.some((l) => l.yS.some((v) => Number.isFinite(v) && v !== 0))
+/** Vrai si une mesure a un effet d'offre (les gains de l'IA, comptés aussi sans mesure, n'en sont pas un). */
+export const hasSupplyEffect = (result) => result.supply.lignes.some((l) => l.id !== 'ia' && l.yS.some((v) => Number.isFinite(v) && v !== 0))
 
 /** Retire les lignes nulles (affichées « 0,0 ») : un σ nul dans le cas choisi n'apparaît pas. */
 export const visibleLines = (lines, threshold = HIDE_BELOW) =>
@@ -552,34 +601,60 @@ export function blocksAt(result, reference, t, resultA = null) {
   })
 }
 
+/** Mesures qui gardent leur propre calendrier, quel que soit l'étalement choisi. */
+export const OWN_CALENDAR_NOTE = 'sauf âge légal (calendrier LFSS 2026), économies sur l\'État (6 ans), Équinoxe 2025 (10 ans), successions (2 ans) et capitalisation (entière dès 2027)'
+
+/** Mention affichée quand un module remplace l'impôt que règle un levier. */
+export const REPLACED_NOTE = 'sans effet (impôt remplacé par la taxe sur la valeur du sol)'
+/** Mention d'un levier sans effet, ou null : remplacé par un module, ou par un autre levier actif (impôts sur la fortune). */
+export function replacedNote(lever, modulesActifs, values) {
+  if (lever.exige && !values?.[lever.exige]) return `sans effet sans « ${LEVER_BY_ID[lever.exige].titre} »`
+  const by = replacedBy(lever, modulesActifs, values)
+  if (!by) return null
+  return LEVER_BY_ID[by] ? `sans effet (remplacé par « ${LEVER_BY_ID[by].titre} »)` : REPLACED_NOTE
+}
+
+/** Réglage d'un levier, avec son unité : « +10,0 % », ou « activée » pour une réforme sans dosage. */
+export const leverSetting = (lever, x, decimals = 1) => (lever.interrupteur ? (x > 0 ? 'activée' : 'non') : `${fmt(x, decimals, { signed: true })} ${lever.unite}`)
+
 const SHORT_LEVER_NAMES = {
   tva_normal: 'TVA', tva_tous_taux: 'TVA tous taux', csg: 'CSG', ir: 'IR', is: 'IS', cotis_patronales: 'Cotis.',
   dep_enseignement: 'Éduc.', dep_defense: 'Déf.', dep_ordre_securite: 'Sécu.', dep_affaires_eco: 'Aff. éco.',
   ondam: 'ONDAM', travail_assurance_chomage: 'Chômage', indexation_pensions: 'Pensions', sous_indexation_ciblee: 'Pensions >2k',
-  age_legal: 'Âge légal',
+  age_legal: 'Âge légal', pfu: 'PFU', dmto: 'DMTO', plafond_qf: 'QF', abattement_pensions: 'Abatt. pensions', rgdu: 'Allègements',
+  capitalisation: 'Capitalisation', capi_prelevements: 'Prélèv. capitalisation', energie_permis: 'Permis énergie', carbone: 'Carbone', accise_electricite: 'Électricité', gazole_pro: 'Gazole pro', droits_succession: 'Successions', abattement_succession: 'Abatt. successions',
+  dutreil: 'Dutreil', assurance_vie: 'Assurance-vie', ifi: 'IFI', isf_2017: 'ISF 2017', plancher_100m: 'Minimal 2 %', plancher_2m: 'Minimal 0,5 %',
+  cir: 'CIR', services_domicile: 'Serv. domicile', heures_sup: 'Heures sup.', dons: 'Dons',
+  dep_admin: 'Éco. État', af_deplafonnement: 'AF sans cond.', af_premier_enfant: 'AF 1er enfant', equinoxe: 'Équinoxe',
 }
 
 /** Génère automatiquement un libellé court (≤ 40 car.) pour un scénario épinglé A. */
-export function defaultScenarioLabel({ values = {}, macroId = null, stressId = null, lvt = null } = {}) {
+export function defaultScenarioLabel({ values = {}, macroId = null, stressId = null, lvt = null, reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES, ia = DEFAULT_IA } = {}) {
   const lvtActive = Boolean(lvt && lvt.scenario > 0)
-  const matched = !stressId && NEUTRAL_SCENARIOS.find((sc) => matchesScenario(sc, values, macroId, lvtActive))
+  const choix = [...(reactions !== DEFAULT_REACTIONS ? [`réactions ${reactions}`] : []), ...(fossiles !== DEFAULT_FOSSILES ? ['objectifs climatiques'] : []), ...(ia !== DEFAULT_IA ? [`IA : gains ${ia}`] : [])]
+  const parts = []
+  const matched = choix.length === 0 && !stressId && NEUTRAL_SCENARIOS.find((sc) => matchesScenario(sc, values, macroId, lvtActive))
   if (matched) {
     const t = matched.titre.replace(/\s*\([^)]*\)\s*/g, ' ').trim()
     return t.length <= 40 ? t : `${t.slice(0, 39)}…`
   }
-  const parts = []
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) parts.push(STRESS_TEST_BY_ID[stressId].shortLabel)
   else if (macroId && MACRO_VARIANT_BY_ID[macroId]) parts.push('RESF 2027')
   for (const l of LEVERS) {
     const v = values?.[l.id]
     if (typeof v === 'number' && Number.isFinite(v) && v !== 0) {
-      parts.push(`${SHORT_LEVER_NAMES[l.id] ?? l.titre} ${fmt(v, 1, { signed: true })}`)
+      parts.push(l.interrupteur ? SHORT_LEVER_NAMES[l.id] : `${SHORT_LEVER_NAMES[l.id] ?? l.titre} ${fmt(v, 1, { signed: true })}`)
     }
   }
   if (lvtActive && LVT_SCENARIO_BY_CODE[lvt.scenario]) parts.push(`LVT ${LVT_SCENARIO_BY_CODE[lvt.scenario].id}`)
-  if (parts.length === 0) return 'Scénario A'
-  const head = parts.slice(0, 2).join(', ') + (parts.length > 2 ? ` (+${parts.length - 2})` : '')
-  return head.length <= 40 ? head : `${head.slice(0, 39)}…`
+  if (parts.length === 0 && choix.length === 0) return 'Scénario A'
+  // Un choix de lecture prend la place de la deuxième mesure : c'est lui qui distingue souvent A de B.
+  const max = choix.length ? 1 : 2
+  const suite = choix.length > 1 ? ` [${choix.length} options]` : choix.length ? ` [${choix[0]}]` : ''
+  const head = parts.slice(0, max).join(', ')
+  const fin = (parts.length > max ? ` (+${parts.length - max})` : '') + suite
+  const place = 40 - fin.length // 40 : longueur gardée par le lien de partage
+  return `${head.length <= place ? head : `${head.slice(0, place - 1)}…`}${fin}`.trim()
 }
 
 /** Vrai si deux configurations de scénarios (leviers, cas, macro, stress-test, LVT, régime, inflation, étalement) coïncident. */
@@ -592,6 +667,9 @@ export function scenariosEqual(a, b) {
   if (Boolean(a.endogenousInflation) !== Boolean(b.endogenousInflation)) return false
   if ((a.microCalibration ?? 'off') !== (b.microCalibration ?? 'off')) return false
   if ((a.phasingYears ?? 1) !== (b.phasingYears ?? 1)) return false
+  if ((a.reactions ?? DEFAULT_REACTIONS) !== (b.reactions ?? DEFAULT_REACTIONS)) return false
+  if ((a.ia ?? DEFAULT_IA) !== (b.ia ?? DEFAULT_IA)) return false
+  if ((a.fossiles ?? DEFAULT_FOSSILES) !== (b.fossiles ?? DEFAULT_FOSSILES)) return false
   const lvtA = a.lvt?.scenario > 0 ? `${a.lvt.scenario}:${a.lvt.ocde ? 1 : 0}` : '0'
   const lvtB = b.lvt?.scenario > 0 ? `${b.lvt.scenario}:${b.lvt.ocde ? 1 : 0}` : '0'
   if (lvtA !== lvtB) return false
@@ -613,6 +691,14 @@ export function moduleBlockRows(result, t, moduleId) {
 }
 
 /** Identifiants de paramètres à expliquer pour les leviers actifs, les effets d'offre, un comparateur macroéconomique ou un stress-test. */
+/** Paramètres d'assiette et de calendrier de réaction d'un levier (énergie, successions, fortune). */
+export const leverBaseParams = (l) => [
+  ...(l.theta?.progressif ? ['comp.energie.part_an1', 'comp.energie.annees'] : []),
+  ...(l.assietteSurPib ? ['assiette.fossile'] : []),
+  ...(PARAM_BY_ID[`assiette.erosion.${l.id}`] ? [`assiette.erosion.${l.id}`] : []),
+  ...(l.groupe === 'patrimoine' && l.assiette && !PARAM_BY_ID[`assiette.erosion.${l.id}`] ? ['assiette.dmtg.derive'] : []),
+]
+
 export function paramIdsFor(values, result, macroId = null, stressId = null) {
   const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.taux_base', 'dette.beta', 'dette.seuil_prime', 'dette.beta_credible',
     'dette.taux_max', 'dette.restructuration.dette', 'dette.restructuration.taux',
@@ -620,14 +706,17 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
   if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) ids.push(...MACRO_VARIANT_BY_ID[macroId].paramIds)
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) ids.push(...STRESS_TEST_BY_ID[stressId].paramIds)
   for (const l of LEVERS) {
-    if (!values?.[l.id]) continue
+    if (!values?.[l.id] || isReplaced(l, null, values)) continue
     if (l.rendParams) ids.push(...l.rendParams)
     else if (PARAM_BY_ID[`rend.${l.id}`]) ids.push(`rend.${l.id}`)
     if (l.theta) ids.push(l.theta.id, ...(l.theta.form === 'constante' ? [] : [l.theta.tau0]))
+    ids.push(...leverBaseParams(l))
+    if (l.theta?.asymBaisse) ids.push(l.theta.asymBaisse)
     if (l.offsetParam) ids.push(l.offsetParam)
     if (l.offsetGroup === 'prestations') ids.push('comp.offset.prestations')
     if (l.categorie) ids.push(`dem.m.${l.categorie}`)
-    if (l.categorie === 'tva' && !result?.endogenousInflation) ids.push('comp.offset.tva_indexation')
+    if (typeof l.prix === 'string') ids.push(l.prix)
+    if (l.prix && !result?.endogenousInflation) ids.push('comp.offset.tva_indexation')
     const reg = SUPPLY_BY_LEVER[l.id]
     if (reg) ids.push(...(reg.sigma ? [reg.sigma] : reg.sigmaParams), reg.L, reg.t0)
     if (reg?.emplois) ids.push(reg.emplois)
@@ -636,6 +725,7 @@ export function paramIdsFor(values, result, macroId = null, stressId = null) {
   for (const line of result?.supply?.lignes ?? []) {
     const reg = SUPPLY_BY_LEVER[line.id]
     if (reg) ids.push(...(reg.sigma ? [reg.sigma] : reg.sigmaParams), reg.L, reg.t0)
+    if (line.id === 'ia') ids.push(...Object.keys(PARAM_BY_ID).filter((id) => id.startsWith('ia.')))
   }
   if (result?.demandRegime && result.demandRegime !== 'normal') {
     ids.push('dem.recession.mult_depenses', 'dem.recession.mult_prestations', 'dem.recession.mult_impots')
@@ -689,7 +779,7 @@ export const isFlagged = (status) => FLAGGED_STATUSES.includes(status)
 export function paramRange(q) {
   const v = (x) => (typeof x === 'number' ? fmt(x, Math.abs(x) < 1 ? 3 : 2) : null)
   const central = v(q.value)
-  if (central === null) return ''
+  if (central === null) return q.value && typeof q.value === 'object' ? overrideText(q.value, q.unit) : '' // série : dernière année
   const lo = v(q.low)
   const hi = v(q.high)
   const range = lo !== null && hi !== null && (q.low !== q.value || q.high !== q.value) ? ` (bas ${lo} / haut ${hi})` : ''

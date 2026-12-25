@@ -76,9 +76,14 @@ function firstNonFinite(o, path = 'result', seen = new Set()) {
 const TOTAL_FIELDS = ['gdp', 'debt', 'debtRatio', 'balanceRatio', 'interest', 'avgRate', 'unemployment']
 const isFiniteOrNull = (v) => v === null || (typeof v === 'number' && Number.isFinite(v))
 const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b))
-const revenueLevers = LEVERS.filter((l) => l.type === 'recette')
+// Impôts sur la fortune : ils se remplacent l'un l'autre, testés dans nouveaux-impots.test.js
+const revenueLevers = LEVERS.filter((l) => l.type === 'recette' && !l.nonLineaire && !l.remplacePar && !l.sansMontant && !l.noteAnnuelle)
 const balanceUpLevers = LEVERS.filter((l) => l.signe > 0)
-const balanceDownLevers = LEVERS.filter((l) => l.signe < 0)
+// Refonte des allègements : le coût ne suit pas une ligne droite (une petite réforme rapporte), testée dans mesures-france-2040.test.js
+const balanceDownLevers = LEVERS.filter((l) => l.signe < 0 && !l.nonLineaire)
+/** Lien partagé : une mesure au coût non linéaire se cale sur son cran le plus proche. */
+const fromLink = (l, x) => (l.nonLineaire || l.interrupteur ? Math.round(x / l.step) * l.step : x)
+const linearLevers = LEVERS.filter((l) => !l.nonLineaire)
 
 describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
   // ================= Valeurs extrêmes =================
@@ -101,11 +106,12 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
       c.info = { levers, horizon }
       const r = projectScenario({ levers, horizon, ysCase: pick(rng, CASES) })
       for (const row of r.total) {
-        expect(row.debtRatio, `debtRatio ${row.year}`).toBeGreaterThanOrEqual(0)
+        // Sur 30 ans, presque tous les impôts relevés ensemble effacent la dette et créent un avoir net (dette négative)
+        if (horizon !== 'trenteAns') expect(row.debtRatio, `debtRatio ${row.year}`).toBeGreaterThanOrEqual(0)
         // Bande de la spécification : 0 à 1000 % du PIB jusqu'à 2040. Sur 30 ans avec tous les leviers tirés au hasard, la dette peut
         // exploser (effet boule de neige : 1055 % en 2055 avec la graine 20261120, cas 14 ; 3033 % en 2056 avec la graine 102, cas 7,
         // après les effets d'offre fiscaux). Ce n'est pas un défaut du moteur : sur cet horizon, on vérifie seulement que la dette
-        // reste finie et positive (le test 01 couvre déjà les valeurs non finies).
+        // reste finie (le test 01 couvre déjà les valeurs non finies).
         if (horizon === 'trenteAns') expect(Number.isFinite(row.debtRatio), `debtRatio fini ${row.year}`).toBe(true)
         else expect(row.debtRatio, `debtRatio ${row.year}`).toBeLessThanOrEqual(10)
         for (const k of ['avgRate', 'newRate']) {
@@ -149,7 +155,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
         const raw = pick(rng, ['1e9', '-1e9', 'NaN', 'Infinity', '-Infinity', 'abc', '', '  ', String(uniform(rng, l.min * 3, l.max * 3)), '0', '-0', '1e-9'])
         q.set(l.id, raw)
         const x = raw.trim() === '' ? NaN : Number(raw)
-        if (Number.isFinite(x)) { const v = clampLever(l, x); if (v !== 0) expected[l.id] = v }
+        if (Number.isFinite(x)) { const v = fromLink(l, clampLever(l, x)); if (v !== 0) expected[l.id] = v }
       }
       q.set('zzz', '3'); q.set('h', 'nope'); q.set('cas', 'extreme')
       c.info = { query: q.toString() }
@@ -286,7 +292,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
     const cases = []
     forCases('09-collecte', BASE_SEED + 9, 120, (rng, c) => {
       const base = randomLevers(rng, { density: 0.4 })
-      const l = pick(rng, LEVERS)
+      const l = pick(rng, LEVERS.filter((x) => !x.interrupteur)) // une réforme sans dosage n'a pas de petit pas
       const step = 1e-3 * (l.max - l.min)
       const x0 = clampLever(l, base[l.id] ?? uniform(rng, l.min, l.max))
       const x1 = x0 + step <= l.max ? x0 + step : x0 - step
@@ -345,7 +351,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
 
   it('12 [seed +12] linéarité des étalons statiques : linéaire pour les leviers symétriques, positivement homogène par branche pour les leviers asymétriques (age_legal)', () => {
     forCases('12', BASE_SEED + 12, 200, (rng, c) => {
-      const l = pick(rng, LEVERS)
+      const l = pick(rng, linearLevers)
       const x = uniform(rng, l.min, l.max)
       const k = l.asymmetric ? uniform(rng, 0, 5) : uniform(rng, -5, 5)
       c.info = { lever: l.id, x, k }
@@ -395,7 +401,7 @@ describe(`tests aléatoires (graine de base ${BASE_SEED})`, () => {
       const s = { values, horizon: pick(rng, HORIZON_IDS), ysCase: pick(rng, CASES) }
       c.info = s
       const back = decodeScenario(encodeScenario(s))
-      const expected = { ...s, values: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== 0)) }
+      const expected = { ...s, values: Object.fromEntries(Object.entries(values).map(([id, v]) => [id, fromLink(LEVER_BY_ID[id], v)]).filter(([, v]) => v !== 0)) }
       expect(back.horizon).toBe(expected.horizon)
       expect(back.ysCase).toBe(expected.ysCase)
       expect(Object.keys(back.values).sort()).toEqual(Object.keys(expected.values).sort())

@@ -205,8 +205,8 @@ export default function IntroPage({ navigateTo }) {
           >
             <h3>Simulateur Budget</h3>
             <p>
-              <strong>{LEVERS.length} leviers actifs</strong> répartis en trois groupes (recettes, dépenses par fonction
-              COFOG, prestations sociales), montée en charge sur 1, 3 ou 5 ans, repères européens (solde primaire
+              <strong>{LEVERS.length} leviers actifs</strong> répartis en six groupes (recettes, énergie, successions et
+              fortune, niches fiscales, dépenses par fonction, prestations sociales), montée en charge sur 1, 3 ou 5 ans, repères européens (solde primaire
               stabilisant, seuil −3 % et règle UE de dépense nette 2026–2029), comparateur A vs B, faisceau d&apos;offre,
               répartition « Qui paie ? », 4 stress-tests macroéconomiques, export CSV et note de synthèse Markdown / PDF.
             </p>

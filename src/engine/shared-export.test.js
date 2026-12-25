@@ -27,6 +27,7 @@ describe('fichier partagé des hypothèses économiques', () => {
     for (const { lever } of SUPPLY_EFFECTS) expect(FILE.effets_pib).toHaveProperty(lever)
     for (const [id, e] of Object.entries(FILE.effets_pib)) {
       expect(e.unite).toBe(LEVER_BY_ID[id].unite)
+      if (e.signe_incertain) { expect(e.offre.low).toBeLessThan(0); expect(e.offre.high).toBeGreaterThan(0); continue }
       for (const canal of [e.offre, e.emploi].filter(Boolean)) {
         expect(Math.abs(canal.low)).toBeLessThanOrEqual(Math.abs(canal.value))
         expect(Math.abs(canal.value)).toBeLessThanOrEqual(Math.abs(canal.high))
@@ -63,7 +64,7 @@ describe('fichier partagé des hypothèses économiques', () => {
     expect(p.ir.baisse).toBeCloseTo(0.10, 6)
     expect(p.csg.hausse).toBeCloseTo(0.0575, 4)
     expect(p.is.hausse).toBeGreaterThan(2 * p.is.baisse) // une baisse d'IS fait revenir moins de bénéfices qu'une hausse n'en fait partir
-    for (const [id, { hausse, baisse }] of Object.entries(p)) for (const v of [hausse, baisse]) {
+    for (const [id, { hausse, baisse }] of Object.entries(p)) for (const v of [hausse, baisse].filter((x) => x !== null)) {
       expect(v, id).toBeGreaterThanOrEqual(0)
       expect(v, id).toBeLessThan(1)
     }
