@@ -2,8 +2,8 @@
 // le téléchargement lui-même est dans downloadCsv. Format pour Excel français : séparateur « ; », virgule décimale,
 // UTF-8 avec BOM, fins de ligne CRLF.
 
-import { LEVERS, isReplaced } from '../../engine/levers.js'
-import { decomposeAtYear, rowAt, lastValidIdx, OWN_CALENDAR_NOTE, REPLACED_NOTE } from './helpers.js'
+import { LEVERS } from '../../engine/levers.js'
+import { decomposeAtYear, rowAt, lastValidIdx, OWN_CALENDAR_NOTE, replacedNote } from './helpers.js'
 
 const SEP = ';'
 const EOL = '\r\n'
@@ -98,7 +98,7 @@ export function buildCsv({ stamp, url, horizonLabel, ysCase, phasingYears = 1, m
     const why = modules?.length ? 'Aucun levier actif (modules seuls)' : stressLabel ? 'Aucun levier actif (stress-test macroéconomique seul)' : macroLabel ? 'Aucun levier actif (comparateur macroéconomique seul)' : 'Aucun levier actif (scénario identique à la référence)'
     lines.push(csvText(why))
   }
-  for (const l of active) lines.push([csvText(l.titre), csvNumber(values[l.id], 2), csvText(l.unite), ...(isReplaced(l, modulesActifs) ? [csvText(REPLACED_NOTE)] : [])].join(SEP))
+  for (const l of active) lines.push([csvText(l.titre), csvNumber(values[l.id], 2), csvText(l.unite), ...(replacedNote(l, modulesActifs, values) ? [csvText(replacedNote(l, modulesActifs, values))] : [])].join(SEP))
   lines.push('')
   lines.push(columns.map(csvText).join(SEP))
   for (const row of rows) lines.push(row.map((v, i) => (i === 0 ? String(v) : csvNumber(v))).join(SEP))

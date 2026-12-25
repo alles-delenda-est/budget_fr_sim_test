@@ -2,7 +2,7 @@
 // Aucun programme partisan ; les comparateurs macroéconomiques (RESF 2027) ne sont jamais des cibles (note de modèle §1.2).
 
 import { LEVERS } from '../../engine/levers.js'
-import { PARAM_BY_ID } from '../../engine/params.js'
+import { PARAMS, PARAM_BY_ID } from '../../engine/params.js'
 
 /**
  * Variantes macroéconomiques (comparateurs, jamais des cibles).
@@ -33,6 +33,22 @@ export const MACRO_VARIANTS = [
 export const MACRO_VARIANT_BY_ID = Object.fromEntries(MACRO_VARIANTS.map((v) => [v.id, v]))
 
 /** Renvoie les remplacements de paramètres d'une variante macroéconomique valide, ou undefined. */
+// Choix du lecteur sur des hypothèses contestées : ampleur des réactions (tous les comp.theta.*) et sortie des énergies fossiles.
+export const DEFAULT_REACTIONS = 'centrales'
+export const DEFAULT_FOSSILES = 'actuelles'
+export const REACTIONS = ['faibles', DEFAULT_REACTIONS, 'fortes']
+export const FOSSILES = [DEFAULT_FOSSILES, 'objectifs']
+/** Remplacements de paramètres pour ces deux choix, ou undefined au défaut. */
+export function readerOverrides({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES } = {}) {
+  const bound = { faibles: 'low', fortes: 'high' }[reactions]
+  const out = {}
+  if (bound) for (const p of PARAMS) if (p.id.startsWith('comp.theta.') && Number.isFinite(p[bound])) out[p.id] = p[bound]
+  if (fossiles === 'objectifs') out['assiette.fossile'] = PARAM_BY_ID['assiette.fossile'].low
+  return Object.keys(out).length ? out : undefined
+}
+/** Réunit des jeux de remplacements ; undefined si tous sont vides. */
+export const mergeOverrides = (...sets) => (sets.some(Boolean) ? Object.assign({}, ...sets) : undefined)
+
 export function overridesForMacro(macroId) {
   return macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId) ? MACRO_VARIANT_BY_ID[macroId].overrides : undefined
 }

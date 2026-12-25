@@ -78,6 +78,26 @@ export const SUPPLY_EFFECTS = [
   { lever: 'csg', libelle: 'CSG : effet d\'offre',
     sigmaParams: ['offre.e_L', 'offre.csg.part_actifs', 'offre.csg.assiette', 'offre.csg.part_deductible', 'offre.csg.tmi_salarie', 'comp.coin.part_nette'], L: 'offre.lag.csg', t0: 'offre.t0.csg',
     sigmaFn: 'csg', propre: (P) => P['comp.tau0.csg'] * P['rend.csg'] },
+  // Nouveaux impôts et niches : σ choisis, faute d'estimation publiée (docs/nouveaux-impots.md)
+  ...[
+    ['carbone', 'Taxe carbone', 'energie'],
+    ['accise_electricite', 'Accise sur l\'électricité', 'energie_autres'],
+    ['gazole_pro', 'Tarifs réduits sur le gazole', 'energie_autres'],
+    ['droits_succession', 'Droits de succession', 'patrimoine'],
+    ['abattement_succession', 'Abattement sur les successions', 'patrimoine'],
+    ['dutreil', 'Pacte Dutreil', 'patrimoine'],
+    ['assurance_vie', 'Assurance-vie transmise', 'patrimoine'],
+    ['ifi', 'IFI', 'patrimoine'],
+    ['isf_2017', 'ISF de 2017', 'isf_2017'],
+    ['plancher_100m', 'Impôt minimal de 2 %', 'plancher_100m'],
+    ['plancher_2m', 'Impôt minimal de 0,5 %', 'patrimoine'],
+    ['cir', 'Crédit d\'impôt recherche', 'cir'],
+    ['services_domicile', 'Services à domicile', 'niches'],
+    ['heures_sup', 'Heures supplémentaires', 'niches'],
+  ].map(([lever, nom, lag]) => ({
+    lever, libelle: `${nom} : effet sur l'activité`, nomCourt: 'Effet sur le PIB', statut: 'estimé (analyse interne)',
+    sigma: `offre.sigma.${lever}`, L: `offre.lag.${lag}`, t0: 'offre.t0.nouveaux_impots',
+  })),
 ]
 export const SUPPLY_BY_LEVER = Object.fromEntries(SUPPLY_EFFECTS.map((e) => [e.lever, e]))
 

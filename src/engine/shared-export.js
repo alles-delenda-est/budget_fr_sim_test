@@ -38,7 +38,7 @@ const DEFINITIONS = {
   effets_pib: 'Effet durable de +1 unité du levier sur le niveau du PIB, en % ; proportionnel à la taille de la mesure, de signe opposé pour une baisse. '
     + 'offre : heures travaillées et investissement pour les impôts, retour à l\'emploi pour l\'assurance chômage et l\'âge légal, qualifications pour l\'enseignement. '
     + 'emploi : pour les impôts sur le travail, emplois liés à son coût, à ajouter à offre ; null : rien à ajouter. '
-    + 'low, value, high : petite, centrale, grande ampleur. L : années pour atteindre le plein effet ; t0 : années sans aucun effet au début ; l\'effet monte en ligne droite de t0 à L. '
+    + 'low, value, high : petite, centrale, grande ampleur (si signe_incertain : PIB le plus bas, central, le plus haut). L : années pour atteindre le plein effet ; t0 : années sans aucun effet au début ; l\'effet monte en ligne droite de t0 à L. '
     + 'Les deux se comptent depuis l\'année d\'entrée en vigueur (debut, selon le sens de la mesure), où l\'effet est nul.',
   pertes_long_terme: 'Part du rendement d\'un impôt perdue (hausse) ou regagnée (baisse) à long terme sans passer par le PIB, pour +1 et −1 unité : évitement de l\'impôt et, '
     + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib ; pour la TVA, fraude et pensions et prestations indexées sur les prix. null : la mesure ne peut pas aller dans ce sens. La part varie avec la taille de la mesure, sauf pour l\'impôt sur le revenu.',
@@ -80,13 +80,15 @@ function gdpEffects(P) {
     const cas = ['bas', 'central', 'haut'].map((c) => supplyForCase(id, 1, P, undefined, c))
     const emploi = wedgeEmploymentPerUnit(id, P)
     const [bas, central, haut] = cas.map((c) => c?.sigma ?? 0)
-    const petitDabord = Math.abs(bas) <= Math.abs(haut)
+    const signeIncertain = bas * haut < 0 // aucune direction établie : bas et haut sont alors rangés par le PIB
+    const petitDabord = signeIncertain || Math.abs(bas) <= Math.abs(haut)
     if (!bas && !central && !haut && !emploi) continue
     const debut = (x) => START_YEAR + (effectiveRampFor(lever, x)?.start ?? 1)
     out[id] = {
       unite,
       debut: { hausse: debut(1), baisse: debut(-1) },
       offre: { low: petitDabord ? bas : haut, value: central, high: petitDabord ? haut : bas, L: cas[1]?.L ?? null, t0: cas[1]?.t0 ?? null },
+      ...(signeIncertain ? { signe_incertain: true } : {}),
       emploi: emploi && { low: emploi.low, value: emploi.value, high: emploi.high, L: P['emploi.u.lag.coin'], t0: 0 },
     }
   }

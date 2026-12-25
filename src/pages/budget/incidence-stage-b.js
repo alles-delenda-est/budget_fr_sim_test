@@ -2,7 +2,7 @@
 // Fonctions pures lues depuis `microsim-snapshot.json` et `microsim-snapshot.source.json`.
 
 import { LVT_MODULE } from '../../engine/lvt-module.js'
-import { LEVERS, LEVER_BY_ID, isReplaced, staticYield } from '../../engine/levers.js'
+import { LEVERS, LEVER_BY_ID, isReplaced, lvtActifs, staticYield } from '../../engine/levers.js'
 import {
   MICROSIM_COVERED_LEVERS,
   MICROSIM_SNAPSHOT,
@@ -103,7 +103,7 @@ export function computeStageBIncidence({ values = {}, lvtScenario = null, P, sna
 
   for (const lever of LEVERS) {
     const x = Number(values?.[lever.id] ?? 0)
-    if (!Number.isFinite(x) || Math.abs(x) < 1e-9 || isReplaced(lever, lvtScenario ? [LVT_MODULE.id] : [])) continue
+    if (!Number.isFinite(x) || Math.abs(x) < 1e-9 || isReplaced(lever, lvtActifs(lvtScenario?.code), values)) continue
     const yMd = P ? Math.abs(staticYield(lever, x, P)) : Math.abs(x)
     totalAbsExAnte += yMd
     if (MICROSIM_COVERED_LEVERS.includes(lever.id)) {

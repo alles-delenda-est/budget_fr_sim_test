@@ -91,7 +91,15 @@ hand, and with tests that pin the central values.
   still holds alone: housing, dismissal rules, energy, immigration, AI gains and the switch to funded pensions. Once those
   have moved, its packages can be links into this simulator.
 
+- Tax bases do not all follow GDP (25 Dec 2026). Energy, inheritance, wealth and tax-break levers needed bases that shrink
+  (fossil fuels) or grow faster (inheritances). For these taxes the evidence is good on revenue before reactions and weak on
+  everything after, so the reader picks the strength of reactions rather than being handed one number.
+
 ## Open questions
+
+- The no-reform path assumes fuel-tax receipts keep pace with GDP. Official work says they fade (about one point of GDP by 2050
+  if climate targets are met). Leaving that out flatters the path; adding it changes all three models, so the owner decides.
+- The 2 % minimum tax on very large fortunes: 60 % lost to reactions is a placeholder between two camps, not a finding.
 
 - Income tax sits near break-even: a cut recovers about 90 % of its cost, and the sign flips within the range. The
   effect stays above Mésange's because our lever raises marginal rates, not one flat average rate.

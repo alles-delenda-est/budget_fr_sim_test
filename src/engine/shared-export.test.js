@@ -27,6 +27,7 @@ describe('fichier partagé des hypothèses économiques', () => {
     for (const { lever } of SUPPLY_EFFECTS) expect(FILE.effets_pib).toHaveProperty(lever)
     for (const [id, e] of Object.entries(FILE.effets_pib)) {
       expect(e.unite).toBe(LEVER_BY_ID[id].unite)
+      if (e.signe_incertain) { expect(e.offre.low).toBeLessThan(0); expect(e.offre.high).toBeGreaterThan(0); continue }
       for (const canal of [e.offre, e.emploi].filter(Boolean)) {
         expect(Math.abs(canal.low)).toBeLessThanOrEqual(Math.abs(canal.value))
         expect(Math.abs(canal.value)).toBeLessThanOrEqual(Math.abs(canal.high))
