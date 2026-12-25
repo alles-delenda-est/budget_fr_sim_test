@@ -8,7 +8,7 @@ import { HORIZONS, START_YEAR } from '../../engine/project.js'
 import { LVT_MODULE } from '../../engine/lvt-module.js'
 import { APP_VERSION, versionStamp } from '../../version.js'
 import {
-  OWN_CALENDAR_NOTE, replacedNote, leverSetting, readerLabels,
+  OWN_CALENDAR_NOTE, replacedNote, leverSetting, readerLabels, overrideText,
   fmt,
   leverGroup,
   SUPPLY_CASES,
@@ -116,16 +116,6 @@ function formatMilestoneTitle(t, N, year, crisisNote = '') {
   if (t === 10 && N > 10) return `${year} (10 ans)`
   if (t === N) return `${year} (Fin)`
   return `${year}`
-}
-
-function formatOverrideValue(v, unit = '') {
-  if (typeof v === 'number' && Number.isFinite(v)) {
-    return `${fmt(v, Math.abs(v) < 1 ? 3 : 2)} ${unit}`.trim()
-  }
-  if (v && typeof v === 'object' && Number.isFinite(v[2070])) {
-    return `2070 : ${fmt(v[2070], 1)} ${unit}`.trim()
-  }
-  return '—'
 }
 
 function milestoneIndices(N) {
@@ -474,8 +464,10 @@ export function buildBriefData({
     `Élasticités budgétaires : stabilisateurs ε = ${fmt(P['fisc.eps'], 2)}, offre ε_offre = ${fmt(P['fisc.eps_offre'], 3)}, persistance λ = ${fmt(P['dem.lambda'], 2)}, Okun κ = ${fmt(P['emploi.kappa'], 2)}`,
   ]
   if (overrides && Object.keys(overrides).length > 0) {
-    const ovStr = Object.entries(overrides).map(([k, v]) => `${k} = ${formatOverrideValue(v, PARAM_BY_ID[k]?.unit ?? '')}`).join(' ; ')
-    anchors.push(`Surcharges actives : ${ovStr}`)
+    // Les réactions des mesures absentes du scénario ne pèsent sur rien : elles ne sont pas citées.
+    const ovStr = Object.entries(overrides).filter(([k]) => !k.startsWith('comp.theta.') || (paramIds ?? []).includes(k))
+      .map(([k, v]) => `${k} = ${overrideText(v, PARAM_BY_ID[k]?.unit ?? '')}`).join(' ; ')
+    if (ovStr) anchors.push(`Surcharges actives : ${ovStr}`)
   }
 
   const flaggedParams = (paramIds ?? [])

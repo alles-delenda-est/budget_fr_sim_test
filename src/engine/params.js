@@ -564,7 +564,7 @@ const rend = [
     'Part de la taxe carbone payée d\'abord par les ménages.'),
   p('incid.electricite.part_menages', 0.54, null, null, 'part', 'Calcul : environ 150 TWh sur 280 taxés', 'estimé (analyse interne)',
     'Part de l\'accise sur l\'électricité payée d\'abord par les ménages.'),
-  p('offre.sigma.carbone', -0.0038, -0.0075, -0.0023, '% du PIB (niveau) par €/tCO₂', 'OFCE (ThreeME, 2026) et CAE (Note 80, 2023) : sans redistribution, une taxe carbone d\'un point de PIB coûte 0,4 à 1 % de PIB (docs/nouveaux-impots.md)', 'estimé (analyse interne)',
+  p('offre.sigma.carbone', -0.0038, -0.0075, -0.0023, '% du PIB (niveau) par €/tCO₂', 'OFCE (ThreeME, 2026) et CAE (Note 80, 2023) : sans redistribution, une taxe carbone d\'un point de PIB coûte 0,4 à 1,3 % de PIB, 0,7 au centre (docs/nouveaux-impots.md)', 'estimé (analyse interne)',
     'Effet de long terme sur le PIB. Un choix raisonné, pas une estimation publiée.'),
   p('offre.sigma.accise_electricite', -0.007, -0.0099, -0.0042, '% du PIB (niveau) par €/MWh', 'Même rapport que pour la taxe carbone (docs/nouveaux-impots.md)', 'estimé (analyse interne)',
     'Effet de long terme sur le PIB. Un choix raisonné, pas une estimation publiée.'),

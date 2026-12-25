@@ -41,11 +41,11 @@ export const DEFAULT_IA = 'non'
 export const IA = [DEFAULT_IA, 'prudents', 'centraux', 'ambitieux']
 export const REACTIONS = ['faibles', DEFAULT_REACTIONS, 'fortes']
 export const FOSSILES = [DEFAULT_FOSSILES, 'objectifs']
-/** Remplacements de paramètres pour ces choix, ou undefined au défaut. */
+/** Remplacements de paramètres pour ces choix, ou undefined au défaut. La CSG n'en fait pas partie : sa réaction vient de la microsimulation. */
 export function readerOverrides({ reactions = DEFAULT_REACTIONS, fossiles = DEFAULT_FOSSILES, ia = DEFAULT_IA } = {}) {
   const bound = { faibles: 'low', fortes: 'high' }[reactions]
   const out = {}
-  if (bound) for (const p of PARAMS) if (p.id.startsWith('comp.theta.') && Number.isFinite(p[bound])) out[p.id] = p[bound]
+  if (bound) for (const p of PARAMS) if (p.id.startsWith('comp.theta.') && p.id !== 'comp.theta.csg' && Number.isFinite(p[bound])) out[p.id] = p[bound]
   if (fossiles === 'objectifs') out['assiette.fossile'] = PARAM_BY_ID['assiette.fossile'].low
   const pointe = { prudents: 'low', centraux: 'value', ambitieux: 'high' }[ia]
   if (pointe) Object.assign(out, { 'ia.actif': 1, 'ia.pointe': PARAM_BY_ID['ia.pointe'][pointe] })
