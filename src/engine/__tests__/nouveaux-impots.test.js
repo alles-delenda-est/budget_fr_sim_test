@@ -136,6 +136,9 @@ describe('choix du lecteur', () => {
   it('nom proposé pour le scénario A : la mesure, puis le choix de lecture', () => {
     expect(defaultScenarioLabel({ values: { plancher_100m: 1 }, reactions: 'fortes' })).toBe('Minimal 2 % [réactions fortes]')
     expect(defaultScenarioLabel({ values: { plancher_100m: 1 } })).toBe('Minimal 2 %')
+    const long = defaultScenarioLabel({ values: Object.fromEntries(LEVERS.map((l) => [l.id, l.max])), reactions: 'fortes', fossiles: 'objectifs' })
+    expect(long.length).toBeLessThanOrEqual(40) // au-delà, le lien de partage le couperait
+    expect(long).toMatch(/\(\+\d+\) \[2 options\]$/)
   })
   it('réglages en toutes lettres et choix cités dans la note', () => {
     expect(leverSetting(LEVER_BY_ID.isf_2017, 1)).toBe('activée')
