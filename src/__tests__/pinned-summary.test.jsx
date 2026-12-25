@@ -14,7 +14,7 @@ describe('résumé du scénario épinglé', () => {
     [{ fossiles: 'objectifs' }, 'objectifs climatiques'],
     [{ ia: 'ambitieux' }, 'IA : gains ambitieux'],
     [{ microCalibration: 'micro' }, 'sans émigration des hauts patrimoines'],
-    [{ microCalibration: 'off' }, 'réactions moyennes du catalogue'],
+    [{ microCalibration: 'off' }, 'sans microsimulation'],
   ])('%o est signalé', (option, texte) => {
     expect(resume(option)).toBe(texte)
   })

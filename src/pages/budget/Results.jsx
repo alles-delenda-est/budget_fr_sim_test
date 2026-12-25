@@ -15,7 +15,7 @@ function Delta({ value, unit, lowerIsBetter, vsLabel = 'réf.', className = '' }
   return <span className={`sb-delta sb-delta-${tone}${className ? ` ${className}` : ''}`}>{fmt(value, 1, { signed: true })} {unit} vs {vsLabel}</span>
 }
 
-const MICRO_SHORT = { micro: 'sans émigration des hauts patrimoines', off: 'réactions moyennes du catalogue' }
+const MICRO_SHORT = { micro: 'sans émigration des hauts patrimoines', off: 'sans microsimulation' }
 
 function summarizePinnedScenario(pinned) {
   if (!pinned) return ''
