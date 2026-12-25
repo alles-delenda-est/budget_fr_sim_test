@@ -42,9 +42,13 @@ describe('montants en euros de 2026 (effet sur le solde, avant réactions)', () 
 })
 
 describe('réactions', () => {
-  it('prélèvement forfaitaire : 35 % d\'une hausse sont perdus, une baisse n\'est pas compensée', () => {
+  it('prélèvement forfaitaire : 35 % d\'une hausse sont perdus, une baisse n\'en ramène que la moitié (17,5 %)', () => {
     expect(leverTheta(LEVER_BY_ID.pfu, 5, P)).toBe(0.35)
-    expect(leverTheta(LEVER_BY_ID.pfu, -5, P)).toBe(0)
+    expect(leverTheta(LEVER_BY_ID.pfu, -5, P)).toBeCloseTo(0.175, 12)
+    expect(leverTheta(LEVER_BY_ID.pfu, -5, resolveParams({ 'comp.pfu.asym_baisse': 0 }))).toBe(0)
+    // −5 points en 2027 : −5 × 0,45 = −2,25 Md€ de 2026 ; 17,5 % reviennent, soit −1,86 (en part du PIB, comme les autres mesures).
+    const baisse = an({ pfu: -5 }, 2027)
+    expect(baisse.byInstrument.pfu.exPost / baisse.gdpBase * 2991 * CROISSANCE_2026).toBeCloseTo(-1.86, 2)
     expect(leverTheta(LEVER_BY_ID.pfu, -5, resolveParams({ 'comp.pfu.asym_baisse': 1 }))).toBe(0.35)
   })
 
