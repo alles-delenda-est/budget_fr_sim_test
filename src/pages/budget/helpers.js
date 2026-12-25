@@ -620,10 +620,11 @@ export function defaultScenarioLabel({ values = {}, macroId = null, stressId = n
   if (parts.length === 0 && choix.length === 0) return 'Scénario A'
   // Un choix de lecture prend la place de la deuxième mesure : c'est lui qui distingue souvent A de B.
   const max = choix.length ? 1 : 2
-  const suite = choix.length ? ` [${choix.join(', ')}]` : ''
-  const head = parts.slice(0, max).join(', ') + (parts.length > max ? ` (+${parts.length - max})` : '')
-  const place = Math.max(12, 40 - suite.length)
-  return `${head.length <= place ? head : `${head.slice(0, place - 1)}…`}${suite}`.trim()
+  const suite = choix.length > 1 ? ` [${choix.length} options]` : choix.length ? ` [${choix[0]}]` : ''
+  const head = parts.slice(0, max).join(', ')
+  const fin = (parts.length > max ? ` (+${parts.length - max})` : '') + suite
+  const place = 40 - fin.length // 40 : longueur gardée par le lien de partage
+  return `${head.length <= place ? head : `${head.slice(0, place - 1)}…`}${fin}`.trim()
 }
 
 /** Vrai si deux configurations de scénarios (leviers, cas, macro, stress-test, LVT, régime, inflation, étalement) coïncident. */
