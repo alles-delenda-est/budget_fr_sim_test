@@ -112,14 +112,14 @@ Conséquence : l'IR net (92,6 Md€ en 2025) vaut environ 7 % du revenu, pour un
 | Levier | σ bas / central / haut (% du PIB par point) — avant | après |
 |---|---|---|
 | Cotisations patronales, +1 pt | −0,15 / −0,29 / −0,40 | −0,11 / **−0,18** / −0,29 |
-| CSG, +1 pt | −0,19 / −0,38 / −0,52 | −0,14 / **−0,24** / −0,38 |
+| CSG, +1 pt (révisé, section 11) | −0,19 / −0,38 / −0,52 | −0,14 / **−0,24** / −0,38 |
 | TVA taux normal, +1 pt | −0,10 / −0,19 / −0,27 | −0,07 / **−0,12** / −0,19 |
 | IR, +1 % du produit (révisé, section 9) | −0,042 / −0,084 / −0,116 | −0,032 / **−0,053** / −0,084 |
 | IS, +1 pt | inchangé (ne dépend pas de e_L) | −0,02 / −0,04 / −0,09 |
 
 - Par point de PIB de coût statique, la baisse des cotisations patronales passe de 1,19 à 0,74 % du PIB ; celle de la TVA de 0,77 à 0,48 (la section 4 donnait 0,79 ; le calcul avec σ = −0,194 et 7,5 Md€ par point sur un PIB de 2 991 Md€ donne 0,77).
 - **IR** (*chiffres antérieurs au 23 déc. 2026, voir section 9*) : le seuil de rentabilité reste vers e_L ≈ 0,36 (mode Day 1). Au nouveau centre, une hausse de 1 % du produit de l'IR rapporte +0,53 Md€ au solde primaire en 2056 (contre −0,24 Md€) ; elle ne coûte qu'au haut de la fourchette (0,40). θ_réel de l'IR tombe à 0,26 < θ_IR = 0,35 : l'incohérence relevée en question 4 (part réelle supérieure à la réponse totale) disparaît au cas central du mode Day 1.
-- **θ_non_réel** au cas central : cotisations 0,090 (contre 0,050), CSG 0,012 (contre 0), IR 0,097 (contre 0) ; TVA et IS inchangés.
+- **θ_non_réel** au cas central : cotisations 0,090 (contre 0,050), CSG 0,012 (contre 0 ; 0,003 depuis le 25 déc. 2026, section 11), IR 0,097 (contre 0) ; TVA et IS inchangés.
 - **Laffer** (section 5) : avec e_L = 0,25, T* = 80 % ; une baisse des impôts sur le travail s'autofinance à long terme à 35 % (T = 58,2 %) ou 46 % (T ≈ 65 %, avec la consommation), un peu sous les 54 % de Trabandt et Uhlig (2011, UE-14), dont le modèle suppose une élasticité plus forte.
 - L'effet d'offre σ (E5) se calcule avec e_L dans tous les modes, Day 2b compris : la baisse de σ y vaut aussi. En mode microsimulé Day 2b (policyengine-fr, défaut), θ et θ_réel de l'IR et de la CSG viennent de l'instantané de microsimulation (élasticités par tranche ; pour l'IR, seulement θ_réel depuis le 24 déc. 2026, l'évitement étant fixé à 10 %) ; les chiffres d'IR ci-dessus (seuil de rentabilité, θ_réel, θ_non_réel) sont ceux du mode Day 1 (`mc=off`).
 
@@ -192,3 +192,24 @@ La médiane, avec le calcul complété, est d'environ 0,10. L'incertitude reste 
 - Une hausse de 5 points rapporte 0,09 % du PIB par an au lieu de 0,24 % : sur 0,43 % avant réaction, un quart part avec les bénéfices déplacés à l'étranger (0,10) et la moitié avec la croissance perdue (0,22). Les 0,02 restants viennent du PIB plus bas, auquel le déficit de référence est rapporté.
 - **Délai : 16 ans au lieu de 7 (décision de Patrick du 24 décembre 2026).** L'effet commence après 1 an et est complet après 16. Pourquoi 16 : la revue suggère 15 à 20 ans, et dans Mésange 62 % de l'effet est là après 10 ans ; avec 16 ans, le simulateur en donne 60 %. Fourchette : 7 à 20 ans. Conséquence, pour une baisse de 5 points : en 2036, le PIB est plus haut de 0,27 % au lieu de 0,50 %, et le solde primaire plus bas de 0,27 point au lieu de 0,16. En 2056, le PIB et le solde primaire sont les mêmes, mais la dette est plus haute de 4 points (+19,5 points de PIB au lieu de +15,3), à cause des intérêts accumulés.
 - Le plafond de 0,15 par point est supprimé : sa source ne le justifie pas (c'était un calcul de Gemini, pas un résultat de Gechert et Heimberger).
+
+## 11. Mise à jour du 25 décembre 2026 : σ de la CSG = −0,34 (−0,20 / −0,54)
+
+**Pourquoi.** La formule part du salaire d'un salarié : un point de CSG lui prend 0,9825 × 0,778 = 0,76 % de son salaire brut, dont il garde 57 %. Ce résultat était ensuite multiplié par la part de la CSG payée sur les revenus d'activité (70,4 %). C'était une erreur : que les retraités paient aussi la CSG ne change pas ce qu'elle coûte à un salarié. Décision de Patrick du 25 décembre 2026.
+
+**Calcul à la main** : 100 × 0,25 × 0,01 × 0,9825 × 0,778 / 0,57 = **0,335 %** du PIB par point (avant : × 0,704 = 0,236 %).
+
+**Ce qui garde la part de 70,4 %** : l'effet sur le chômage. Il part du rendement total de la CSG (17 Md€ par point), dont seule la part des salariés pèse sur le coin fiscal. Contrôle : 17 × 0,704 × 0,778 / 1 536 = 0,61 point, proche du calcul par salarié, 0,9825 × 0,778 / 1,364 = 0,56. Sans la part, on aurait 0,86.
+
+**Recoupement avec Mésange** (CSG −1 point) : +0,49 % de PIB avec l'effet sur l'emploi, contre +0,45 % à 10 ans et +0,50 % à long terme. Avant : +0,39 %.
+
+| +1 point de CSG, réglages par défaut, bas / central / haut | Avant | Après |
+|---|---|---|
+| PIB en 2056 | −0,69 / −0,39 / −0,22 % | −0,85 / **−0,49** / −0,28 % |
+| Solde primaire en 2056, points de PIB | 0,18 / 0,32 / 0,44 | 0,10 / **0,28** / 0,41 |
+
+L'effet de la première année et la trajectoire sans réforme ne changent pas.
+
+**Une baisse de CSG coûte donc moins.** −1 point, solde primaire en 2056 : −0,42 / −0,26 / 0,00 point de PIB (avant : −0,45 / −0,31 / −0,07). Au cas haut, le plus favorable, elle s'autofinance presque : elle ne pèse plus en part de PIB, mais coûte encore environ 1,2 Md€ par an (à PIB de 2025).
+
+**Asymétrie à connaître avec l'IR.** L'IR garde une pondération semblable (68,9 %, section 9), qui n'est pas plus juste en soi. Elle y est à peu près compensée : avec des élasticités limitées aux heures (0,15 à 0,18), justifiées si l'emploi est compté à part, on retrouve le même σ sans pondération (`docs/INCOME_TAX_RESPONSE.md` de `france-2040-sim`, §6, point 4). Le même argument appliqué à la CSG donnerait 0,20 à 0,24, proche de l'ancienne valeur. On ne le retient pas ici, car les cotisations patronales et la TVA utilisent aussi 0,25 sans pondération : baisser l'élasticité devrait se décider pour tous les impôts sur le travail ensemble.

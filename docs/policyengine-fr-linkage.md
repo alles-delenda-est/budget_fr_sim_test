@@ -7,9 +7,9 @@
 
 ## 1. Pourquoi lier `policyengine-fr` au moteur budgétaire ?
 
-Dans Day 1a, l'effet d'offre travail (`E5`) de l'IR et de la CSG repose sur deux ratios agrégés provisoires issus de sources primaires (`src/engine/params.js`) :
+Dans Day 1a, l'effet d'offre travail (`E5`) de l'IR (et, jusqu'au 25 déc. 2026, celui de la CSG) repose sur des ratios agrégés provisoires issus de sources primaires (`src/engine/params.js`) :
 - `offre.ir.part_actifs = 1 017 / 1 475 ≈ 68,9 %` (DGFiP Statistiques n° 53, nov. 2026, Tableau 1 p. 3 — revenus 2025)
-- `offre.csg.part_actifs = 110 670 / 157 207 ≈ 70,4 %` (CCSS octobre 2026, §1.3, Tableau 1 p. 55 — constaté 2025)
+- `offre.csg.part_actifs = 110 670 / 157 207 ≈ 70,4 %` (CCSS octobre 2026, §1.3, Tableau 1 p. 55 — constaté 2025). *Depuis le 25 déc. 2026, ce ratio ne pondère plus σ ; il sert à l'effet sur le chômage et à la répartition entre payeurs (`docs/sigma-fiscal.md` §11).*
 
 Cette approximation agrégée ne distingue pas la part active **tranche par tranche**, ni l'interaction exacte entre le barème IR, la **décote** (`45,25 %`), le **quotient familial**, la **Prime d'activité** (`39 %`) et les **4 tranches de CSG retraites** (`0 / 3,8 / 6,6 / 8,3 %`).
 

@@ -785,12 +785,12 @@ describe('σ des leviers fiscaux : calculé depuis les paramètres (docs/sigma-f
     expect(sigmaFiscal('cotis_patronales', P).value).toBeCloseTo(-0.18, 2)
     expect(sigmaFiscal('cotis_patronales', P).low).toBeCloseTo(-0.11, 2)
     expect(sigmaFiscal('cotis_patronales', P).high).toBeCloseTo(-0.29, 2)
-    // CSG : assiette 0,9825 ; part déductible 6,8 / 9,2 imposée à 30 % ; pondéré par offre.csg.part_actifs (70,4 %, CCSS oct. 2026) ; divisé par la part nette 0,57
-    const dlnCsg = (P['offre.csg.part_actifs'] * 0.01 * 0.9825 * ((6.8 / 9.2) * 0.7 + (1 - 6.8 / 9.2))) / 0.57
+    // CSG : assiette 0,9825 ; part déductible 6,8 / 9,2 imposée à 30 % ; divisé par la part nette 0,57 (calcul par salarié, sans la part active de la CSG)
+    const dlnCsg = (0.01 * 0.9825 * ((6.8 / 9.2) * 0.7 + (1 - 6.8 / 9.2))) / 0.57
     expect(sigmaFiscalCase('csg', P)).toBeCloseTo(-100 * 0.25 * dlnCsg, 10)
-    expect(sigmaFiscal('csg', P).value).toBeCloseTo(-0.24, 2)
-    expect(sigmaFiscal('csg', P).low).toBeCloseTo(-0.14, 2)
-    expect(sigmaFiscal('csg', P).high).toBeCloseTo(-0.38, 2)
+    expect(sigmaFiscal('csg', P).value).toBeCloseTo(-0.335, 3)
+    expect(sigmaFiscal('csg', P).low).toBeCloseTo(-0.201, 3)
+    expect(sigmaFiscal('csg', P).high).toBeCloseTo(-0.537, 3)
     // TVA : e_L × rendement du point / consommation des ménages
     expect(sigmaFiscalCase('tva_normal', P)).toBeCloseTo(-100 * 0.25 * (7.5 / 1545.9), 10)
     expect(sigmaFiscalCase('tva_tous_taux', P)).toBeCloseTo(-100 * 0.25 * (11.4 / 1545.9), 10)
@@ -997,19 +997,19 @@ describe('suivi de l\'audit Day 0 (PR #30/#32) : corrections de sources et fourc
     expect(PARAM_BY_ID['comp.theta.cotis'].source).toMatch(/Source indirecte.*11 estimations/)
     expect(PARAM_BY_ID['comp.theta.ir'].source).toMatch(/Cabannes, Houdré et Landais.*0,31/)
   })
-  it('CSG : avec σ actif et offre.csg.part_actifs = 70,4 % (CCSS oct. 2026), θ_réel (0,022 au cas central) reste sous θ (0,034) ; au cas bas (e_L = 0,40), θ_réel (0,035) dépasse θ et la part non réelle est bloquée à 0', () => {
+  it('CSG : avec σ actif, θ_réel (0,031 au cas central) reste sous θ (0,034) ; au cas bas (e_L = 0,40), θ_réel (0,049) dépasse θ et la part non réelle est bloquée à 0', () => {
     const l = LEVER_BY_ID.csg
     const th = leverTheta(l, 1, P)
     expect(th).toBeCloseTo(0.0336, 4)
     const s = supplyForCase('csg', 1, P, undefined, 'central')
     const reel = partReelle('csg', s.sigma, l.rendement(P, 1), P)
-    expect(reel).toBeCloseTo(0.0217, 3)
-    expect(Math.max(0, th - reel)).toBeCloseTo(0.0119, 3)
+    expect(reel).toBeCloseTo(0.0309, 3)
+    expect(Math.max(0, th - reel)).toBeCloseTo(0.0027, 3)
     const bas = supplyForCase('csg', 1, P, undefined, 'bas')
-    expect(partReelle('csg', bas.sigma, l.rendement(P, 1), P)).toBeCloseTo(0.0348, 3)
+    expect(partReelle('csg', bas.sigma, l.rendement(P, 1), P)).toBeCloseTo(0.0494, 3)
     expect(Math.max(0, th - partReelle('csg', bas.sigma, l.rendement(P, 1), P))).toBe(0)
     const haut = supplyForCase('csg', 1, P, undefined, 'haut')
-    expect(Math.max(0, th - partReelle('csg', haut.sigma, l.rendement(P, 1), P))).toBeCloseTo(0.0206, 3)
+    expect(Math.max(0, th - partReelle('csg', haut.sigma, l.rendement(P, 1), P))).toBeCloseTo(0.0151, 3)
   })
   it('COFOG : parts nettes des transferts entre sous-secteurs affichées (GF04 66,9 % contre 68,7 % retenu), valeurs moteur inchangées', () => {
     expect(P['bloc.cofog.affaires_economiques.centrales']).toBeCloseTo(123826.5 / (123826.5 + 56428.3), 10)

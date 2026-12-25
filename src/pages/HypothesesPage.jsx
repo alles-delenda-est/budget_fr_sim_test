@@ -714,9 +714,9 @@ export default function HypothesesPage() {
                 brut (cotisations salariales et abattement de 10 % compris) et d'une élasticité réelle plafonnée par tranche ; il est pondéré par la part des
                 revenus d'activité au barème{' '}
                 <code>offre.ir.part_actifs = {fmt(derivations.irTranches.paramPartActifs.value * 100, 1)} %</code>{' '}
-                (1 017 / 1 475 Md€, DGFiP Stat n° 53 Tab. 1 ; la CSG utilise sa propre part active{' '}
+                (1 017 / 1 475 Md€, DGFiP Stat n° 53 Tab. 1). L'effet d'offre de la CSG est calculé par salarié, sans cette pondération ; sa part active{' '}
                 <code>offre.csg.part_actifs = {fmt(derivations.irTranches.paramPartActifsCsg.value * 100, 1)} %</code>,
-                110 670 / 157 207 M€ CCSS oct. 2026 ; ratios agrégés du mode Day 1 (<code>mc=off</code>), remplacés par défaut en mode microsimulé Day 2b par le noyau statutaire <code>policyengine-fr</code> (section 4ter ci-dessous), voir <code>docs/policyengine-fr-linkage.md</code>).
+                110 670 / 157 207 M€ CCSS oct. 2026, sert à l'effet sur l'emploi et à la répartition entre payeurs. En mode microsimulé Day 2b (par défaut), les parts réelles viennent du noyau statutaire <code>policyengine-fr</code> (section 4ter ci-dessous) ; voir <code>docs/policyengine-fr-linkage.md</code>.
               </p>
               <div className="hyp-table-wrap">
                 <table className="hyp-table">
