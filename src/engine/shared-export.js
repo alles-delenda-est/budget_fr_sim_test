@@ -33,14 +33,15 @@ export const STANDARD_REFORMS = [
 
 const DEFINITIONS = {
   parametres: 'Tout le catalogue : valeur centrale, bas, haut, unité, statut. Sources et explications : src/engine/params.js. '
-    + 'comp.theta.ir et comp.theta.csg ne servent que si la microsimulation est désactivée ; par défaut, la réaction à l\'IR et à la CSG vient de policyengine-fr (voir pertes_long_terme).',
+    + 'comp.theta.ir : évitement net de ce que d\'autres impôts récupèrent, pour une variation de tous les taux ensemble (pas pour la seule tranche à 45 %). '
+    + 'comp.theta.csg ne sert que si la microsimulation est désactivée ; par défaut, la réaction à la CSG vient de policyengine-fr (voir pertes_long_terme).',
   effets_pib: 'Effet durable de +1 unité du levier sur le niveau du PIB, en % ; proportionnel à la taille de la mesure, de signe opposé pour une baisse. '
     + 'offre : heures travaillées et investissement pour les impôts, retour à l\'emploi pour l\'assurance chômage et l\'âge légal, qualifications pour l\'enseignement. '
     + 'emploi : pour les impôts sur le travail, emplois liés à son coût, à ajouter à offre ; null : rien à ajouter. '
     + 'low, value, high : petite, centrale, grande ampleur. L : années pour atteindre le plein effet ; t0 : années sans aucun effet au début ; l\'effet monte en ligne droite de t0 à L. '
     + 'Les deux se comptent depuis l\'année d\'entrée en vigueur (debut, selon le sens de la mesure), où l\'effet est nul.',
   pertes_long_terme: 'Part du rendement d\'un impôt perdue (hausse) ou regagnée (baisse) à long terme sans passer par le PIB, pour +1 et −1 unité : évitement de l\'impôt et, '
-    + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib ; pour la TVA, fraude et pensions et prestations indexées sur les prix. La part varie avec la taille de la mesure.',
+    + 'pour les cotisations patronales, perte par l\'emploi et les salaires non comptée dans effets_pib ; pour la TVA, fraude et pensions et prestations indexées sur les prix. La part varie avec la taille de la mesure, sauf pour l\'impôt sur le revenu.',
   restructuration: 'Sans réforme : première année où la restructuration de la dette est forcée (dette au-delà de dette.restructuration.dette, ou emprunts nouveaux à dette.restructuration.taux), '
     + 'avec la prime de risque ordinaire (calme) et si les marchés paniquent (panique) ; null : pas d\'ici 2056. Seuils choisis, non estimés. '
     + 'Après cette année (calme), les intérêts, le solde, les taux et la dette n\'ont plus de sens et valent null ; le PIB et le solde primaire n\'en dépendent pas dans ce modèle.',

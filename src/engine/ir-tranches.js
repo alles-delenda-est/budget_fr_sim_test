@@ -124,8 +124,8 @@ function sommeTheta(P, mode, c, eOf) {
 }
 
 /**
- * θ de l'IR par tranche (dérivation documentée, docs/review-day0-parameters.md §9 ; comp.theta.ir en reprend le centre et la fourchette,
- * levier proportionnel). Une hausse du taux d'IR de Δτ relève le coin du salaire brut de Δτ × (1 − CSG déductible), même facteur que σ :
+ * θ de l'IR par tranche (dérivation documentée, docs/review-day0-parameters.md §9 ; réaction TOTALE,
+ * vraie baisse d'activité comprise). Repère affiché, plus utilisé par le moteur depuis le 24 déc. 2026 : comp.theta.ir ne compte que l'évitement. Une hausse du taux d'IR de Δτ relève le coin du salaire brut de Δτ × (1 − CSG déductible), même facteur que σ :
  *   +1 point sur tous les taux : θ = Σ_i (Z_i / B) × e_i × w_i / (1 − w_i) × (1 − CSG déductible)
  *   hausse proportionnelle (levier du moteur) : θ = Σ_i (τ_i × Z_i / T) × e_i × w_i / (1 − w_i) × (1 − CSG déductible)
  * @param {'point'|'proportionnel'} mode

@@ -229,6 +229,8 @@ export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) 
                     <span>
                       <strong>Paramètres comportementaux (central) :</strong> MPC effective m = {fmt(stageB.behavioral.mEffective, 3)} · θ_ETI ={' '}
                       {fmt(stageB.behavioral.thetaEti, 3)} · θ_émigration = {fmt(stageB.behavioral.thetaEmig, 4)}
+                      {stageB.coveredLevers?.some((l) => l.id === 'ir') &&
+                        ' (pour l\'impôt sur le revenu, le budget n\'utilise pas ces deux valeurs : il retient la part d\'évitement des hypothèses)'}
                     </span>
                   )}
                 </div>
