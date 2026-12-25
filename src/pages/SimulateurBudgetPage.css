@@ -166,6 +166,8 @@
 .sb-table tbody th, .sb-table tfoot th { font-weight: 400; }
 .sb-table tfoot th, .sb-table tfoot td { font-weight: 700; border-top: 2px solid var(--color-ink, #1a1a1a); }
 .sb-table .sb-num { text-align: right; font-variant-numeric: tabular-nums; width: 5.5rem; }
+.sb-overview { margin-bottom: 1rem; }
+.sb-overview caption { text-align: left; font-weight: 600; padding-bottom: 0.35rem; }
 .sb-table .sb-info { margin-left: 0.35rem; }
 .sb-kind-title { display: block; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-accent, #5c6bc0); }
 .sb-params { list-style: none; padding: 0; }
