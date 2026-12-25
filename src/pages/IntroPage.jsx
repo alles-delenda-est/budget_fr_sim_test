@@ -14,6 +14,7 @@ const statusOf = (...ids) => [...new Set(ids.map((id) => PARAM_BY_ID[id].status)
 export default function IntroPage({ navigateTo }) {
   const data = useMemo(() => {
     const P = resolveParams()
+    const last = (r) => r.total[r.total.length - 1]
     const ref10 = projectScenario({ horizon: 'dixAns' })
     const ref30 = projectScenario({ horizon: 'trenteAns' })
     const betaLow = PARAM_BY_ID['dette.beta'].low
@@ -21,11 +22,11 @@ export default function IntroPage({ navigateTo }) {
     const ref30Beta0 = projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': 0 } })
     const ref30BetaLow = projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': betaLow } })
     const ref30BetaHigh = projectScenario({ horizon: 'trenteAns', overrides: { 'dette.beta': betaHigh } })
+    const { low: rateLow, high: rateHigh } = PARAM_BY_ID['dette.taux_base']
+    const debt30AtRate = (r) => last(projectScenario({ horizon: 'trenteAns', overrides: { 'dette.taux_base': r } })).debtRatio * 100
 
     const end10 = ref10.total[ref10.total.length - 1]
     const end30 = ref30.total[ref30.total.length - 1]
-    const last = (r) => r.total[r.total.length - 1]
-
     return {
       P,
       iStarPct: issuanceRate(P) * 100,
@@ -34,13 +35,17 @@ export default function IntroPage({ navigateTo }) {
       warnings30: evaluateWarnings(ref30),
       betaLow,
       betaHigh,
+      rateLow,
+      rateHigh,
+      debt30RateLow: debt30AtRate(rateLow),
+      debt30RateHigh: debt30AtRate(rateHigh),
       debt30Beta0: last(ref30Beta0).debtRatio * 100,
       debt30BetaLow: last(ref30BetaLow).debtRatio * 100,
       debt30BetaHigh: last(ref30BetaHigh).debtRatio * 100,
     }
   }, [])
 
-  const { P, iStarPct, end10, end30, warnings30, betaLow, betaHigh, debt30Beta0, debt30BetaLow, debt30BetaHigh } = data
+  const { P, iStarPct, end10, end30, warnings30, betaLow, betaHigh, debt30Beta0, debt30BetaLow, debt30BetaHigh, rateLow, rateHigh, debt30RateLow, debt30RateHigh } = data
   const debt2025 = P['base.dette.2025']
   const debtRatio2025 = P['base.dette.ratio_2025']
   const solde2025 = P['base.solde.apu']
@@ -97,7 +102,9 @@ export default function IntroPage({ navigateTo }) {
             <h3>1. Trois blocs APU et dérive de référence (E1, E2, E8)</h3>
             <p>
               Les comptes sont ancrés sur 2025 (dernière année observée), avec 2026 en estimation et les leviers actifs dès
-              2027 (janvier 2028 pour l'âge légal de retraite, fin du gel LFSS 2026). La croissance de référence 2026–2027 est
+              2027 (janvier 2028 pour l'âge légal de retraite, fin du gel LFSS 2026). Sans réforme, le déficit suit jusqu'en 2028 la
+              prévision de la Commission européenne ({fmt(-P['cmp.ce.solde.2026'], 1)}, {fmt(-P['cmp.ce.solde.2027'], 1)} puis{' '}
+              {fmt(-P['cmp.ce.solde.2028'], 1)} % du PIB). Le chiffre de 2027 compte déjà les mesures du projet de budget 2027, environ 0,8 % du PIB ; 2028 suppose qu'aucune mesure ne s'ajoute. Ensuite, le solde hors intérêts de 2028 est maintenu, moins la dérive. La croissance de référence 2026–2027 est
               la {macroGrowthSourceLabel()}, et la dérive spontanée intègre le vieillissement projeté par le COR
               (retraites) et la Commission européenne (santé).
             </p>
@@ -117,8 +124,7 @@ export default function IntroPage({ navigateTo }) {
           <div className="mechanism-card">
             <h3>3. Taux de marché, prime β et inertie du stock (E9–E11)</h3>
             <p>
-              Le taux à l'émission de référence est pondéré entre BTF, OAT 2–8 ans et OAT 10 ans et plus (
-              <code>i* ≈ {fmt(iStarPct, 2)} %</code>). Au-delà du ratio de dette de 2026, une prime linéaire de{' '}
+              Une dette nouvelle coûte <code>i* = {fmt(iStarPct, 2)} %</code> avant la prime de risque. Au-delà du ratio de dette de 2026, une prime linéaire de{' '}
               <code>β = {fmt(P['dette.beta'], 0)} pb/pt</code> (fourchette {fmt(betaLow, 0)}–{fmt(betaHigh, 0)}) s'ajoute ; le
               taux à l'émission (i* + prime) est plafonné à {fmt(RATE_MAX * 100, 0)} %. Le stock de dette se renouvelle progressivement selon sa maturité moyenne (
               <code>M = {fmt(P['dette.M'], 2)} ans</code>) augmentée de la dette nouvelle.
@@ -163,7 +169,7 @@ export default function IntroPage({ navigateTo }) {
           <div className="baseline-metric">
             <span className="baseline-label">Taux moyen du stock ({end10.year})</span>
             <span className="baseline-value">{fmt(rate10Pct, 2)} %</span>
-            <span className="baseline-delta">contre {fmt(P['dette.i_moy_2025'], 1)} % en 2025 (i* ≈ {fmt(iStarPct, 2)} %)</span>
+            <span className="baseline-delta">contre {fmt(P['dette.i_moy_2025'], 1)} % en 2025 (i* = {fmt(iStarPct, 2)} %)</span>
           </div>
         </div>
 
@@ -180,7 +186,8 @@ export default function IntroPage({ navigateTo }) {
             de ce qui a été observé. En {end30.year}, la dette serait de <strong>{fmt(debt30BetaLow, 0)} %</strong> avec une
             hausse plus faible (<code>β = {fmt(betaLow, 0)}</code>), de <strong>{fmt(debt30BetaHigh, 0)} %</strong> avec une
             hausse plus forte (<code>β = {fmt(betaHigh, 0)}</code>) et de <strong>{fmt(debt30Beta0, 0)} %</strong> si les taux
-            ne réagissaient pas du tout à la dette (<code>β = 0</code>).
+            ne réagissaient pas du tout à la dette (<code>β = 0</code>). Le taux de départ compte aussi : <strong>{fmt(debt30RateLow, 0)} %</strong>{' '}
+            avec {fmt(rateLow, 2)} % au lieu de {fmt(iStarPct, 1)} %, <strong>{fmt(debt30RateHigh, 0)} %</strong> avec {fmt(rateHigh, 1)} %.
           </p>
         </div>
       </section>

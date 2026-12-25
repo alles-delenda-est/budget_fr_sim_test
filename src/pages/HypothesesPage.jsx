@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { PARAMS, PARAM_BY_ID, resolveParams, isEstimated } from '../engine/params.js'
 import { STRUCTURAL_LEVERS, QUALITATIVE_NOTES } from '../engine/levers.js'
-import { issuanceRate } from '../engine/project.js'
+import { issuanceRate, octoberCurvePct } from '../engine/project.js'
 import { MICROSIM_SNAPSHOT, MICROSIM_SOURCE } from '../engine/microsim-snapshot.js'
 import { WARNING_THRESHOLDS as W } from '../config.js'
 import { fmt, FLAGGED_STATUSES } from './budget/helpers'
@@ -48,13 +48,14 @@ export default function HypothesesPage() {
       levers: buildLeverCatalog(P),
       lvt: lvtSupplyInfo(P),
       iStarPct: issuanceRate(P) * 100,
+      octoberPct: octoberCurvePct(P),
       counts: paramStatusCounts(PARAMS),
       questions: buildReviewerQuestions(),
     }
   }, [])
 
   const paramGroups = useMemo(() => groupParams(PARAMS, { flaggedOnly }), [flaggedOnly])
-  const { P, plainGuide, apu, cofog, equations, levers, lvt, iStarPct, counts, questions } = model
+  const { P, plainGuide, apu, cofog, equations, levers, lvt, iStarPct, octoberPct, counts, questions } = model
   const derivations = useMemo(() => (showAdvanced ? buildInternalDerivations(P) : null), [showAdvanced, P])
 
   const jumpTo = (id) => {
@@ -229,10 +230,12 @@ export default function HypothesesPage() {
         <h2>2. Équations du moteur (E1–E12) et seuils d'avertissement</h2>
         <p className="sb-help">
           Indices : <code>t = 0</code> pour 2026 (année en cours, estimation), <code>t ≥ 1</code> à partir de 2027. Taux à
-          l'émission de référence pondéré calculé : <strong>i* = {fmt(iStarPct, 2)} %</strong> (BTF{' '}
-          {fmt(P['dette.part_btf'] * 100, 1)} % à {fmt(P['dette.y_btf'], 2)} %, OAT 2–8 ans{' '}
-          {fmt(P['dette.part_moyen'] * 100, 1)} % à {fmt(P['dette.y_moyen'], 2)} %, OAT 10 ans+{' '}
-          {fmt(P['dette.part_long'] * 100, 1)} % à {fmt(P['dette.y_long'], 2)} %).
+          l'émission avant la prime de risque : <strong>i* = {fmt(iStarPct, 2)} %</strong>, montré avec{' '}
+          {fmt(PARAM_BY_ID['dette.taux_base'].low, 2)} et {fmt(PARAM_BY_ID['dette.taux_base'].high, 2)} %. Repère : la courbe
+          d'octobre 2026, proche du plus haut de l'année, donnait {fmt(octoberPct, 2)} % (BTF{' '}
+          {fmt(P['dette.part_btf'] * 100, 1)} % à {fmt(P['cmp.marche.y_btf'], 2)} %, OAT 2–8 ans{' '}
+          {fmt(P['dette.part_moyen'] * 100, 1)} % à {fmt(P['cmp.marche.y_moyen'], 2)} %, OAT 10 ans+{' '}
+          {fmt(P['dette.part_long'] * 100, 1)} % à {fmt(P['cmp.marche.y_long'], 2)} %).
         </p>
         <div className="hyp-table-wrap">
           <table className="hyp-table">

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { PARAMS, PARAM_BY_ID, STATUSES, ESTIMATED_STATUSES, isEstimated, resolveParams, interpolateSeries } from '../params.js'
 import { LEVERS, LEVER_BY_ID, STRUCTURAL_LEVERS, QUALITATIVE_NOTES, staticYield, thetaElasticity, thetaAtRate, leverTheta, effectiveRampFor, BLOCKS } from '../levers.js'
-import { projectScenario, HORIZONS, issuanceRate, deepFreeze, effectiveMultiplier, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS, DECOMPOSITION_LABELS, SPREAD_MAX } from '../project.js'
+import { projectScenario, HORIZONS, issuanceRate, octoberCurvePct, deepFreeze, effectiveMultiplier, DEMAND_REGIMES, PHASING_YEARS, DEFAULT_PHASING_YEARS, DECOMPOSITION_LABELS, SPREAD_MAX } from '../project.js'
 import { TEST_MODULE, validateModuleDefinition, runModule } from '../modules.js'
 import { NDC_MODULE } from '../ndc-module.js'
 import { LVT_MODULE } from '../lvt-module.js'
@@ -106,28 +106,59 @@ describe('dérive de référence mesurée depuis 2025', () => {
     expect(r.total[4].driftA).toBeCloseTo(0.0045, 10) // (14,07 − 14,12) + 0,1 pt × 5 ans
     expect(r.total[4].driftB).toBeCloseTo(0.0025, 10)
   })
-  it('le solde de 2026 reste ancré (pas de double compte), et se dégrade ensuite de d(t) − d(0)', () => {
+  it('le solde reste ancré jusqu\'en 2028 (pas de double compte), et se dégrade ensuite de d(t) − d(2028)', () => {
     const base = projectScenario({})
     const r = projectScenario({ overrides: { 'ref.derive.a_sante': 0.1 } })
-    expect(r.blocks.securiteSociale[0].referencePrimary).toBeCloseTo(base.blocks.securiteSociale[0].referencePrimary, 8)
-    const Yb = base.total[3].gdpBase
-    expect(r.blocks.securiteSociale[3].referencePrimary - base.blocks.securiteSociale[3].referencePrimary).toBeCloseTo(-((0.1 - P['ref.derive.a_sante']) / 100) * 3 * Yb, 6) // l'écart de dérive est mesuré par rapport à la valeur centrale (non plus 0)
+    for (const t of [0, 1, 2]) expect(r.blocks.securiteSociale[t].referencePrimary).toBeCloseTo(base.blocks.securiteSociale[t].referencePrimary, 8)
+    const Yb = base.total[5].gdpBase
+    expect(r.blocks.securiteSociale[5].referencePrimary - base.blocks.securiteSociale[5].referencePrimary).toBeCloseTo(-((0.1 - P['ref.derive.a_sante']) / 100) * 3 * Yb, 6) // 2031 : 3 ans après 2028 ; écart mesuré par rapport à la valeur centrale
+  })
+  it('une série réduite à 2026 ancre la seule année 2026 : la dérive part alors de 2026', () => {
+    const only = (extra = {}) => projectScenario({ overrides: { 'ref.spb': { 2026: -2.8 }, 'ref.derive.b_autres': 0, ...extra } }).total
+    expect(only()[0].primaryBalanceRatio * 100).toBeCloseTo(-2.8, 10)
+    expect((only({ 'ref.derive.b_autres': 0.1 })[2].primaryBalanceRatio - only()[2].primaryBalanceRatio) * 100).toBeCloseTo(-0.2, 10)
   })
 })
 
-describe('solde primaire de référence : comparateurs seulement', () => {
+describe('trajectoire sans réforme (décision de Patrick du 24 déc. 2026)', () => {
+  const total = (o = {}) => projectScenario({ horizon: 'trenteAns', ...o }).total
+  it('déficits prévus par la Commission européenne : 5,5 / 5,4 / 5,7 % en 2026, 2027, 2028', () => {
+    const r = total()
+    for (const [t, y] of [2026, 2027, 2028].entries()) expect(r[t].balanceRatio * 100).toBeCloseTo(P[`cmp.ce.solde.${y}`], 2)
+  })
+  it('intérêts du moteur à moins de 0,11 point de ceux de la Commission, donc solde primaire aussi', () => {
+    const r = total()
+    for (const [t, y] of [2026, 2027, 2028].entries()) expect(Math.abs(r[t].interestRatio * 100 - P[`cmp.ce.interets.${y}`])).toBeLessThan(0.11)
+  })
+  it('exemple chiffré, 2031 : solde de 2028 maintenu, moins la dérive depuis 2028', () => {
+    // retraites : 14,03 − 14,23 = −0,20 (COR) ; santé et dépendance : 3 × 1,37 / 45 = +0,0913 ; autres dépenses : 3 × 0,03 = +0,09
+    // −2,46 − (−0,20 + 0,0913 + 0,09) = −2,4413 % du PIB
+    expect(total()[5].primaryBalanceRatio * 100).toBeCloseTo(-2.4413, 3)
+  })
+  it('un autre taux d\'intérêt ou une mesure ne change pas le solde primaire de référence', () => {
+    const ref = total()
+    for (const o of [{ overrides: { 'dette.taux_base': PARAM_BY_ID['dette.taux_base'].high } }, { levers: { tva_normal: 2 } }]) {
+      total(o).forEach((row, t) => expect(row.refPrimaryExog).toBeCloseTo(ref[t].refPrimaryExog, 8))
+    }
+  })
+  it('taux de base 4,0 % : une valeur décidée, entre les émissions de 2026 et la courbe d\'octobre ; dette 2056 de 345 à 417 % selon le taux', () => {
+    const q = PARAM_BY_ID['dette.taux_base']
+    expect([q.low, q.value, q.high]).toEqual([3.75, 4.0, 4.4])
+    expect(q.value).toBeGreaterThan(P['cmp.aft.taux_emission.2026'])
+    expect(octoberCurvePct(P)).toBeCloseTo(4.39, 2)
+    expect(total()[0].newRate).toBeCloseTo(issuanceRate(P), 12) // pas de prime en 2026
+    const debt2056 = (r) => total({ overrides: { 'dette.taux_base': r } }).at(-1).debtRatio * 100
+    expect([q.low, q.value, q.high].map((r) => Math.round(debt2056(r)))).toEqual([345, 372, 417])
+  })
+})
+
+describe('solde primaire de référence : le Gouvernement reste un comparateur', () => {
   it('la référence n\'est pas forcée sur la trajectoire du Gouvernement (−2,1 % en 2027)', () => {
     const r = projectScenario({}).total
-    // −3,18 % : −2,86 % avant la revue de déc. 2026, puis CEBGE retirée (−0,23 pt), COR 2027 à 14,22 % (−0,09 pt), santé + dépendance (−0,02 pt),
-    // médianes OCDE EO 120 et compte APU d'août (+0,02 pt environ)
-    expect(r[1].primaryBalanceRatio * 100).toBeCloseTo(-3.18, 1)
+    expect(r[1].primaryBalanceRatio * 100).toBeCloseTo(-2.50, 10)
     const gouv = P['cmp.gouv.solde.2027'] + P['cmp.gouv.interets.2027'] // −2,1
     expect(gouv).toBeCloseTo(-2.1, 10)
-    expect(r[1].primaryBalanceRatio * 100 - gouv).toBeLessThan(-0.5) // écart rapporté, non comblé
-    const ce = P['cmp.ce.solde.2027'] + P['cmp.ce.interets.2027'] // −2,6 (Commission, automne 2026)
-    // Borne relevée de 0,3 à 0,65 pt (revue de déc. 2026) : l'écart à la Commission passe de 0,26 à 0,58 pt, dont 0,23 pt
-    // de CEBGE retirée en droit en vigueur (ref.mesures_temp.cebge) et 0,09 pt de COR annuel (14,22 % en 2027 contre 14,12 % en 2025).
-    expect(Math.abs(r[1].primaryBalanceRatio * 100 - ce)).toBeLessThan(0.65)
+    expect(r[1].primaryBalanceRatio * 100 - gouv).toBeLessThan(-0.3) // écart rapporté, non comblé
   })
 })
 
@@ -213,17 +244,12 @@ describe('E9 : pente de la dette et taux à l\'émission pondéré', () => {
     expect(rows[t].newRate).toBeLessThan(issuanceRate(P))
     expect(rows[t].newRate - issuanceRate(P)).toBeCloseTo(points * 0.0003, 10)
   })
-  it('le taux à l\'émission est la moyenne pondérée BTF / OAT moyens / OAT longs', () => {
+  it('la courbe d\'octobre 2026 est un repère affiché : moyenne pondérée BTF / OAT 2–8 ans / OAT 10 ans+, sans effet sur la projection', () => {
     expect(P['dette.part_btf'] + P['dette.part_moyen'] + P['dette.part_long']).toBeCloseTo(1, 10)
-    const w = P['dette.part_btf'] * P['dette.y_btf'] + P['dette.part_moyen'] * P['dette.y_moyen'] + P['dette.part_long'] * P['dette.y_long']
-    expect(issuanceRate(P) * 100).toBeCloseTo(w, 10)
-    expect(issuanceRate(P) * 100).toBeLessThan(P['dette.y_long'])
-    expect(issuanceRate(P) * 100).toBeGreaterThan(P['dette.y_btf'])
-    expect(projectScenario({}).total[0].newRate).toBeCloseTo(issuanceRate(P), 12) // pas de prime en 2026
-  })
-  it('la part des BTF et les rendements sont modifiables par surcharge', () => {
-    const a = issuanceRate(resolveParams({ 'dette.y_btf': 0.5 }))
-    expect(a).toBeLessThan(issuanceRate(P))
+    const w = P['dette.part_btf'] * P['cmp.marche.y_btf'] + P['dette.part_moyen'] * P['cmp.marche.y_moyen'] + P['dette.part_long'] * P['cmp.marche.y_long']
+    expect(octoberCurvePct(P)).toBeCloseTo(w, 10)
+    const moved = projectScenario({ overrides: { 'cmp.marche.y_btf': 0.5, 'cmp.marche.y_long': 9 } }).total
+    expect(moved.at(-1).debtRatio).toBe(projectScenario({}).total.at(-1).debtRatio)
   })
   it('prime souveraine β plafonnée à SPREAD_MAX (+400 pb) à très forte dette (rupture de régime), mais linéaire en zone 100–160 %', () => {
     expect(SPREAD_MAX).toBe(0.04)
@@ -875,7 +901,7 @@ describe('vérification primaire Day 0 : ventilation COFOG Eurostat 2024 et para
     expect(PARAM_BY_ID['comp.theta.cotis'].source).toMatch(/Bozio, Breda et Grenet/)
     expect([PARAM_BY_ID['comp.offset.prestations'].value, PARAM_BY_ID['comp.offset.prestations'].status]).toEqual([0.20, 'sourcé (fourchette), centre choisi'])
     expect([PARAM_BY_ID['comp.theta.csg'].value, PARAM_BY_ID['comp.theta.csg'].status]).toEqual([0.03, 'sourcé (fourchette), centre choisi'])
-    expect([PARAM_BY_ID['dette.y_long'].value, PARAM_BY_ID['dette.y_long'].status]).toEqual([4.89, 'sourcé'])
+    expect([PARAM_BY_ID['cmp.marche.y_long'].value, PARAM_BY_ID['cmp.marche.y_long'].status]).toEqual([4.89, 'sourcé'])
     expect([PARAM_BY_ID['cmp.aft.taux_emission.2026'].value, PARAM_BY_ID['cmp.aft.taux_emission.2026'].status]).toEqual([3.61, 'sourcé (calcul)'])
     // Repères AFT sur le même périmètre (OAT nominales à taux fixe de moyen et long terme) : 2026 = moyenne pondérée adju_MT + adju_LT, indexées exclues
     expect(PARAM_BY_ID['cmp.aft.taux_emission.2025'].value).toBe(3.14)
@@ -1019,8 +1045,7 @@ describe('âge légal de départ en retraite (recalibré sur sources primaires l
     expect(rFull.total[1].yD).toBe(0)
     for (let t = 2; t <= 8; t++) expect(rFull.total[t].yD).toBeLessThan(0)
     // Recettes d'affichage : excluent age_legal.exPost (levier de dépense), ne varient qu'avec le PIB
-    // Part de recettes d'affichage hors CEBGE à partir de 2027 (t ≥ 1)
-    const revShare = P['base.recettes.apu'] / Y0 - P['ref.mesures_temp.cebge'] / 100
+    const revShare = P['base.recettes.apu'] / Y0
     for (const t of [2, 5, 8]) {
       expect(rFull.total[t].revenue - refFull.total[t].revenue).toBeCloseTo(revShare * (rFull.total[t].gdp - refFull.total[t].gdp), 8)
     }
@@ -1302,7 +1327,7 @@ describe('durcissement sécurité et robustesse (Gemini 4 Neon)', () => {
     }
   })
   it('divisions par zéro et dénominateurs non positifs neutralisés sans NaN ni Infinity', () => {
-    expect(issuanceRate({ ...P, 'dette.part_btf': 0, 'dette.part_moyen': 0, 'dette.part_long': 0 })).toBe(0)
+    expect(octoberCurvePct({ ...P, 'dette.part_btf': 0, 'dette.part_moyen': 0, 'dette.part_long': 0 })).toBe(0)
     expect(thetaAtRate(0.2, 0, 0.25, 'elasticite')).toBe(0)
     expect(thetaAtRate(0.2, 0, 0.25, 'is')).toBe(0)
     expect(() => projectScenario({ overrides: { 'base.pib.2025': 0 } })).toThrow(/base\.pib\.2025/)
@@ -1407,7 +1432,7 @@ describe('Phase 3 (opt-in) : multiplicateurs de récession et inflation endogèn
     expect(lvtRec.total[5].yD).toBe(0)
     // M-05 : DECOMPOSITION_LABELS contient inflation ; INT=0 neutralise interetsStock
     expect(DECOMPOSITION_LABELS.inflation).toBeTruthy()
-    const zeroInt = projectScenario({ overrides: { 'dette.i_moy_2025': 0, 'dette.y_btf': 0, 'dette.y_moyen': 0, 'dette.y_long': 0, 'dette.beta': 0 } })
+    const zeroInt = projectScenario({ overrides: { 'dette.i_moy_2025': 0, 'dette.taux_base': 0, 'dette.beta': 0 } })
     expect(zeroInt.total[2].interest).toBe(0)
     expect(zeroInt.decomposition[2].interetsStock).toBe(0)
   })

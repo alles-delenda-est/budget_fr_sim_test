@@ -399,10 +399,10 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     }
     const sp2026 = debtStabilizingAt(ref, P0, 0)
     const sp2036 = debtStabilizingAt(ref, P0, 10)
-    expect(sp2026.spStarPct).toBeCloseTo(-0.62, 2)
-    expect(sp2026.effortGapMd).toBeCloseTo(67.0, 1)
-    expect(sp2036.spStarPct).toBeCloseTo(2.74, 2)
-    expect(sp2036.effortGapMd).toBeCloseTo(256.4, 1)
+    expect(sp2026.spStarPct).toBeCloseTo(-0.70, 2)
+    expect(sp2026.effortGapMd).toBeCloseTo(70.3, 1)
+    expect(sp2036.spStarPct).toBeCloseTo(1.76, 2)
+    expect(sp2036.effortGapMd).toBeCloseTo(183.5, 1)
   })
 
   it('distingue sp* réalisé et sp* tendanciel lors d\'un choc d\'Année 1 et filtre les fausses stabilisations de relance en récession/ELB', () => {
@@ -414,7 +414,7 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     // En 2027 sous relance ELB, le ratio dette/PIB baisse ponctuellement (effortGapPct < 0), mais la cible tendancielle démasque le déficit
     const y1 = debtStabilizingAt(stimRec, P0, 1)
     expect(y1.effortGapPct).toBeLessThan(0)
-    expect(y1.effortGapStructPct).toBeGreaterThan(2.5)
+    expect(y1.effortGapStructPct).toBeGreaterThan(2)
     expect(y1.effortGapStructPct - y1.effortGapPct).toBeGreaterThan(5)
     const evalStim = evaluateFiscalTargets(stimRec, P0)
     expect(evalStim.debtStabilization.paradox2027).toBe(true)
@@ -433,17 +433,13 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
       expect(ev.deficit3Pct.status).toBe('unreached')
     }
     // 2. Stabilisation temporaire en 2028 suivie d'une rechute par renouvellement du stock et vieillissement
-    // Revue de déc. 2026 : avec CSG +2,5 pts, ce panier ne stabilise plus la dette (Δ(D/Y) 2028 : −0,26 → +0,12 pt), surtout
-    // parce que la CEBGE (7,0 Md€, 0,23 pt de PIB) sort de la référence en 2027 (+0,24 pt ; COR 2028 à 14,23 % : +0,10 ;
-    // santé + dépendance : +0,03). Le jalon devient « unreached » ; +0,5 pt de CSG (≈ 8,5 Md€) compense la CEBGE et
-    // retrouve la stabilisation temporaire 2028–2029.
-    const transLevers = { tva_normal: 5, csg: 2.5, dep_affaires_eco: -14, ondam: -5, indexation_pensions: -2, age_legal: 1 }
+    // 24 déc. 2026 : avec la nouvelle trajectoire sans réforme (déficits de la Commission, taux de base 4,0 %), l'effort nécessaire est plus
+    // faible : ce panier suffit avec CSG +2,5 pts et sans économie sur l'ONDAM, mais pas avec CSG +2 pts.
+    const transLevers = { tva_normal: 5, csg: 2, dep_affaires_eco: -14, indexation_pensions: -2, age_legal: 1 }
     const evOld = evaluateFiscalTargets(projectScenario({ levers: transLevers, horizon: 'trenteAns' }), P0)
     expect(evOld.debtStabilization.status).toBe('unreached')
     const rTrans = projectScenario({
-      // 23 déc. 2026 : les emplois perdus par la hausse de CSG entrent dans le solde ; il faut aussi ONDAM −7 % (au lieu de −5 %).
-      // 24 déc. 2026 : 20 % de la hausse de TVA (7,5 Md€ pour 5 points) revient aux pensions et prestations indexées ; ONDAM −9 %.
-      levers: { ...transLevers, csg: 3, ondam: -9 },
+      levers: { ...transLevers, csg: 2.5 },
       horizon: 'trenteAns',
     })
     const evTrans = evaluateFiscalTargets(rTrans, P0)
@@ -457,8 +453,8 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     })
     const evSust = evaluateFiscalTargets(rSust, P0)
     expect(evSust.debtStabilization).toMatchObject({ status: 'sustained', year: 2028 })
-    // Revue de déc. 2026 : le solde 2028 passe de −2,96 % à −3,21 % (CEBGE retirée de la référence, −0,25 pt) ; le seuil de −3 % est franchi en 2029.
-    expect(evSust.deficit3Pct).toMatchObject({ status: 'sustained', year: 2029 })
+    // Le seuil de −3 % est franchi dès 2027 (solde de −2,76 %), avec la trajectoire sans réforme du 24 déc. 2026.
+    expect(evSust.deficit3Pct).toMatchObject({ status: 'sustained', year: 2027 })
   })
 
   it('reconstitue le proxy de dépense primaire nette UE 2026–2029 avec symétrie recettes/dépenses, lissage 3 ans et exclusion LVT', () => {
@@ -466,7 +462,7 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     expect(refEv.euNetExpenditure.status).toBe('estimé (analyse interne)')
     expect(refEv.euNetExpenditure.avgCeilingPct).toBeCloseTo(1.17, 2)
     expect(refEv.euNetExpenditure.cumCeilingPct).toBeCloseTo(3.54, 2)
-    expect(refEv.euNetExpenditure.avgGrowthPct).toBeCloseTo(3.22, 2) // macro OCDE EO 120, santé + dépendance, COR annuel, et fin de la CEBGE en 2027 comptée comme baisse de recette (+0,15 pt)
+    expect(refEv.euNetExpenditure.avgGrowthPct).toBeCloseTo(2.61, 2) // déficits de la Commission jusqu'en 2028 (dont les mesures du projet de budget 2027), puis dérive
     expect(refEv.euNetExpenditure.withinCeiling).toBe(false)
 
     // Symétrie Règlement UE 2024/1263 art. 2(2) : +15 Md€ de TVA ex ante (+2 pts) et +15 Md€ de baisse COFOG réduisent identiquement la DPN
@@ -477,10 +473,10 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
       evaluateFiscalTargets(rExp, P0).euNetExpenditure.cumGrowthPct,
       8,
     )
-    // 5 points de TVA : 37,5 Md€, dont 7,5 Md€ reversés en 2029 ; la dépense nette cumulée augmente de 7,98 % au lieu de 7,48 %
+    // 5 points de TVA : 37,5 Md€, dont 7,5 Md€ reversés en 2029 ; la dépense nette cumulée augmente de 6,06 % au lieu de 5,56 %
     const cumul = (overrides) => evaluateFiscalTargets(projectScenario({ levers: { tva_normal: 5 }, overrides }), P0).euNetExpenditure.cumGrowthPct
-    expect(cumul({ 'comp.offset.tva_indexation': 0 })).toBeCloseTo(7.48, 2)
-    expect(cumul({})).toBeCloseTo(7.98, 2)
+    expect(cumul({ 'comp.offset.tva_indexation': 0 })).toBeCloseTo(5.56, 2)
+    expect(cumul({})).toBeCloseTo(6.06, 2)
     // LVT seul (échange d'impôts) ne déplace pas la DPN reconstituée
     const rLvt = projectScenario({ modules: [{ module: LVT_MODULE, levers: { scenario: 4 } }] })
     expect(evaluateFiscalTargets(rLvt, P0).euNetExpenditure.cumGrowthPct).toBeCloseTo(refEv.euNetExpenditure.cumGrowthPct, 10)

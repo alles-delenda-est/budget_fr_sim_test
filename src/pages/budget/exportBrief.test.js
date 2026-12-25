@@ -112,7 +112,7 @@ describe('export « Note de synthèse » (exportBrief.js)', () => {
 
     expect(md).toContain('Résistance au choc macroéconomique (Choc de taux (+100 pb))')
     expect(md).toContain('Cumul d\'assiette détecté')
-    expect(md).toContain('dette.y_btf = 3,79 %')
+    expect(md).toContain('dette.taux_base = 5,00 %')
   })
 
   it('neutralise strictement les injections Markdown via loc.search, protocoles dangereux, cellules GFM et noms de fichier (CWE-74)', () => {

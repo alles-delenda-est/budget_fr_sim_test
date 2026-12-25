@@ -1,6 +1,6 @@
 # THEORY.MD — Simulateur Budget France
 
-*Living document: rewritten as understanding changes, not appended. Last rewrite: 22 Dec 2026, updated 24 Dec 2026.*
+*Living document: rewritten as understanding changes, not appended. Last rewrite: 22 Dec 2026, updated 24 Dec 2026 (no-reform path).*
 
 ## Problem thesis
 
@@ -35,6 +35,13 @@ the retirement age are different: supply and wage bargaining, or work and waitin
 labour-tax cut creates through wage bargaining therefore add their own output and benefit savings to the ledger.
 With them, our employer-contribution effect matches the Insee/Treasury Mésange model and the CSG effect comes close (0.39 %
 against 0.45 % of GDP); without, they were about half.
+
+**Three models, one "France without reform" (since 24 Dec 2026).** A reform is judged against the no-reform path, so
+two sites with different paths give different verdicts on the same reform. Until 2028 the reference takes the European
+Commission's deficits (5.5, 5.4, 5.7 % of GDP); the 2027 figure already counts draft-budget measures worth about 0.8 % of
+GDP, so it is not pure "unchanged policy". After 2028 only ageing and a small drift in other spending move the balance. New debt
+costs 4.0 % before the risk margin, not the 4.39 % of the October 2026 market: one month of markets is not a 30-year assumption.
+This is the only place where an official forecast is an input and not a comparison.
 
 **Demand effects of transfers are asymmetric.** A pension cut reaches households with a higher propensity to
 spend than a pension rise does (liquidity-constrained retirees), so a single multiplier for both directions is
