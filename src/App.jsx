@@ -63,6 +63,12 @@ function App() {
 
         <footer className="footer">
           <p>
+            Nos autres simulateurs :{' '}
+            <a href="https://france-2040-sim.vercel.app" target="_blank" rel="noopener noreferrer">France 2040</a> (paquets de réformes complets, avec leurs effets sur les ménages) &bull;{' '}
+            <a href="https://capi-model.vercel.app" target="_blank" rel="noopener noreferrer">CapiModel</a> (passage des retraites à la capitalisation) &bull;{' '}
+            <a href="https://lvt-shift.vercel.app" target="_blank" rel="noopener noreferrer">Pour une terre productive</a> (impôt foncier déplacé du bâti vers le sol)
+          </p>
+          <p>
             Simulateur Budget France &bull; Sources : Insee (comptes 2025), RESF 2027, AFT (2026), COR (juin 2026), Cour des comptes, Commission européenne, OCDE, Banque de France, Unédic, DG Trésor, FIPECO.
           </p>
           <p className="footer-note footer-version">{versionStamp()} — version pré-publication</p>

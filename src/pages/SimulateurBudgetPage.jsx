@@ -242,6 +242,7 @@ export default function SimulateurBudgetPage() {
   const snaps = useMemo(() => [
     { titre: 'Année 1', snap: snapshotAt(result, reference, 1, resultA) },
     { titre: 'Année 5', snap: snapshotAt(result, reference, Math.min(5, N), resultA) },
+    ...(N > 10 ? [{ titre: 'Année 10', snap: snapshotAt(result, reference, 10, resultA) }] : []),
     { titre: 'Fin d\'horizon', snap: snapshotAt(result, reference, N, resultA) },
   ], [result, reference, N, resultA])
 

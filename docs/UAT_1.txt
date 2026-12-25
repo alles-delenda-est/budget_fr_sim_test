@@ -32,7 +32,7 @@ Source de vérité des chiffres : src/engine/params.js (198 paramètres).
 ----------------------------------------------------------
 [ ] 14 leviers actifs répartis en 3 groupes : Recettes (6), Dépenses (4), Prestations (4)
 [ ] 3 leviers structurels affichés désactivés avec badge « à valider » (σ = 0)
-[ ] Déplacer un curseur met à jour immédiatement les 3 fiches (Année 1, Année 5, Fin d'horizon),
+[ ] Déplacer un curseur met à jour immédiatement les fiches (Année 1, Année 5, Année 10 si l'horizon est plus long, Fin d'horizon),
     les graphiques, la décomposition par cause et les 3 blocs APU
 [ ] Cliquer « Tout remettre à zéro » (ou « Référence (politique inchangée) ») ramène tous les
     curseurs à 0, désactive le module LVT et superpose exactement la courbe Scénario sur la Référence
