@@ -112,8 +112,8 @@ export default function SimulateurBudgetPage() {
   const macroVariant = !activeStress && macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId) ? MACRO_VARIANT_BY_ID[macroId] : null
   const macroOverrides = useMemo(() => (activeStress ? undefined : overridesForMacro(macroId)), [activeStress, macroId])
   const overrides = useMemo(() => mergeOverrides(stressConfig ? stressConfig.overrides : macroOverrides, readerOverrides({ reactions, fossiles, ia })), [stressConfig, macroOverrides, reactions, fossiles, ia])
-  // Gains de l'IA : comptés aussi sans mesure, donc dans toutes les références.
-  const iaOverrides = useMemo(() => readerOverrides({ ia }), [ia])
+  // Gains de l'IA et sortie des énergies fossiles : ils comptent aussi sans mesure, donc dans toutes les références.
+  const refOverrides = useMemo(() => readerOverrides({ ia, fossiles }), [ia, fossiles])
   const activeP = useMemo(() => resolveParams(overrides), [overrides])
   // Module « taxe sur la valeur du sol » : inactif par défaut (scénario 0) ; la borne OCDE n'a de sens qu'en S2 et S3.
   const lvtScenario = LVT_SCENARIO_BY_CODE[lvt.scenario] ?? null
@@ -128,7 +128,7 @@ export default function SimulateurBudgetPage() {
   const reference = useMemo(
     () => projectScenario({
       levers: {},
-      overrides: mergeOverrides(stressConfig?.overrides, iaOverrides),
+      overrides: mergeOverrides(stressConfig?.overrides, refOverrides),
       horizon,
       ysCase,
       demandRegime: effectiveRegime,
@@ -137,7 +137,7 @@ export default function SimulateurBudgetPage() {
       yDExog: stressConfig?.yDExog,
       panic: stressConfig?.panic,
     }),
-    [stressConfig, iaOverrides, horizon, ysCase, effectiveRegime, endogenousInflation, microCalibration],
+    [stressConfig, refOverrides, horizon, ysCase, effectiveRegime, endogenousInflation, microCalibration],
   )
   const result = useMemo(
     () => projectScenario({
@@ -156,8 +156,8 @@ export default function SimulateurBudgetPage() {
     [deferredValues, overrides, horizon, ysCase, phasingYears, modules, effectiveRegime, endogenousInflation, microCalibration, stressConfig],
   )
   const centralReference = useMemo(
-    () => (stressConfig ? projectScenario({ levers: {}, overrides: iaOverrides, horizon, ysCase, demandRegime, endogenousInflation, microCalibration }) : null),
-    [stressConfig, iaOverrides, horizon, ysCase, demandRegime, endogenousInflation, microCalibration],
+    () => (stressConfig ? projectScenario({ levers: {}, overrides: refOverrides, horizon, ysCase, demandRegime, endogenousInflation, microCalibration }) : null),
+    [stressConfig, refOverrides, horizon, ysCase, demandRegime, endogenousInflation, microCalibration],
   )
   const unshockedResult = useMemo(
     () => (stressConfig
@@ -218,12 +218,12 @@ export default function SimulateurBudgetPage() {
       // Tableau à 1, 5, 10 et 30 ans : mêmes réglages que les graphiques, toujours jusqu'en 2056.
       overview: overviewRows(
         projectScenario({ ...longTerm, levers: deferredValues, overrides, phasingYears, modules }),
-        projectScenario({ ...longTerm, levers: {}, overrides: mergeOverrides(stress?.overrides, iaOverrides) }),
+        projectScenario({ ...longTerm, levers: {}, overrides: mergeOverrides(stress?.overrides, refOverrides) }),
       ),
       scenario: crisisYears({ ...common, levers: deferredValues, overrides, phasingYears, modules }),
-      reference: hasMeasures ? crisisYears({ ...common, levers: {}, overrides: mergeOverrides(stress?.overrides, iaOverrides) }) : null,
+      reference: hasMeasures ? crisisYears({ ...common, levers: {}, overrides: mergeOverrides(stress?.overrides, refOverrides) }) : null,
     }
-  }, [stressId, ysCase, effectiveRegime, endogenousInflation, microCalibration, modules, deferredValues, macroOverrides, overrides, iaOverrides, phasingYears])
+  }, [stressId, ysCase, effectiveRegime, endogenousInflation, microCalibration, modules, deferredValues, macroOverrides, overrides, refOverrides, phasingYears])
 
   const N = result.years.length - 1
   // Décomposition, incidence et blocs : pas d'année postérieure à une restructuration forcée du scénario, de la référence ou de A.

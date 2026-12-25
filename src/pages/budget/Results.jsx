@@ -337,7 +337,7 @@ export const Snapshots = memo(function Snapshots({ snaps, targets = null, crisis
 
 const KIND_ORDER = ['macro', 'statique', 'comportement', 'demande', 'offre', 'inflation', 'interets']
 const KIND_TITLES = {
-  macro: 'Hypothèses macroéconomiques',
+  macro: 'Hypothèses macroéconomiques et énergies fossiles',
   statique: 'Mesures : effet statique', comportement: 'Réaction comportementale et reports', demande: 'Demande',
   offre: 'Effets d\'offre', inflation: 'Inflation endogène (Phase 3)', interets: 'Intérêts',
 }

@@ -74,7 +74,7 @@ const pibVolume = (P, t) => {
   return y * (1 + P['macro.g.potentielle'] / 100) ** Math.max(0, t - 1)
 }
 /** Volumes fossiles taxés, rapportés au PIB en volume (le taux de la taxe suit les prix). */
-const assietteFossile = (P, t) => interpolateSeries(P['assiette.fossile'], ANNEE_T0 + t) / pibVolume(P, t)
+export const assietteFossile = (P, t) => interpolateSeries(P['assiette.fossile'], ANNEE_T0 + t) / pibVolume(P, t)
 /** Successions : croissance de d % par an de plus que le PIB jusqu'en 2040, moitié moins jusqu'en 2050, puis comme le PIB. */
 const assietteDmtg = (P, t) => {
   const d = P['assiette.dmtg.derive'] / 100
