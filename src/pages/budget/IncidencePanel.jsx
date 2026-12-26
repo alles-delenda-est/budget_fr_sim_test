@@ -223,8 +223,7 @@ export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) 
                 <div className="sb-stageb-metrics">
                   {stageB.inequalityDelta && (
                     <span>
-                      <strong>Inégalités (2025) :</strong> Δ Gini {fmt(stageB.inequalityDelta.gini_delta, 4, { signed: true })} · Δ Pauvreté 60 %{' '}
-                      {fmt(stageB.inequalityDelta.poverty_pp_delta, 2, { signed: true })} pt · Δ D9/D1 {fmt(stageB.inequalityDelta.d9_d1_delta, 3, { signed: true })}
+                      <strong>Inégalités (2025) :</strong> Δ Gini {fmt(stageB.inequalityDelta.gini_delta, 4, { signed: true })} · Δ D9/D1 {fmt(stageB.inequalityDelta.d9_d1_delta, 3, { signed: true })}
                     </span>
                   )}
                   {stageB.behavioral && (

@@ -768,6 +768,9 @@ export default function HypothesesPage() {
           <strong>{fmt(MICROSIM_SNAPSHOT.baseline.inequality.d9_d1_ratio, 2)}</strong> (raking :{' '}
           {MICROSIM_SNAPSHOT.calibration_audit.raking_iterations} itérations, erreur max{' '}
           {MICROSIM_SNAPSHOT.calibration_audit.raking_max_rel_error.toExponential(1)}).
+          {' '}
+          Le taux de pauvreté total est proche de celui de l’Insee, mais pas la répartition : trop de retraités pauvres, trop
+          peu de parents isolés et de chômeurs. L’effet des mesures sur la pauvreté n’est donc pas affiché.
         </p>
         <div className="hyp-table-wrap">
           <table className="hyp-table">

@@ -61,6 +61,9 @@ describe('Stage B microsimulation ménages (policyengine-fr)', () => {
     expect(md).toContain('**Périmètre :** noyau statutaire complet (ASPA et APL inclus)')
     expect(md).not.toContain('**Hors champ :**')
     expect(md).toContain('| Top 0.1% |')
+    // L'effet sur la pauvreté n'est pas publié : la population simulée place mal les ménages pauvres
+    expect(md).toContain('Δ Gini')
+    expect(md).not.toMatch(/Δ Pauvreté/)
   })
 
   it('résout distinctement S2_IFI et S3_IFI (sans rediriger S2 + IFI vers S3_IFI)', () => {
