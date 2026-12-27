@@ -22,6 +22,9 @@ import {
 import './SimulateurBudgetPage.css'
 import './HypothesesPage.css'
 
+/** Indice mesuré comme le fait l'Insee, dans le contrôle de l'instantané ; `target` : valeur publiée (Insee, 2024). */
+const mesureInsee = (metric) => MICROSIM_SNAPSHOT.calibration_audit.distributional_checks.find((c) => c.metric === metric)
+
 const SECTIONS = [
   { id: 'hyp-essentiel', label: 'L\'essentiel' },
   { id: 'hyp-comptes', label: 'Comptes 2025' },
@@ -754,7 +757,7 @@ export default function HypothesesPage() {
           Instantané déterministe intégré depuis <code>{MICROSIM_SOURCE.repo}</code> (commit{' '}
           <code>{MICROSIM_SOURCE.commit?.slice(0, 7)}</code>, {MICROSIM_SNAPSHOT.as_of}, SHA-256{' '}
           <code>{MICROSIM_SOURCE.sha256?.slice(0, 12)}</code>) sur {fmt(MICROSIM_SNAPSHOT.calibration_audit.n_households, 0)} ménages
-          synthétiques ({fmt(MICROSIM_SNAPSHOT.calibration_audit.n_slices, 0)} tranches dont queue de Pareto P99→P99,999).
+          simulés d’après les tableaux de l’Insee, dont 2 500 parmi les 1 % aux plus hauts revenus. Aucun ne décrit un ménage réel.
           {' '}
           {MICROSIM_SNAPSHOT.unmodeled_clawback_programs.length > 0
             ? `Le noyau statutaire n’inclut pas les aides au logement (${MICROSIM_SNAPSHOT.unmodeled_clawback_programs.join(', ').toUpperCase()}).`
@@ -769,8 +772,12 @@ export default function HypothesesPage() {
           {MICROSIM_SNAPSHOT.calibration_audit.raking_iterations} itérations, erreur max{' '}
           {MICROSIM_SNAPSHOT.calibration_audit.raking_max_rel_error.toExponential(1)}).
           {' '}
-          Le taux de pauvreté total est proche de celui de l’Insee, mais pas la répartition : trop de retraités pauvres, trop
-          peu de parents isolés et de chômeurs. L’effet des mesures sur la pauvreté n’est donc pas affiché.
+          Ces indices sont calculés après impôts sur les biens immobiliers ; mesurés comme le fait l’Insee, ils donnent un Gini
+          de {fmt(mesureInsee('gini_ndv').actual, 3)} et un taux de pauvreté de{' '}
+          {fmt(mesureInsee('poverty_rate_60pct').actual * 100, 1)} % (Insee, 2024 : {fmt(mesureInsee('gini_ndv').target, 3)} et{' '}
+          {fmt(mesureInsee('poverty_rate_60pct').target * 100, 1)} %). La répartition reste inexacte : trop de
+          pauvres parmi les personnes seules, trop peu parmi les familles. Le RSA et la prime d’activité n’atteignent qu’environ
+          la moitié des montants officiels. L’effet des mesures sur la pauvreté n’est donc pas affiché.
         </p>
         <div className="hyp-table-wrap">
           <table className="hyp-table">

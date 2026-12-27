@@ -73,9 +73,9 @@ describe('Couplage microsimulé opt-in C1–C4', () => {
       expect(bas, JSON.stringify(levers)).toBeLessThan(central)
       expect(central, JSON.stringify(levers)).toBeLessThan(haut)
     }
-    // Baisse de 10 % de l'IR en 2027 : l'État perd 8,1 Md€ dans le cas bas, 7,0 au centre, 5,5 dans le cas haut.
-    expect(recette({ ir: -10 }, 'bas', 'micro_emigration')).toBeCloseTo(-8.09, 1)
-    expect(recette({ ir: -10 }, 'haut', 'micro_emigration')).toBeCloseTo(-5.54, 1)
+    // Baisse de 10 % de l'IR en 2027 : l'État perd 8,4 Md€ dans le cas bas, 7,3 au centre, 6,1 dans le cas haut (instantané du 27 déc. 2026).
+    expect(recette({ ir: -10 }, 'bas', 'micro_emigration')).toBeCloseTo(-8.365, 1)
+    expect(recette({ ir: -10 }, 'haut', 'micro_emigration')).toBeCloseTo(-6.124, 1)
   })
 
   it('C3 & C4 : micro_emigration >= micro en érosion et sans double compte sur cas randomisés', () => {

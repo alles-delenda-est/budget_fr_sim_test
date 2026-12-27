@@ -1,4 +1,4 @@
-// Analyse d'incidence microsimulée (Stage B, policyengine-fr sur 1 180 tranches calibrées ERFS/DGFiP/CCSS + BDF).
+// Analyse d'incidence microsimulée (Stage B, policyengine-fr, 10 500 ménages calés sur Insee, DGFiP, CCSS et DREES, + BDF).
 // Fonctions pures lues depuis `microsim-snapshot.json` et `microsim-snapshot.source.json`.
 
 import { LVT_MODULE } from '../../engine/lvt-module.js'
@@ -198,6 +198,7 @@ export function computeStageBIncidence({ values = {}, lvtScenario = null, P, sna
       repo: source?.repo ?? 'alles-delenda-est/policyengine-fr',
       commitShort: (source?.commit ?? '').slice(0, 7) || 'local',
       asOf: snapshot.as_of,
+      households: snapshot.calibration_audit?.n_households ?? null,
       sha256Short: (source?.sha256 ?? '').slice(0, 12),
     },
   }
