@@ -679,7 +679,7 @@ export function formatBriefMarkdown(data) {
     lines.push(`- **Couverture microsimulation ménages :** ${fmt(sb.coveragePct, 0)} % · ${coverageScope}`)
     if (sb.nonAdditivityWarning) lines.push(`- *Note de non-additivité :* ${mdCell(sb.nonAdditivityWarning)}`)
     if (sb.inequalityDelta) {
-      lines.push(`- **Inégalités (2025) :** Δ Gini ${fmt(sb.inequalityDelta.gini_delta, 4, { signed: true })} · Δ Pauvreté 60 % ${fmt(sb.inequalityDelta.poverty_pp_delta, 2, { signed: true })} pt · Δ D9/D1 ${fmt(sb.inequalityDelta.d9_d1_delta, 3, { signed: true })}`)
+      lines.push(`- **Inégalités (2025) :** Δ Gini ${fmt(sb.inequalityDelta.gini_delta, 4, { signed: true })} · Δ D9/D1 ${fmt(sb.inequalityDelta.d9_d1_delta, 3, { signed: true })}`)
     }
     lines.push('')
     lines.push(`| Tranche | Effet (% NDV) | Effet (€/mén./an) |`)

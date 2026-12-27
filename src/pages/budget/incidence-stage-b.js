@@ -166,7 +166,7 @@ export function computeStageBIncidence({ values = {}, lvtScenario = null, P, sna
     }
     nonAdditivityWarning =
       'Combinaison de plusieurs mesures ménages : les barèmes par tranche et plafonds sociaux ne sont pas purement additifs ; ' +
-      'les barres représentent la somme des chocs unitaires (Δ Gini et pauvreté agrégés omis pour éviter toute approximation trompeuse).'
+      'les barres représentent la somme des chocs unitaires (Δ Gini et D9/D1 agrégés omis pour éviter toute approximation trompeuse).'
   }
 
   return {
