@@ -40,7 +40,9 @@ Même contrat découplé et reproductible que `LVTShift` (`src/engine/data/lvt-y
 
 ## 3. État d'avancement (réalisé — Day 2a/2b actif par défaut)
 
-- [x] **Microdataset calibré dans `policyengine-fr` :** population synthétique pondérée (11 800 ménages × 1 180 tranches Pareto, calage Deville–Särndal sur marges DGFiP Stat n° 53 + INSEE ERFS/Revenus fiscaux + CCSS + DREES) passant les 16 cibles à `< 1 %` et les cibles Gini / pauvreté 60 % / D9/D1.
+- [x] **Microdataset calibré dans `policyengine-fr` :** depuis le 27 déc. 2026, 10 500 ménages simulés d'après les tableaux publiés de l'Insee (recensement, patrimoine, salaires), dont 2 500 parmi les 1 % aux plus hauts revenus, puis calés sur les totaux DGFiP, CCSS et DREES (18 cibles, écart de 1,1 % au plus). Gini, pauvreté et D9/D1 ne sont pas des cibles : 0,299, 14,2 % et 3,35, contre 0,302, 15,4 % et 3,48 (Insee, 2024). Avant : 11 800 ménages tirés de dix ménages types.
+- [x] **Ce que l'instantané du 27 déc. 2026 change ici :** la réaction à la CSG passe de 31 à 20 % du rendement la première année (θ_total central, +1 pt), car l'ancienne population avait trop de ménages proches des seuils ; θ_réel de l'IR passe de 0,33 à 0,28. Effet sur le solde primaire de la première année : CSG +1 pt, 11,0 Md€ au lieu de 8,8 ; IR +10 %, 5,4 au lieu de 5,1. En 2036 : 12,9 au lieu de 12,5, et 3,1 comme avant.
+- [ ] **Encore faux :** RSA à 9,9 Md€ pour 12,3 (prime d'activité : 10,2 pour 10,6) ; pauvreté trop basse d'un point ; trop de pauvres parmi les personnes seules, trop peu parmi les familles. La réaction à la CSG dépend du tirage (19 à 27 % sur quatre tirages, mesurés avant la correction du RSA).
 - [x] **Prestations sous condition de ressources (`comp.offset.prestations`) :** ASPA et APL (secteur locatif ordinaire) modélisées dans le noyau statutaire de `policyengine-fr` et incluses dans `revenu_disponible`.
 - [x] **Export `microsim-snapshot.json` + couplage par défaut :** instantané épinglé SHA-256 vendu dans `src/engine/data/microsim-snapshot.json`, activé par défaut via `DEFAULT_MICRO_CALIBRATION = 'micro_emigration'` (mode Day 1 conservé sur `mc=off`).
 

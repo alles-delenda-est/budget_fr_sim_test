@@ -448,12 +448,13 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     }
     // 2. Stabilisation temporaire en 2028 suivie d'une rechute par renouvellement du stock et vieillissement
     // 24 déc. 2026 : avec la nouvelle trajectoire sans réforme (déficits de la Commission, taux de base 4,0 %), l'effort nécessaire est plus
-    // faible : ce panier suffit avec CSG +2,5 pts et sans économie sur l'ONDAM, mais pas avec CSG +2 pts.
-    const transLevers = { tva_normal: 5, csg: 2, dep_affaires_eco: -14, indexation_pensions: -2, age_legal: 1 }
+    // faible : ce panier suffit sans économie sur l'ONDAM.
+    // 27 déc. 2026 : avec la population de ménages recalée, la hausse de CSG perd moins de recettes : +2 pts suffisent, pas +1,75.
+    const transLevers = { tva_normal: 5, csg: 1.75, dep_affaires_eco: -14, indexation_pensions: -2, age_legal: 1 }
     const evOld = evaluateFiscalTargets(projectScenario({ levers: transLevers, horizon: 'trenteAns' }), P0)
     expect(evOld.debtStabilization.status).toBe('unreached')
     const rTrans = projectScenario({
-      levers: { ...transLevers, csg: 2.5 },
+      levers: { ...transLevers, csg: 2 },
       horizon: 'trenteAns',
     })
     const evTrans = evaluateFiscalTargets(rTrans, P0)

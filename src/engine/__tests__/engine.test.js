@@ -268,7 +268,7 @@ describe('E9 : pente de la dette et taux à l\'émission pondéré', () => {
 describe('crise de la dette : restructuration forcée et réforme crédible', () => {
   const SEUIL_PRIME = P['dette.seuil_prime']
   const recettes = { levers: NEUTRAL_SCENARIOS.find((x) => x.id === 'recettes').levers }
-  const excedent = { levers: { tva_tous_taux: 5, csg: 3, dep_enseignement: -10, dep_affaires_eco: -30 } }
+  const excedent = { levers: { tva_tous_taux: 5, csg: 1.5, dep_enseignement: -10, dep_affaires_eco: -30 } } // csg 3 avant l'instantané du 27 déc. 2026
   it('sans mesure : 2049 par la dette (259,8 % du PIB), 2043 en panique par le taux', () => {
     const calm = projectScenario({ horizon: 'trenteAns' }).restructuring
     expect(calm).toMatchObject({ year: 2049, t: 23, cause: 'dette' })
