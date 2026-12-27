@@ -776,8 +776,8 @@ export default function HypothesesPage() {
           de {fmt(mesureInsee('gini_ndv').actual, 3)} et un taux de pauvreté de{' '}
           {fmt(mesureInsee('poverty_rate_60pct').actual * 100, 1)} % (Insee, 2024 : {fmt(mesureInsee('gini_ndv').target, 3)} et{' '}
           {fmt(mesureInsee('poverty_rate_60pct').target * 100, 1)} %). La répartition reste inexacte : trop de
-          pauvres parmi les personnes seules, trop peu parmi les familles. Le RSA et la prime d’activité n’atteignent qu’environ
-          la moitié des montants officiels. L’effet des mesures sur la pauvreté n’est donc pas affiché.
+          pauvres parmi les personnes seules, trop peu parmi les familles. Le RSA versé reste inférieur d’environ 20 % au montant
+          officiel. L’effet des mesures sur la pauvreté n’est donc pas affiché.
         </p>
         <div className="hyp-table-wrap">
           <table className="hyp-table">
