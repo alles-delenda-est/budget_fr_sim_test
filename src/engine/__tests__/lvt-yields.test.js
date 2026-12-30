@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { validateLvtYields, assertLvtYields, LVT_YIELDS_REQUIRED_KEYS } from '../lvt-yields-schema.js'
-import { LVT_YIELDS, LVT_PROVENANCE, LVT_SCENARIOS, LVT_PRELEVEMENTS_SOCIAUX, LVT_IMPOTS_NATIONAUX_SUPPRIMES, LVT_BASE_FONCIERE, LVT_ARRONDIS } from '../lvt-snapshot.js'
+import { LVT_YIELDS, LVT_PROVENANCE, LVT_SCENARIOS, LVT_PRELEVEMENTS_SOCIAUX, LVT_IMPOTS_FONCIERS_BATIS, LVT_BASE_FONCIERE, LVT_ARRONDIS } from '../lvt-snapshot.js'
 import { LVT_MODULE, lvtComponents } from '../lvt-module.js'
 import { runModule } from '../modules.js'
 import { resolveParams, PARAM_BY_ID } from '../params.js'
@@ -123,15 +123,9 @@ describe('rendements lus dans yields.json : gardes toBe (un import qui change le
       [false, false, false], [true, false, false], [true, false, true], [true, true, false], [true, true, true],
     ])
     expect([LVT_PRELEVEMENTS_SOCIAUX.plusValues.montant, LVT_PRELEVEMENTS_SOCIAUX.revenusLocatifs.montant]).toEqual([1.92, 3.5])
-    expect(LVT_IMPOTS_NATIONAUX_SUPPRIMES.map((l) => [l.id, l.cles, l.montant])).toEqual([
-      ['pv_ir_ps', ['gains_ir', 'gains_ps'], 3.987], ['loyers_ir_ps', ['rents_ir', 'rents_ps', 'rents_csg'], 8.303], ['ifi', ['ifi'], 2.332],
-    ])
-    // La somme des impôts nationaux supprimés égale la part nationale additionnelle de chaque variante, à l'arrondi au M€ près.
-    for (const v of LVT_YIELDS.variants) {
-      const s = LVT_SCENARIOS.find((x) => x.id === (v.include_ifi ? `${v.scenario}_IFI` : v.scenario))
-      const supp = LVT_IMPOTS_NATIONAUX_SUPPRIMES.filter((l) => s[l.drapeau]).reduce((a, l) => a + l.montant * 1000, 0)
-      expect(Math.abs(supp - (v.tiers_meur.national - LVT_YIELDS.variants[0].tiers_meur.national))).toBeLessThanOrEqual(1 + 1e-9)
-    }
+    // Taxe foncière bâtie, annexes, THRS et leurs frais de gestion : assis sur le sol et le bâti (D12).
+    const m = (k) => LVT_YIELDS.taxes.find((t) => t.key === k).reference_meur
+    expect(LVT_IMPOTS_FONCIERS_BATIS.montant).toBeCloseTo((m('tfpb') + m('tf_annexes') + m('tf_etat') + m('thrs') + m('thrs_etat')) / 1000, 12)
   })
   it('aucun rendement recopié à la main dans lvt-snapshot.js ni dans params.js', () => {
     const code = (rel) => read(rel).toString('utf8').replace(/https?:\/\/\S+/g, '')

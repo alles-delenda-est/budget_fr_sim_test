@@ -43,7 +43,7 @@ export const EFFORT_PILLARS = Object.freeze([
   {
     id: 'recettes',
     titre: 'Prélèvements obligatoires',
-    description: 'Impôts et cotisations sociales (ex ante, plus perte nette de capitalisation LVT D12).',
+    description: 'Impôts et cotisations sociales (ex ante, plus perte de produit de la taxe sur le sol, dont le prix baisse, D12).',
   },
   {
     id: 'services_publics',

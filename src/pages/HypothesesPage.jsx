@@ -657,17 +657,17 @@ export default function HypothesesPage() {
                 (Palmon &amp; Smith 1998 : 62 % ; Høj et al. 2018 : capitalisation complète au Danemark).
               </p>
               <p>
-                <strong>Valeur retenue dans le module (D12, capitalisation nette) :</strong> milieu de la fourchette{' '}
-                <strong>{fmt(derivations.lvtCapi.param.value, 2)}</strong>, appliqué symétriquement à la nouvelle taxe
-                nationale et aux impôts nationaux supprimés (taux réel{' '}
-                <code>{fmt(derivations.lvtCapi.tauxParam.value, 1)} %</code>, part du sol{' '}
-                <code>{fmt(derivations.lvtCapi.partSolParam.value * 100, 1)} %</code> Insee 2025), soit une part effective
-                nette de{' '}
+                <strong>Valeur retenue dans le module (D12) :</strong> milieu de la fourchette{' '}
+                <strong>{fmt(derivations.lvtCapi.param.value, 2)}</strong>, la même part pour la nouvelle taxe, qui baisse le
+                prix du sol, et pour tous les impôts supprimés, qui le relèvent (taux réel{' '}
+                <code>{fmt(derivations.lvtCapi.tauxParam.value, 1)} %</code>). Exception : une partie de la taxe foncière et de la
+                THRS pesait sur le bâti et relève son prix,{' '}
                 <code className="hyp-formula">
-                  {fmt(derivations.lvtCapi.param.value, 2)} × (1 − {fmt(derivations.lvtCapi.partSolParam.value, 3)}) ≈{' '}
-                  {fmt(derivations.lvtCapi.effectiveNetShare * 100, 1)} %
+                  {fmt(derivations.lvtCapi.batiParam.value, 1)} × (1 − {fmt(derivations.lvtCapi.partSolParam.value, 3)}) ≈{' '}
+                  {fmt(derivations.lvtCapi.resteBatiPct, 0)} %
                 </code>{' '}
-                sur les scénarios S2 et S3 (plancher à 0, aucun effet en S1).
+                de ces impôts (de 0 à {fmt((1 - derivations.lvtCapi.partSolParam.value) * 100, 0)} % ; milieu retenu, faute de
+                source). Le sol perd cette valeur, y compris en S1, et le produit de la taxe baisse à taux fixé.
               </p>
               <div className="hyp-table-wrap">
                 <table className="hyp-table">
@@ -675,10 +675,10 @@ export default function HypothesesPage() {
                     <tr>
                       <th scope="col">Scénario LVT</th>
                       <th scope="col" className="hyp-num">Produit total (Md€)</th>
-                      <th scope="col" className="hyp-num">Part nat. add. (Md€)</th>
-                      <th scope="col" className="hyp-num">Capi. brute (% PIB)</th>
-                      <th scope="col" className="hyp-num">Capi. inverse (% PIB)</th>
-                      <th scope="col" className="hyp-num">Effet net D12 (% PIB)</th>
+                      <th scope="col" className="hyp-num">Prix du sol</th>
+                      <th scope="col" className="hyp-num">Nouvelle taxe (% PIB)</th>
+                      <th scope="col" className="hyp-num">Impôts supprimés (% PIB)</th>
+                      <th scope="col" className="hyp-num">Effet net sur le produit (% PIB)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -686,7 +686,7 @@ export default function HypothesesPage() {
                       <tr key={s.id}>
                         <th scope="row">{s.id}</th>
                         <td className="hyp-num">{fmt(s.totalMd, 1)}</td>
-                        <td className="hyp-num">{fmt(s.nationalAddMd, 1)}</td>
+                        <td className="hyp-num">{fmt(s.solPct, 1, { signed: true })} %</td>
                         <td className="hyp-num">{fmt(s.capiBrutePct, 3, { signed: true })} %</td>
                         <td className="hyp-num">{fmt(s.capiInversePct, 3, { signed: true })} %</td>
                         <td className="hyp-num"><strong>{fmt(s.netPct, 3, { signed: true })} %</strong></td>

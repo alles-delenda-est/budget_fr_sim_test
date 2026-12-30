@@ -209,6 +209,7 @@
     "lvt.base_fonciere.2025": {"value":6122,"low":6122,"high":6122,"unite":"Md€ 2025","statut":"sourcé (calcul)"},
     "lvt.capi.part": {"value":0.8,"low":0.6,"high":1,"unite":"part","statut":"sourcé (fourchette), centre choisi"},
     "lvt.capi.part_sol": {"value":0.45361,"low":0.42979,"high":0.6,"unite":"part","statut":"sourcé (calcul)"},
+    "lvt.capi.part_bati_retenue": {"value":0.5,"low":0,"high":1,"unite":"part","statut":"estimé (analyse interne)"},
     "lvt.capi.taux_actualisation": {"value":3.5,"low":3,"high":4,"unite":"% (réel)","statut":"estimé (analyse interne)"},
     "lvt.ps.cle_etat": {"value":0.436047,"low":null,"high":null,"unite":"part","statut":"sourcé"},
     "lvt.ys.ocde_par_point": {"value":1,"low":0.25,"high":1,"unite":"% du PIB (niveau) par point de recettes déplacé","statut":"estimé (littérature)"},

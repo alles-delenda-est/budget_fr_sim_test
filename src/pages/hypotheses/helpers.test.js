@@ -224,9 +224,9 @@ describe('Hypothèses : vue avancée — méthodologie des dérivations internes
     expect(d.lvtCapi.param.id).toBe('lvt.capi.part')
     expect(d.lvtCapi.param.value).toBe(0.80)
     expect(d.lvtCapi.scenarios.length).toBe(5)
-    expect(d.lvtCapi.scenarios[0].netPct).toBe(0) // S1
+    expect(d.lvtCapi.scenarios[0].netPct).toBeLessThan(0) // S1, depuis le 30 déc. 2026
     expect(d.lvtCapi.scenarios[4].netPct).toBeLessThan(0) // S3_IFI
-    expect(d.lvtCapi.effectiveNetShare).toBeCloseTo(0.80 * (1 - P['lvt.capi.part_sol']), 6)
+    expect(d.lvtCapi.resteBatiPct).toBeCloseTo(27.3, 1)
 
     expect(d.irTranches.tranches.length).toBe(4)
     expect(d.irTranches.thetaProp).toBeCloseTo(0.3465, 3)

@@ -334,3 +334,39 @@ Branche `data/lvt-yields-import`, sur `review/day0`. Demande du propriétaire : 
 4. Ouvrir une PR vers `review/day0` avec le commit LVTShift, son `as_of` et le résumé des écarts.
 
 **Veille.** `.github/workflows/lvt-yields-watch.yml` (quotidien et manuel) compare `yields.json` de la branche `main` de LVTShift au fichier vendu ; s'il diffère, ou si sa structure n'est plus conforme, le job échoue et ouvre une issue (une seule ouverte à la fois) avec le résumé des écarts. Il n'utilise que le `GITHUB_TOKEN` par défaut (`contents: read`, `issues: write`) et n'ouvre pas de PR : l'import reste une étape relue.
+
+## 9. Addendum du 30 déc. 2026 : tous les impôts supprimés reviennent dans les prix (décision de Patrick)
+
+Cet addendum remplace, pour D12, la formule de la section 7. Le module reste « estimé » et inactif par défaut.
+
+**Pourquoi.** Un propriétaire qui ne paie plus un impôt a plus d'argent chaque année, et l'acheteur paie pour cela. La section 7 ne le comptait que pour les impôts nationaux (plus-values, loyers, IFI), et pour la seule part du sol. Il manquait la taxe foncière, la THRS et les droits de mutation, soit 67 des 82 Md€ de S3 avec IFI. En face, il manquait la baisse de prix due à la part locale de la nouvelle taxe.
+
+**Règle.**
+- La nouvelle taxe entière baisse le prix du sol.
+- Tous les impôts supprimés relèvent le prix du sol, dont la quantité est fixe.
+- Exception : la taxe foncière bâtie, ses annexes, la THRS et leurs frais de gestion (48,1 Md€) pèsent aussi sur le bâti, pour 55 % (1 − `lvt.capi.part_sol`). Une part de ce gain reste dans le prix du bâti (`lvt.capi.part_bati_retenue`, 0,5, de 0 à 1) ; le reste revient au sol, car on peut construire. Soit `B` = 13,1 Md€ par an, 27 % de ces impôts.
+
+**Calcul.** `k` = part capitalisée / taux réel / assiette ; `T` = produit de la nouvelle taxe = impôts supprimés. À taux fixé, la taxe payée suit le prix : `x = k (T − B) − k T (1 + x)`, donc `x = −k B / (1 + k T)`. La section 7 négligeait ce dernier effet, faible quand seule la part nationale comptait ; avec la taxe entière, il réduit la baisse d'un quart.
+
+Effet dès 2027, cas central :
+
+| Variante | Prix du sol | Produit (Md€) | % du PIB | Section 7, % du PIB |
+|---|---|---|---|---|
+| S1 | −3,9 % | −2,6 | −0,088 | 0 |
+| S2 sans IFI | −3,9 % | −2,8 | −0,092 | −0,019 |
+| S2 avec IFI | −3,8 % | −2,8 | −0,095 | −0,032 |
+| S3 sans IFI | −3,8 % | −3,0 | −0,100 | −0,067 |
+| S3 avec IFI | −3,8 % | −3,1 | −0,103 | −0,082 |
+
+Le prix du bâti monte en face : +300 Md€. Sensibilité, S3 avec IFI : de 0 (tout revient au sol) à −0,205 % du PIB (rien du gain du bâti ne lui revient) ; part capitalisée 0,60 / 1,00 : −0,082 / −0,121 %.
+
+**Ce que cela veut dire.** Le coût ne vient pas des impôts supprimés, qui reviennent dans les prix. Il vient de ce qu'une taxe qui portait en partie sur le bâti porte désormais sur le sol seul. Un taux relevé d'environ 5 % (1,34 à 1,41 % de la valeur du sol en S3 avec IFI) l'annulerait : c'est ce que fait `france-2040-sim`, où le remplacement ne coûte rien au budget.
+
+**Limites.**
+- La part du bâti retenue n'a pas de source. C'est elle qui fixe l'effet.
+- Droits de mutation et impôt sur les plus-values ne sont dus qu'à la vente : ils reviennent sans doute moins dans les prix qu'un impôt annuel. La perte est alors sous-estimée.
+- La part du sol est celle des ménages, appliquée aussi aux sociétés.
+- Une seule baisse pour tout le territoire.
+- Le calendrier (plein effet dès 2027) et l'absence d'effet de richesse sont inchangés.
+
+Le plancher à 0 de la section 7 disparaît : les impôts supprimés égalent la nouvelle taxe, la hausse ne peut donc pas l'emporter. Fixture de non-régression régénérée ; `LVT_IMPOTS_NATIONAUX_SUPPRIMES` n'est plus lu et a été retiré (les montants restent dans `LVT_LIGNES`).
