@@ -76,7 +76,7 @@ export function lvtComponents(scenarioCode, P, {
   const parEuro = r > 0 ? Math.max(0, capiPart) / r : 0 // prix d'un euro par an, pour toujours
   const k = base > 0 ? parEuro / base : 0
   const resteBati = borne01(batiRetenue) * (1 - borne01(partSol)) * FONCIERS_BATIS.montant
-  const partSolPerdue = (k * resteBati) / (1 + k * totalNouvelle)
+  const partSolPerdue = borne01((k * resteBati) / (1 + k * totalNouvelle))
   const capitalisation = partSolPerdue > 0 ? -partSolPerdue * totalNouvelle : 0
   const capiInverse = k * (totalNouvelle - resteBati) * totalNouvelle
   const capiBrute = capiInverse > 0 ? capitalisation - capiInverse : capitalisation

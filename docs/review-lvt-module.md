@@ -360,7 +360,7 @@ Effet dès 2027, cas central :
 
 Le prix du bâti monte en face : +300 Md€. Sensibilité, S3 avec IFI : de 0 (tout revient au sol) à −0,205 % du PIB (rien du gain du bâti ne lui revient) ; part capitalisée 0,60 / 1,00 : −0,082 / −0,121 %.
 
-**Ce que cela veut dire.** Le coût ne vient pas des impôts supprimés, qui reviennent dans les prix. Il vient de ce qu'une taxe qui portait en partie sur le bâti porte désormais sur le sol seul. Un taux relevé d'environ 5 % (1,34 à 1,41 % de la valeur du sol en S3 avec IFI) l'annulerait : c'est ce que fait `france-2040-sim`, où le remplacement ne coûte rien au budget.
+**Ce que cela veut dire.** Le coût ne vient pas des impôts supprimés, qui reviennent dans les prix. Il vient de ce qu'une taxe qui portait en partie sur le bâti porte désormais sur le sol seul. Un taux relevé d'environ 5 % (1,34 à 1,40 % de la valeur du sol en S3 avec IFI) l'annulerait : c'est ce que fait `france-2040-sim`, où le remplacement ne coûte rien au budget.
 
 **Limites.**
 - La part du bâti retenue n'a pas de source. C'est elle qui fixe l'effet.
