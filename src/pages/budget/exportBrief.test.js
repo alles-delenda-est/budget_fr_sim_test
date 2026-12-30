@@ -183,7 +183,7 @@ describe('export « Note de synthèse » (exportBrief.js)', () => {
     })
 
     const lvtRow = data.measures.find((m) => m.id === 'taxe_valeur_sol')
-    expect(lvtRow.exAnteMd).toBeCloseTo(-2.43, 1) // ~-2,4 Md€ base 2025 (et non ~-5,9 Md€ nominal 2056)
+    expect(lvtRow.exAnteMd).toBeCloseTo(-3.07, 1) // ~-3,1 Md€ base 2025 (et non le nominal de 2056)
     expect(data.meta.pinnedLabel).toBe('Scénario A')
 
     const md = formatBriefMarkdown(data)

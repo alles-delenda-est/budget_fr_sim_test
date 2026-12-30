@@ -360,6 +360,7 @@ export function buildInternalDerivations(P) {
 
   const capiParam = PARAM_BY_ID['lvt.capi.part']
   const partSolParam = PARAM_BY_ID['lvt.capi.part_sol']
+  const batiParam = PARAM_BY_ID['lvt.capi.part_bati_retenue']
   const tauxParam = PARAM_BY_ID['lvt.capi.taux_actualisation']
   const lvtScenarios = [1, 2, 3, 4, 5].map((code) => {
     const c = lvtComponents(code, P)
@@ -367,7 +368,7 @@ export function buildInternalDerivations(P) {
       code,
       id: c.scenario.id,
       totalMd: c.totalNouvelle,
-      nationalAddMd: c.nationalAdditionnel,
+      solPct: -c.partSolPerdue * 100,
       capiBrutePct: (c.capiBrute / c.pib) * 100,
       capiInversePct: (c.capiInverse / c.pib) * 100,
       netPct: (c.capitalisation / c.pib) * 100,
@@ -408,9 +409,10 @@ export function buildInternalDerivations(P) {
     lvtCapi: {
       param: capiParam,
       partSolParam,
+      batiParam,
       tauxParam,
       provenance: LVT_PROVENANCE,
-      effectiveNetShare: P['lvt.capi.part'] * (1 - P['lvt.capi.part_sol']),
+      resteBatiPct: P['lvt.capi.part_bati_retenue'] * (1 - P['lvt.capi.part_sol']) * 100,
       scenarios: lvtScenarios,
     },
     irTranches: {

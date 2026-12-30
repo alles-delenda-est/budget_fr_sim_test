@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { LVT_MODULE, LVT_SCENARIO_CODES, LVT_START_T, LVT_START_YEAR, LVT_PARAM_IDS, lvtComponents, impotsNationauxSupprimes, partAssietteNette } from '../lvt-module.js'
-import { LVT_SCENARIOS, LVT_SCENARIO_BY_CODE, LVT_PRELEVEMENTS_SOCIAUX, LVT_LIGNES, LVT_SNAPSHOT_META, LVT_IMPOTS_NATIONAUX_SUPPRIMES } from '../lvt-snapshot.js'
+import { LVT_MODULE, LVT_SCENARIO_CODES, LVT_START_T, LVT_START_YEAR, LVT_PARAM_IDS, lvtComponents } from '../lvt-module.js'
+import { LVT_SCENARIOS, LVT_SCENARIO_BY_CODE, LVT_PRELEVEMENTS_SOCIAUX, LVT_LIGNES, LVT_SNAPSHOT_META, LVT_IMPOTS_FONCIERS_BATIS } from '../lvt-snapshot.js'
 import { validateModuleDefinition, runModule } from '../modules.js'
 import { resolveParams, PARAM_BY_ID } from '../params.js'
 import { projectScenario, HORIZONS, START_YEAR } from '../project.js'
@@ -16,7 +16,6 @@ function makeContext(params = P, nYears = 30) {
 const run = (scenario, offre_ocde = 0, params = P, nYears = 30) => runModule(LVT_MODULE, { scenario, offre_ocde }, makeContext(params, nYears))
 const consolidated = (inst, t) => BLOCKS.reduce((s, b) => s + inst.aBlocks[b][t], 0)
 const ACTIVE = [1, 2, 3, 4, 5]
-const NET = [2, 3, 4, 5] // scénarios avec capitalisation (S2, S2 avec IFI, S3, S3 avec IFI)
 /** Plein effet dès 2027 (D12, décision du 24 nov. 2026) : 0 en 2026, 1 ensuite. */
 const on = (t) => (t >= LVT_START_T ? 1 : 0)
 
@@ -69,26 +68,11 @@ describe('rendements LVTShift (yields.json importé, commit de85827, 25 nov. 202
     expect(LVT_LIGNES.find((l) => l.id === 'loyers_ir_ps').scenarios).toEqual([4, 5])
     expect(LVT_LIGNES.find((l) => l.id === 'tfpb').scenarios).toEqual([1, 2, 3, 4, 5])
   })
-  it('impôts nationaux supprimés (capitalisation inverse, D12) : montants de yields.json, source et statut', () => {
-    const byId = Object.fromEntries(LVT_IMPOTS_NATIONAUX_SUPPRIMES.map((l) => [l.id, l]))
-    expect(Object.keys(byId)).toEqual(['pv_ir_ps', 'loyers_ir_ps', 'ifi'])
-    expect(byId.pv_ir_ps.montant).toBe((1374 + 2613) / 1000)
-    expect(byId.loyers_ir_ps.montant).toBe((4533 + 2590 + 1180) / 1000)
-    expect(byId.ifi.montant).toBe(2332 / 1000)
-    expect([byId.pv_ir_ps.drapeau, byId.loyers_ir_ps.drapeau, byId.ifi.drapeau]).toEqual(['plusValues', 'revenusLocatifs', 'ifi'])
-    for (const l of LVT_IMPOTS_NATIONAUX_SUPPRIMES) {
-      expect(l.source).toMatch(/de85827/)
-      expect(l.source).toMatch(/https:\/\//)
-      expect(['relu', 'LVTShift']).toContain(l.statut)
-    }
-    // Leur somme forme la part nationale additionnelle de chaque scénario, à l'arrondi de yields.json près (0,05 Md€).
-    for (const c of ACTIVE) {
-      const s = LVT_SCENARIO_BY_CODE[c]
-      const somme = impotsNationauxSupprimes(s).reduce((a, l) => a + l.montant, 0)
-      expect(Math.abs(somme - (s.national - LVT_SCENARIO_BY_CODE[1].national))).toBeLessThan(0.05)
-    }
-    expect(impotsNationauxSupprimes(LVT_SCENARIO_BY_CODE[1])).toEqual([])
-    expect(impotsNationauxSupprimes(LVT_SCENARIO_BY_CODE[5]).map((l) => l.id)).toEqual(['pv_ir_ps', 'loyers_ir_ps', 'ifi'])
+  it('impôts fonciers assis sur le sol et le bâti (D12) : taxe foncière bâtie, annexes, THRS et frais de gestion, sans TFPNB ni DMTO', () => {
+    expect(LVT_IMPOTS_FONCIERS_BATIS.cles).toEqual(['tfpb', 'tf_annexes', 'tf_etat', 'thrs', 'thrs_etat'])
+    expect(LVT_IMPOTS_FONCIERS_BATIS.montant).toBeCloseTo(48.08, 1)
+    // Supprimés dans tous les scénarios.
+    for (const s of LVT_SCENARIOS) for (const k of LVT_IMPOTS_FONCIERS_BATIS.cles) expect(s.lignes).toContain(k)
   })
 })
 
@@ -110,7 +94,7 @@ describe('paramètres du module : gardes de non-régression', () => {
     expect(LVT_START_T).toBe(1)
     expect(LVT_START_YEAR).toBe(2027)
   })
-  it('part du sol dans la valeur des biens (capitalisation inverse) : valeurs, fourchette, statut, source', () => {
+  it('part du sol dans la valeur des biens : valeurs, fourchette, statut, source', () => {
     const q = PARAM_BY_ID['lvt.capi.part_sol']
     expect(q.value).toBe(4190 / (4190 + 4812 + 235))
     expect(q.low).toBe(3829 / (3829 + 4847 + 233))
@@ -177,8 +161,7 @@ describe('D11 et rendement égal : a par bloc', () => {
       const tot = s.local + s.departemental + s.national
       full.aBlocks.locales.forEach((v, t) => expect(v).toBeCloseTo(k.capitalisation * (s.local + s.departemental) / tot / PIB * on(t), 12))
       expect(k.capiLocales + k.capiCentrales).toBeCloseTo(k.capitalisation, 12)
-      if (c >= 2) expect(full.aBlocks.locales[5]).toBeLessThan(0)
-      else expect(full.aBlocks.locales.every((v) => v === 0)).toBe(true)
+      expect(full.aBlocks.locales[5]).toBeLessThan(0)
     })
   }
   it('signe et ampleur du transfert sécurité sociale → État', () => {
@@ -224,108 +207,60 @@ describe('flux bruts (affichage seulement)', () => {
   }
 })
 
-describe('D12 : capitalisation nette (décision du 24 nov. 2026)', () => {
-  const CASES = [['bas', 0.60], ['central', 0.80], ['haut', 1.00]]
-  it('S1 : aucun effet (ni brut, ni inverse) ; S2, S3 : perte brute croissante avec la part nationale', () => {
-    const k1 = lvtComponents(1, P)
-    expect([k1.capiBrute, k1.capiInverse, k1.capitalisation, k1.impotsSupprimes]).toEqual([0, 0, 0, 0])
-    const caps = NET.map((c) => lvtComponents(c, P).capiBrute)
-    caps.forEach((v) => expect(v).toBeLessThan(0))
-    for (let i = 1; i < caps.length; i++) expect(caps[i]).toBeLessThan(caps[i - 1])
+describe('D12 : tous les impôts supprimés reviennent dans les prix (décision du 30 déc. 2026)', () => {
+  it('part du bâti qui reste dans son prix : valeur, fourchette, statut, source', () => {
+    const q = PARAM_BY_ID['lvt.capi.part_bati_retenue']
+    expect([q.value, q.low, q.high, q.status]).toEqual([0.5, 0, 1, 'estimé (analyse interne)'])
+    expect(q.source).toMatch(/Aucune source trouvée/)
+    expect(LVT_PARAM_IDS).toContain('lvt.capi.part_bati_retenue')
   })
-  for (const c of NET) {
-    it(`${LVT_SCENARIO_BY_CODE[c].id} : perte nette = brute − inverse, ≥ 0, cas bas / central / haut`, () => {
-      const s = LVT_SCENARIO_BY_CODE[c]
-      const tot = s.local + s.departemental + s.national
-      const sol = P['lvt.capi.part_sol']
-      const r = P['lvt.capi.taux_actualisation'] / 100
+  for (const c of ACTIVE) {
+    it(`${LVT_SCENARIO_BY_CODE[c].id} : le nouveau prix du sol vérifie l'équation d'équilibre, à taux de taxe fixé`, () => {
       const base = P['lvt.base_fonciere.2025']
-      const supp = impotsNationauxSupprimes(s).reduce((a, l) => a + l.montant, 0)
-      for (const [, part] of CASES) {
+      const r = P['lvt.capi.taux_actualisation'] / 100
+      for (const part of [0.60, 0.80, 1.00]) {
         const k = lvtComponents(c, P, { capiPart: part })
-        // Formule de la décision : part × [nouvelle taxe / r − part du sol × impôts supprimés / r] / assiette × produit total.
-        const attendu = part * ((s.national - LVT_SCENARIO_BY_CODE[1].national) / r - sol * supp / r) / base * tot
-        expect(k.capiBrute).toBeCloseTo(-part * (s.national - LVT_SCENARIO_BY_CODE[1].national) / r / base * tot, 9)
-        expect(k.capiInverse).toBeCloseTo(part * sol * supp / r / base * tot, 9)
-        expect(k.capiInverse).toBeGreaterThan(0)
-        expect(-k.capitalisation).toBeCloseTo(attendu, 9)
+        // Prix = prix initial + part × (impôts supprimés qui reviennent au sol − taxe payée au nouveau prix) / r
+        const prix = base * (1 - k.partSolPerdue)
+        const taxe = k.totalNouvelle * prix / base
+        expect(prix).toBeCloseTo(base + part * (k.totalNouvelle - k.resteBati - taxe) / r, 6)
+        expect(k.capitalisation).toBeCloseTo(taxe - k.totalNouvelle, 9)
         expect(k.capitalisation).toBeCloseTo(k.capiBrute + k.capiInverse, 9)
-        expect(k.capitalisation).toBeLessThan(0) // perte nette > 0 : le plancher ne joue pas
-        expect(k.plancher).toBe(false)
-        expect(k.capitalisation).toBeGreaterThan(k.capiBrute)
-        // Les deux parts (locales, État) somment à la perte nette, au prorata du produit.
+        expect(k.capitalisation).toBeLessThan(0)
+        expect(k.capiInverse).toBeGreaterThan(0)
+        // Sol et bâti ensemble : la valeur totale ne change que de la baisse de taxe due à la baisse du prix du sol.
+        expect(base * -k.partSolPerdue + k.valeurBati).toBeCloseTo(part * -k.capitalisation / r, 6)
         expect(k.capiLocales + k.capiCentrales).toBeCloseTo(k.capitalisation, 12)
-        expect(k.capiLocales).toBeCloseTo(k.capitalisation * (s.local + s.departemental) / tot, 12)
-      }
-      // Fourchette de la part du sol (0,43 à 0,60) : le plancher ne joue dans aucun cas.
-      const q = PARAM_BY_ID['lvt.capi.part_sol']
-      for (const partSol of [q.low, q.value, q.high]) {
-        for (const [, part] of CASES) expect(lvtComponents(c, P, { capiPart: part, partSol }).plancher).toBe(false)
+        expect(k.capiLocales).toBeCloseTo(k.capitalisation * (k.local + k.departemental) / k.totalNouvelle, 12)
       }
     })
   }
-  it('valeurs centrales (part 0,80, taux 3,5 %, part du sol 0,45) : brut, inverse, net en % du PIB', () => {
-    const pct = (c, k) => lvtComponents(c, P)[k] / PIB * 100
-    expect([2, 3, 4, 5].map((c) => pct(c, 'capiBrute'))).toEqual([2, 3, 4, 5].map((c) => expect.closeTo([-0.03541, -0.05795, -0.12189, -0.14927][c - 2], 4)))
-    expect(pct(2, 'capitalisation')).toBeCloseTo(-0.019, 3)
-    expect(pct(3, 'capitalisation')).toBeCloseTo(-0.032, 3)
-    expect(pct(4, 'capitalisation')).toBeCloseTo(-0.067, 3)
-    expect(pct(5, 'capitalisation')).toBeCloseTo(-0.082, 3)
-    // Les impôts supprimés égalent la taxe nationale additionnelle à l'arrondi près : net / brut ≈ 1 − part du sol.
-    for (const c of NET) {
+  it('valeurs centrales : baisse du prix du sol et perte de produit en % du PIB', () => {
+    const attendu = { 1: [3.92, -0.088], 2: [3.87, -0.092], 3: [3.85, -0.095], 4: [3.78, -0.100], 5: [3.76, -0.103] }
+    for (const c of ACTIVE) {
       const k = lvtComponents(c, P)
-      expect(k.capitalisation / k.capiBrute).toBeCloseTo(1 - P['lvt.capi.part_sol'], 2)
+      expect(k.resteBati).toBeCloseTo(0.5 * (1 - P['lvt.capi.part_sol']) * LVT_IMPOTS_FONCIERS_BATIS.montant, 12)
+      expect(k.partSolPerdue * 100).toBeCloseTo(attendu[c][0], 2)
+      expect(k.capitalisation / PIB * 100).toBeCloseTo(attendu[c][1], 3)
     }
   })
-  it('S3 : borne haute brute (capitalisation 100 %, taux 3 à 4 %) de −0,13 à −0,22 % du PIB, comme la revue (§4.4) ; nette plus faible', () => {
-    for (const c of [4, 5]) {
-      for (const tauxPct of [3, 4]) {
-        const k = lvtComponents(c, P, { capiPart: 1, tauxPct })
-        expect(k.capiBrute / PIB * 100).toBeLessThan(-0.13)
-        expect(k.capiBrute / PIB * 100).toBeGreaterThan(-0.22)
-        expect(k.capitalisation).toBeGreaterThan(k.capiBrute)
-      }
+  it('la perte croît avec la part du bâti retenue ; nulle si tout revient au sol, si la part du sol vaut 1 ou sans capitalisation', () => {
+    for (const c of ACTIVE) {
+      const perte = (o) => -lvtComponents(c, P, o).capitalisation
+      expect(perte({ batiRetenue: 1 })).toBeGreaterThan(perte({}))
+      expect(perte({ batiRetenue: 1 }) / PIB * 100).toBeLessThan(0.21)
+      for (const o of [{ batiRetenue: 0 }, { partSol: 1 }, { capiPart: 0 }, { tauxPct: 0 }]) expect(perte(o)).toBeCloseTo(0, 15)
+      // Hors bornes : ramenés dans [0, 1].
+      expect(perte({ batiRetenue: 5 })).toBe(perte({ batiRetenue: 1 }))
+      expect(perte({ partSol: 5 })).toBeCloseTo(0, 15)
+      expect(perte({ partSol: -1 })).toBe(perte({ partSol: 0 }))
     }
-    expect(lvtComponents(5, P, { capiPart: 1, tauxPct: 3 }).capiBrute).toBeCloseTo(-(16.402 - 1.779) / 0.03 / 6122 * 81.775, 9)
-  })
-  it('plancher (partAssietteNette) : capitalisation inverse supérieure à la brute -> part perdue nulle, aucun gain', () => {
-    expect(partAssietteNette(0.01, 0.02)).toEqual({ plancher: true, partAssiettePerdue: 0 })
-    expect(partAssietteNette(0.02, 0.02)).toEqual({ plancher: false, partAssiettePerdue: 0 })
-    const k = partAssietteNette(0.03, 0.01)
-    expect(k.plancher).toBe(false)
-    expect(k.partAssiettePerdue).toBeCloseTo(0.02, 15)
-    expect(partAssietteNette(2, 0).partAssiettePerdue).toBe(1)
-  })
-  it('part du sol de 1 : impôts supprimés = taxe nationale additionnelle au M€ près, perte nette ≈ 0, jamais de gain', () => {
-    // Depuis le 8 déc. 2026 (niveaux au M€ près), la part nationale de chaque variante est la somme de ses impôts supprimés,
-    // à l'arrondi au M€ près : à part du sol 1, inverse et brut s'annulent (S2, S2 avec IFI : 3,987 et 6,319 Md€ des deux côtés)
-    // ou presque (S3 : 12,291 contre 12,290). Le plancher ne se déclenche plus, mais aucun gain n'est inscrit.
-    for (const c of NET) {
-      const k = lvtComponents(c, P, { partSol: 1 })
-      expect(Math.abs(k.nationalAdditionnel - k.impotsSupprimes)).toBeLessThanOrEqual(0.001 + 1e-9)
-      expect(k.plancher).toBe(false)
-      expect(k.capiLocales).toBeLessThanOrEqual(0)
-      expect(k.capiCentrales).toBeLessThanOrEqual(0)
-    }
-    // S2, S2 avec IFI : égalité exacte au M€, perte nette nulle. S3, S3 avec IFI : 1 M€ d'écart (12 291 contre 12 290), d'où
-    // part perdue = 0,001 / 3,5 % / 6 122 × 0,80 et perte = part × produit de la nouvelle taxe.
-    for (const c of [2, 3]) expect(lvtComponents(c, P, { partSol: 1 }).capitalisation).toBe(0)
-    for (const [c, total] of [[4, 79.443], [5, 81.775]]) {
-      expect(lvtComponents(c, P, { partSol: 1 }).capitalisation).toBeCloseTo(-(0.001 / 0.035 / 6122) * 0.8 * total, 12)
-    }
-    const Pfloor = resolveParams({ 'lvt.capi.part_sol': 1 })
-    const inst = run(3, 0, Pfloor)
-    expect(inst.aBlocks.locales.every((v) => Math.abs(v) < 1e-12)).toBe(true)
-    inst.aBlocks.centrales.forEach((_, t) => expect(consolidated(inst, t)).toBeCloseTo(0, 12))
-    // Part du sol hors bornes : ramenée dans [0, 1].
-    expect(lvtComponents(3, P, { partSol: 5 }).capitalisation).toBeCloseTo(lvtComponents(3, P, { partSol: 1 }).capitalisation, 12)
-    expect(lvtComponents(3, P, { partSol: 5 }).capitalisation).toBeCloseTo(0, 9)
-    expect(lvtComponents(3, P, { partSol: -1 }).capitalisation).toBeCloseTo(lvtComponents(3, P, { partSol: 0 }).capiBrute, 12)
-    // Part du sol nulle : perte nette = perte brute.
-    for (const c of NET) expect(lvtComponents(c, P, { partSol: 0 }).capitalisation).toBe(lvtComponents(c, P).capiBrute)
+    const inst = run(3, 0, resolveParams({ 'lvt.capi.part_bati_retenue': 0 }))
+    expect(inst.aBlocks.locales.every((v) => v === 0)).toBe(true)
+    expect(inst.explications.join(' ')).toMatch(/aucun effet sur le prix du sol/)
   })
   it('plein effet dès 2027, sans montée en charge ; rien en 2026', () => {
-    for (const c of NET) {
+    for (const c of ACTIVE) {
       const inst = run(c, 0, P)
       const k = lvtComponents(c, P)
       expect(consolidated(inst, 0)).toBe(0)
@@ -340,14 +275,13 @@ describe('D12 : capitalisation nette (décision du 24 nov. 2026)', () => {
     expect(LVT_MODULE.explications.join(' ')).toMatch(/Palmon et Smith 1998/)
     expect(LVT_MODULE.explications.join(' ')).not.toMatch(/montée en charge sur/)
   })
-  it('explications : capitalisation nette, symétrie, part du sol, plancher et impôts locaux non modélisés', () => {
+  it('explications : tous les impôts supprimés, symétrie, part du sol et du bâti, hypothèse sans source', () => {
     const text = LVT_MODULE.explications.join(' ')
-    expect(text).toMatch(/capitalisation nette/)
+    expect(text).toMatch(/tous les impôts supprimés, locaux et nationaux/)
     expect(text).toMatch(/même part dans les deux sens/)
-    expect(text).toMatch(/aucun gain n'est inscrit/)
-    expect(text).toMatch(/impôts locaux supprimés \(taxe foncière sur le bâti, DMTO\) n'est pas modélisée/)
-    expect(text).not.toMatch(/ce qui n'est pas modélisé/)
-    expect(run(5).explications.join(' ')).toMatch(/plus-values immobilières, revenus locatifs, IFI/)
+    expect(text).toMatch(/milieu retenu faute de source/)
+    expect(text).not.toMatch(/n'est pas modélisée, pas plus/)
+    expect(run(1).explications.join(' ')).toMatch(/Le sol, qui porte toute la nouvelle taxe, perd 3,9 %/)
   })
   it('aucun multiplicateur de demande, même avec capitalisation (effet de richesse non modélisé)', () => {
     for (const c of ACTIVE) expect(run(c).mByYear.every((m) => m === 0)).toBe(true)

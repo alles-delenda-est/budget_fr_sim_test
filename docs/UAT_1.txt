@@ -65,7 +65,7 @@ Source de vérité des chiffres : src/engine/params.js (198 paramètres).
 [ ] Inactif par défaut (scénario 0) ; la case « borne haute OCDE » est grisée en S0 et S1
 [ ] Activer S2 ou S3 (avec ou sans IFI) affiche la section « Taxe sur la valeur du sol » :
     flux bruts par bloc (affichage seul), transfert D11 sécurité sociale → État,
-    capitalisation nette D12 (plein effet dès 2027) et provenance LVTShift (commit + lien)
+    retour des impôts supprimés dans les prix D12 (plein effet dès 2027, S1 compris) et provenance LVTShift (commit + lien)
 [ ] Quand LVT est actif, le bouton « Référence (politique inchangée) » n'est PAS surligné actif
 [ ] Cocher la borne haute OCDE n'a d'effet que dans le cas « Haut » (bas et central = 0)
 

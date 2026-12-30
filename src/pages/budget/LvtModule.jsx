@@ -21,7 +21,7 @@ export function LvtModuleControl({ lvt, onChange }) {
           <span className="sb-info-sub"><strong>Sources :</strong> {LVT_MODULE.sources.join(' ; ')}</span>
         </InfoPopover>
       </div>
-      <p className="sb-help">Remplace des impôts existants par une taxe sur la valeur du sol, à rendement égal, dès {LVT_START_YEAR}. Seule la capitalisation nette dans les prix (baisse due à la nouvelle taxe moins hausse due aux impôts nationaux supprimés, part du sol seulement) change le solde consolidé, en entier dès {LVT_START_YEAR}.</p>
+      <p className="sb-help">Remplace des impôts existants par une taxe sur la valeur du sol, à rendement égal, dès {LVT_START_YEAR}. L'argent des impôts supprimés revient dans le prix du sol, sauf une partie de la taxe foncière, qui relève celui des bâtiments. Le sol perd donc un peu de valeur : c'est la seule chose qui change le solde consolidé, dès {LVT_START_YEAR}.</p>
       <LvtProvenance />
       <label htmlFor={selectId} className="sb-module-label">Scénario</label>
       <select id={selectId} className="sb-module-select" value={lvt.scenario}

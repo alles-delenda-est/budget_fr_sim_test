@@ -145,18 +145,6 @@ export const LVT_PRELEVEMENTS_SOCIAUX = Object.freeze({
   }),
 })
 
-/**
- * Impôts nationaux supprimés en S2 et S3, regroupés par scénario de yields.json (S2 : plus-values ; S3 : revenus locatifs ;
- * S2_IFI : IFI), champ `reference_meur` (M€ 2025) ramené en Md€, sans arrondi : leur somme forme la part nationale additionnelle
- * des variantes (part nationale moins frais de gestion de S1). Sert à la capitalisation inverse (D12, décision du 24 nov. 2026) :
- * leur suppression relève le prix des biens, et la part « sol » de cette hausse revient dans l'assiette de la nouvelle taxe.
- * Les millésimes relus par la revue (§2.2 ; LVT_LIGNES ci-dessous) sont plus bas. Statut : « relu » pour l'IFI, « LVTShift » sinon.
- */
-const GROUPES_NATIONAUX = [
-  { id: 'pv_ir_ps', scenario: 'S2', drapeau: 'plusValues', court: 'plus-values immobilières', libelle: 'Plus-values immobilières des particuliers, IR et prélèvements sociaux', statut: 'LVTShift' },
-  { id: 'loyers_ir_ps', scenario: 'S3', drapeau: 'revenusLocatifs', court: 'revenus locatifs', libelle: 'Revenus locatifs des particuliers, IR, CSG et prélèvements sociaux', statut: 'LVTShift' },
-  { id: 'ifi', scenario: 'S2_IFI', drapeau: 'ifi', court: 'IFI', libelle: 'Impôt sur la fortune immobilière', statut: 'relu', revue: 'DGFiP, Statistiques n° 45, 14 avril 2026, relu par la revue' },
-]
 const anneesTexte = (t) => {
   const ys = t.reference_years
   const py = LVT_YIELDS.price_basis.year
@@ -164,20 +152,16 @@ const anneesTexte = (t) => {
   if (t.basis === 'average') return `${span} (moyenne, euros ${py})`
   return ys.length === 1 && ys[0] === py ? span : `${span} (euros ${py})`
 }
-export const LVT_IMPOTS_NATIONAUX_SUPPRIMES = Object.freeze(GROUPES_NATIONAUX.map((g) => {
-  const taxes = LVT_YIELDS.taxes.filter((t) => t.scenario === g.scenario && t.tier === 'national')
-  if (taxes.length === 0) throw new Error(`lvt-yields.json : aucune ligne nationale de scénario ${g.scenario}`)
-  const cles = taxes.map((t) => t.key)
-  const urls = [...new Set(taxes.map((t) => t.url))]
-  return Object.freeze({
-    id: g.id, drapeau: g.drapeau, court: g.court, libelle: g.libelle, cles: Object.freeze(cles),
-    montant: taxes.reduce((a, t) => a + t.reference_meur, 0) / 1000,
-    annees: anneesTexte(taxes[0]),
-    source: `yields.json (LVTShift, commit ${LVT_PROVENANCE.commit}) : ${ligneSource(cles, (k) => TAX[k].reference_meur)} ; ${taxes[0].source}${g.revue ? ` (${g.revue})` : ''} : ${urls.join(' ; ')}`,
-    statut: g.statut,
-    statutLVTShift: [...new Set(taxes.map((t) => t.status))].join(', '),
-  })
-}))
+/**
+ * Impôts supprimés dans tous les scénarios et assis sur le sol et le bâti ensemble : taxe foncière sur les propriétés bâties, taxes
+ * annexes de l'avis, THRS, et leurs frais de gestion. `reference_meur` (M€ 2025) en Md€. Leur part « bâti » relève en partie le
+ * prix des bâtiments, et non celui du sol (D12, décision du 30 déc. 2026). Hors TFPNB (terrains nus) et DMTO.
+ */
+const CLES_FONCIERS_BATIS = Object.freeze(['tfpb', 'tf_annexes', 'tf_etat', 'thrs', 'thrs_etat'])
+export const LVT_IMPOTS_FONCIERS_BATIS = Object.freeze({
+  cles: CLES_FONCIERS_BATIS,
+  montant: md(CLES_FONCIERS_BATIS.reduce((a, k) => a + TAX[k].reference_meur, 0)),
+})
 
 /**
  * Lignes d'impôts remplacés, telles que la revue les a relevées (§2.2), montants lus dans yields.json : `valeur` = 'reference'

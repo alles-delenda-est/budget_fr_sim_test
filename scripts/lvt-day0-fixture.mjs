@@ -1,7 +1,7 @@
 // Génère src/engine/__tests__/fixtures/lvt-day0-outputs.json : sorties du module LVT (a par bloc, yS haut, composantes, flux).
 // Référence de non-régression de src/engine/__tests__/lvt-yields.test.js. Figée d'abord avant l'import de yields.json (Day 0,
-// moteur 4e13b40) ; régénérée par ce script le 8 déc. 2026 avec les niveaux au M€ près (écart documenté dans
-// docs/review-lvt-module.md §8). Elle protège désormais contre toute dérive future, pas contre ce changement-là.
+// moteur 4e13b40) ; régénérée par ce script le 8 déc. 2026 avec les niveaux au M€ près, puis le 30 déc. 2026 avec le retour de tous
+// les impôts supprimés dans les prix (docs/review-lvt-module.md §8 et §9). Elle protège désormais contre toute dérive future, pas contre ce changement-là.
 // À ne régénérer que dans une PR qui change volontairement les sorties (nouvel import de yields.json, par exemple) et en documente
 // l'écart : node scripts/lvt-day0-fixture.mjs > src/engine/__tests__/fixtures/lvt-day0-outputs.json
 import { LVT_MODULE, lvtComponents } from '../src/engine/lvt-module.js'
@@ -15,15 +15,15 @@ const YEARS = [0, 1, 2, 5, 10, 30]
 const ctx = (P) => ({ startYear: START_YEAR, endYear: START_YEAR + nYears, nYears, years: Array.from({ length: nYears + 1 }, (_, t) => START_YEAR + t), gdpBase2025: P['base.pib.2025'], params: P })
 const q = (id) => PARAM_BY_ID[id]
 const cases = { central: {} }
-for (const [id, k] of [['lvt.capi.part', 'part'], ['lvt.capi.taux_actualisation', 'taux'], ['lvt.capi.part_sol', 'sol']]) {
+for (const [id, k] of [['lvt.capi.part', 'part'], ['lvt.capi.taux_actualisation', 'taux'], ['lvt.capi.part_sol', 'sol'], ['lvt.capi.part_bati_retenue', 'bati']]) {
   cases[`${k}_bas`] = { [id]: q(id).low }
   cases[`${k}_haut`] = { [id]: q(id).high }
 }
 cases.capi_nulle = { 'lvt.capi.part': 0 }
-cases.sol_un = { 'lvt.capi.part_sol': 1 } // ex-« plancher » : ne déclenche plus le plancher depuis le 8 déc. 2026
+cases.sol_un = { 'lvt.capi.part_sol': 1 } // tout revient au sol : aucune perte
 const pick = (arr) => YEARS.map((t) => arr[t])
 const out = {
-  note: `Sorties du module LVT (scripts/lvt-day0-fixture.mjs ; yields.json LVTShift ${LVT_PROVENANCE.commit}), Day 0 (review/day0 4b17162) sauf les niveaux des variantes, au M€ près depuis le 8 déc. 2026. Années t = ${YEARS.join(', ')} (2026 + t). Référence de non-régression : ne régénérer que dans une PR qui documente l'écart.`,
+  note: `Sorties du module LVT (scripts/lvt-day0-fixture.mjs ; yields.json LVTShift ${LVT_PROVENANCE.commit}), régénérées le 30 déc. 2026 (D12 : tous les impôts supprimés reviennent dans les prix). Années t = ${YEARS.join(', ')} (2026 + t). Référence de non-régression : ne régénérer que dans une PR qui documente l'écart.`,
   years: YEARS, cases, runs: {},
 }
 for (const [cid, overrides] of Object.entries(cases)) {

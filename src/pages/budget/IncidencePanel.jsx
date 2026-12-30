@@ -172,8 +172,8 @@ export const IncidencePanel = memo(function IncidencePanel({ incidence, year }) 
               assiette foncière répartie à {fmt(lvtShift.householdsSharePct, 1)} % ménages /{' '}
               <strong>{fmt(lvtShift.companiesSharePct, 1)} % sociétés</strong> (Insee 2025).
               {Math.abs(lvtShift.companyShiftMd) > 0.05
-                ? ` Déplacement brut de prélèvement des ménages (G3) vers le foncier des sociétés (G4) : +${fmt(lvtShift.companyShiftMd, 2)} Md€ 2025/an (en plus de la perte nette de capitalisation foncière en ${yr} de ${fmt(lvtShift.netCapiLossMd, 1, { signed: true })} Md€).`
-                : ' En S1, échange interne aux impôts fonciers et DMTO (bascule brute ménages ↔ sociétés nulle au total).'}
+                ? ` Déplacement brut de prélèvement des ménages (G3) vers le foncier des sociétés (G4) : +${fmt(lvtShift.companyShiftMd, 2)} Md€ 2025/an (en plus de l'effet de la baisse du prix du sol sur le produit de la taxe en ${yr} : ${fmt(lvtShift.netCapiLossMd, 1, { signed: true })} Md€).`
+                : ' En S1, échange interne aux impôts fonciers et DMTO (bascule brute ménages ↔ sociétés nulle au total). Le prix du sol baisse un peu, et le produit de la taxe aussi.'}
             </div>
           )}
 
