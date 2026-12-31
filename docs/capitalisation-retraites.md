@@ -28,10 +28,10 @@ Les deux se règlent séparément, pour voir ce que chacun pèse.
 
 | Dette, % du PIB | 2027 | 2032 | 2040 | Crise de la dette (panique) |
 |---|---|---|---|---|
-| Équinoxe 2025 seul | 119,8 | 133,5 | 169,6 | 2050 (2044) |
-| Équinoxe 2025 et capitalisation | 130,6 | 167,5 | 227,9 | 2042 (2036) |
+| Équinoxe 2025 seul | 119,8 | 133,1 | 166,1 | 2051 (2044) |
+| Équinoxe 2025 et capitalisation | 130,6 | 167,1 | 224,0 | 2043 (2036) |
 
-`france-2040-sim` trouve 130,6, 167,1 et 224,9. Il ne compte pas encore la baisse des taxes sur les énergies fossiles ; sans elle, ce simulateur donne 130,6, 167,2 et 225,2 :
+`france-2040-sim`, avec la même trajectoire sans réforme, trouve 130,6, 167,0 et 223,8 :
 les deux moteurs concordent. **Seule, la bascule avance la crise de huit ans** : l'argent emprunté les
 premières années coûte plus cher en intérêts que ce que les prélèvements rapportent ensuite. Elle ne se conçoit qu'avec d'autres économies ou un impôt
 dédié, que le lecteur peut ajouter avec les leviers de TVA et de CSG.
