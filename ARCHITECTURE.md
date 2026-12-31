@@ -1,6 +1,6 @@
 # Architecture — Simulateur Budget France (moteur v2)
 
-Ce document décrit l'architecture technique et économique du simulateur en version **moteur v2** (spécification : `docs/model-note.md` v0.3 ; données de base : `docs/baseline-data.md`).
+Ce document décrit le projet : architecture technique et économique du simulateur en version **moteur v2**. Les consignes de travail (branches, revues, validation, déploiement) sont dans [`CLAUDE.md`](CLAUDE.md) (spécification : `docs/model-note.md` v0.3 ; données de base : `docs/baseline-data.md`).
 
 ---
 
@@ -69,6 +69,26 @@ src/
     └── randomized.test.js      # Tests de propriété déterministes (balayage aléatoire, URL, CSV)
 ```
 
+### 1.1 Rôle des fichiers du moteur
+
+| Fichier | Rôle |
+|---|---|
+| `src/engine/params.js` | Catalogue `PARAMS` / `PARAM_BY_ID`, statuts `STATUSES` (dont `ESTIMATED_STATUSES` et `isEstimated`), `resolveParams(overrides)`, `interpolateSeries(series, year)`. |
+| `src/engine/levers.js` | 42 leviers actifs (`LEVERS`), 2 leviers structurels désactivés (`STRUCTURAL_LEVERS`, `σ = 0`, statut `à valider`), `staticYield`, `thetaAtRate`, `leversToInstruments`. |
+| `src/engine/ir-tranches.js` | Barème de l'IR par tranche (`IR_TRANCHES`, `irTranches`, `coinMarginal`, `thetaIrTranches`, `sigmaIr`, `baseSalaireBrut`, `deltaLnNetTranche`, `elasticiteReelle`, `thetaReelIr`) : revenus par tranche estimés (DGFiP, revenus 2024), coin marginal complet, données communes à σ de l'IR et à la dérivation de θ (`docs/review-day0-parameters.md` §9). |
+| `src/engine/internal-derivations.js` | Dérivations internes documentées (`deriveBAutres` sur Eurostat 1995–2024 → `0,03` pt/an ; `deriveMPrestations` par équivalence cumulée 4 ans FR-BDF dans E4 et recoupements *Mésange* → `0,45`), lues par la vue avancée de `HypothesesPage.jsx`. |
+| `src/engine/supply.js` | Effets d'offre E5 (`SUPPLY_EFFECTS`, `coreSupplyLines`, `supplyPhase`), `σ` calculé pour les impôts sur le travail et la consommation (cotisations, CSG, TVA, IR), décidé pour l'IS (`offre.sigma.is`) et `θ_non_réel` (`partReelle`, `thetaNonReel`) pour éviter tout double compte avec E5 + E7. |
+| `src/engine/unemployment.js` | Chômage E12 : `structuralRate` (u*), `transitoryGap` (c), `unemploymentLines` (Δu* par mesure, cas bas / central / haut ; haut = moins de chômage), `wedgeEmploymentLines` (emplois des impôts sur le travail : PIB et allocations), `thetaNetOfEmployment`, `UNEMPLOYMENT_EFFECTS`. |
+| `src/engine/modules.js` | Contrat de module autonome (`validateModuleDefinition`, `moduleLeverValues`, `runModule`, `TEST_MODULE`). Un module n'écrit **jamais** dans la dette ni dans les intérêts et reçoit un `contexte` profondément gelé (`deepFreeze`). |
+| `src/engine/ndc-module.js` | `NDC_MODULE` (`comptes_notionnels_ndc`, `statut: 'estimé (analyse interne)'`, décision D8) : forme réduite stabilisant sur 15 cohortes (dès janvier 2028, `NDC_START_T = 2`, `NDC_RAMP_YEARS = 15`) la dérive post-2025 de `ref.derive.a_retraites` (COR juin 2026), avec `yS = 0` et respect de `comp.offset.prestations`. |
+| `src/engine/lvt-module.js` | `LVT_MODULE` (`taxe_valeur_sol`, `statut: 'estimé (analyse interne)'`, décisions D11 et D12) : taxe sur la valeur du sol à rendement égal (S1, S2, S3, IFI en option), dès 2027 ; transfert sécurité sociale → État (D11), retour dans les prix de tous les impôts supprimés (D12, plein effet dès 2027, S1 compris) : prix du sol, sauf la part de la taxe foncière et de la THRS qui reste dans le prix du bâti ; perte de produit répartie par niveau, `a(locales)` et `a(centrales)`, `flux[]` par bloc, `yS` central 0 (borne OCDE en haut, option désactivée par défaut). Inactif par défaut sur la page Budget. |
+| `src/engine/lvt-snapshot.js` | Dérive de `src/engine/data/lvt-yields.json` (`yields.json` de LVTShift, commit épinglé de85827) : `LVT_SCENARIOS`, `LVT_PRELEVEMENTS_SOCIAUX`, `LVT_IMPOTS_FONCIERS_BATIS`, `LVT_LIGNES` (source et statut par ligne), `LVT_BASE_FONCIERE`, `LVT_PROVENANCE`. |
+| `src/engine/lvt-yields-schema.js` | `validateLvtYields` / `assertLvtYields` : contrôle de structure de `yields.json` (script d'import et chargement du moteur). |
+| `src/engine/data/lvt-yields.json`, `lvt-yields.source.json` | Copie verbatim de `yields.json` (LVTShift) et sa provenance (commit, date d'import, SHA-256). Ne pas éditer à la main : `npm run sync:lvt -- <commit>` (`scripts/sync-lvt-yields.mjs`). |
+| `src/engine/microsim-snapshot.js`, `microsim-schema.js` | Instantané déterministe `policyengine-fr` (`src/engine/data/microsim-snapshot.json` + `.source.json`, SHA-256 vérifié) alimentant les élasticités comportementales par tranche, la MPC effective et l'incidence Stage B D1–D10 / Pareto (`npm run sync:microsim`). |
+| `src/engine/shared-export.js`, `public/data/economic-assumptions.json` | **Hypothèses partagées avec les autres dépôts** (`france-2040-sim` lit ce fichier à un commit épinglé) : catalogue, effets de chaque mesure sur le PIB, pertes par évitement, trajectoire de référence, résultats de 10 réformes types ; `definitions` explique chaque rubrique. Fichier **généré** : après toute modification d'une hypothèse ou du moteur, lancer `npm run export:assumptions` et relire le diff (`shared-export.test.js` échoue sinon). Ne pas l'éditer à la main. |
+| `src/engine/project.js` | Boucle de projection E1–E12 (`projectScenario`, `HORIZONS` : 10 ans / 2040 / 30 ans, `issuanceRate`, `riskPremium`, `crisisYears`, `DEFAULT_MICRO_CALIBRATION = 'micro_emigration'`, `deepFreeze`, `DECOMPOSITION_LABELS`). |
+
 ---
 
 ## 2. Périmètre comptable et trois blocs APU
@@ -109,7 +129,7 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
   - `σ` **décidé** (revue de preuves) pour `is` (`−0,10 %` PIB/pt, `−0,20 / −0,04`, `L = 16`, `t0 = 1`, 24 déc. 2026, `docs/sigma-fiscal.md` §10), `age_legal` (`+0,50 %` PIB/an, `+0,30 / +0,70`, `L = 6`, décision du 23 nov. 2026), `dep_enseignement` (`0 / 0 / +0,040 %` PIB par % de ligne, `L = 35`, `t0 = 8`), ainsi que `offre.sigma.lvt` (`+0,20 %`, `L = 12`, `t0 = 1`, non lu par `LVT_MODULE` minimal qui applique `yS = 0` au centre et la borne OCDE en cas haut si l'option est activée).
 - **E6 — PIB réalisé** : `Y(t) = Yb(t) * (1 + yD(t) + yS(t))`.
 - **E7 — Stabilisateurs et retour fiscal (D13)** : `stab = (ε * yD + ε_offre * yS) * Yb`, avec `ε = 0,6` (cyclique) et `ε_offre = 0,436` (taux de prélèvements obligatoires 2025, sans dépense cyclique).
-- **E8 — Solde primaire par bloc** : `sp(b, t) = ref(b, t) + exAnte(b, t) + behav(b, t) + stab(b, t)`. `ref` suit `ref.spb` jusqu'en 2028 (déficits de la Commission européenne, D14), puis le solde de 2028 moins la dérive depuis 2028. Pour la TVA, `behav(securiteSociale)` contient aussi les pensions et prestations qui suivent les prix : `−comp.offset.tva_indexation × a(TVA, t − 1)` (`0,20`, IPP 2025 ; désactivé avec l'inflation endogène). La dérive de référence combine le vieillissement `dA` (écart COR retraites à 2025 + dérive santé Commission européenne, affecté à `securiteSociale`) et `dB` (`ref.derive.b_autres = 0,03` pt/an, estimation interne Eurostat 1995–2024 hors santé et vieillesse, réparti au prorata des dépenses) et `dC` (taxes sur les carburants et le gaz, `ref.accises_fossiles` = 34 Md€, qui suivent `assiette.fossile` ; État 63 %, collectivités 37 %), retranchés en variation depuis 2028 : les trois premières années de `ref.spb` contiennent déjà la dérive.
+- **E8 — Solde primaire par bloc** : `sp(b, t) = ref(b, t) + exAnte(b, t) + behav(b, t) + stab(b, t)`. `ref` suit `ref.spb` jusqu'en 2028 (déficits de la Commission européenne, D14), puis le solde de 2028 moins la dérive depuis 2028. Pour la TVA, `behav(securiteSociale)` contient aussi les pensions et prestations qui suivent les prix : `−comp.offset.tva_indexation × a(TVA, t − 1)` (`0,20`, IPP 2025 ; désactivé avec l'inflation endogène). La dérive de référence combine le vieillissement `dA` (écart COR retraites à 2025 + dérive santé Commission européenne, affecté à `securiteSociale`) et `dB` (`ref.derive.b_autres = 0,03` pt/an, estimation interne Eurostat 1995–2024 hors santé et vieillesse, réparti au prorata des dépenses) et `dC` (taxes sur les carburants et le gaz, `ref.accises_fossiles` = 34 Md€, qui suivent `assiette.fossile` ; État 63 %, collectivités 37 %), moins `dD` (recettes en plus parce que le barème de l'IR et la plupart des seuils suivent les prix et non les salaires, `ref.derive.recettes` = 0,04 pt/an, D17), retranchés en variation depuis 2028 : les trois premières années de `ref.spb` contiennent déjà la dérive.
 - **E9 — Taux à l'émission** : `i*` est le taux de base avant la prime, `dette.taux_base` = `4,0 %` (fourchette `3,75–4,4`, décision D14 ; la courbe d'octobre 2026, `4,39 %`, est un repère affiché). Prime de risque (`riskPremium`) `β * max(0, ratio(t-1) − 119 %) * 100` (`β = 3 pb/pt`, fourchette `1–5`), taux total borné à `[0, 15 %]`. Pente de `1 pb` pour une réforme crédible (jugée dans `isCredibleReform` : deux projections sans prime, avec et sans la réforme, faites seulement si besoin). Option `panic` : `25 pb/pt` au-delà de `150 %`. `result.restructuring` donne la première année où la dette dépasse `250 %` du PIB ou le taux atteint `14,5 %` ; `crisisYears()` la cherche jusqu'en 2056 avec et sans panique. Règle commune à CapiModel.
 - **E10 — Taux moyen du stock** : `i_moy(t) = (1 − φ) i_moy(t-1) + φ i_new(t)` avec `φ = min(1, 1/M + max(0, D(t-1) − D(t-2)) / D(t-1))`, `M = 8,45 ans`.
 - **E11 — Intérêts et dette** : `INT(t) = i_moy(t) * D(t-1)` (ventilé par bloc via `bloc.part_interets.*`) et `D(t) = D(t-1) + INT(t) − primary(t)`.
@@ -133,6 +153,14 @@ Le modèle couvre l'ensemble des **administrations publiques (APU)** en comptabi
 ---
 
 ## 4. Couche présentation, transparence et garde-fous
+
+### 4.0 Les quatre pages
+
+4 pages reliées par navigation hash (`src/hooks/useHashNavigation.js`) :
+1. **`IntroPage.jsx`** : présentation pédagogique du moteur v2, chiffres 2025 lus depuis `PARAMS`, trajectoire de référence à 10 ans et sensibilité à `β` à 30 ans, limites assumées.
+2. **`SimulateurBudgetPage.jsx`** (`src/pages/budget/`) : 42 leviers actifs en 6 groupes (recettes, énergie, successions et fortune, niches, dépenses, prestations), 2 leviers structurels désactivés, **6 scénarios types neutres** (`presets.js`, dont le comparateur macroéconomique RESF 2027), 3 horizons, 3 cas d'offre, décomposition exacte par cause (`decomposeAtYear`, somme = écart au centième de milliard), 3 blocs APU, restructuration forcée de la dette (E9 : les courbes s'arrêtent cette année-là) et signalement au-delà de `180 %` du PIB, **URL partageables** (`share.js`), **export CSV** (`exportCsv.js`).
+3. **`SimulateurRetraitesPage.jsx`** (`src/pages/retraites/`) : variantes de productivité COR juin 2026 (`1,0 %` / `0,7 %` / `0,4 %`), variantes santé/dépendance Commission européenne 2024, leviers validés (`age_legal` 62–67 ans dès janv. 2028 avec effet d'offre emploi seniors, `indexation_pensions`), **préréglage Comptes notionnels (D8)** (`age_legal = 65 ans` + `NDC_MODULE`, `estimé (analyse interne)`, confiance basse), mesure désactivée (`plafonnement_pensions`), 4 graphiques, décomposition exacte et 3 blocs.
+4. **`HypothesesPage.jsx`** (`src/pages/hypotheses/`) : lit 100 % de ses tableaux dans `PARAMS`, `LEVERS`, `STRUCTURAL_LEVERS`, `SUPPLY_EFFECTS`, `internal-derivations.js` et `WARNING_THRESHOLDS` (comptes APU 2025, COFOG 2025, équations E1–E12, catalogue leviers/σ, table filtrable de tous les paramètres, vue avancée repliable de méthodologie des dérivations internes, 4 questions ouvertes aux relecteurs).
 
 ### 4.1 Décomposition exacte par cause (`decomposeAtYear`)
 Pour toute année `t`, `decomposeAtYear(result, reference, t, eps, epsOffre)` décompose l'écart de solde `result.total[t].balance − reference.total[t].balance` (en Md€) en lignes exhaustives dont la somme exacte égale l'écart (`< 1e-6`) :
@@ -159,15 +187,31 @@ Pour toute année `t`, `decomposeAtYear(result, reference, t, eps, epsOffre)` d�
 
 Commandes de vérification (toutes requises sans erreur ni avertissement) :
 - `npm run lint` : ESLint 9 (`eslint.config.js`).
-- `npm test` : Vitest (`vitest run`), couvrant le moteur v2 (`engine.test.js`, `unemployment.test.js`, `benchmarks.test.js`, `ndc-module.test.js`, `lvt-module.test.js`, `lvt-yields.test.js`, `microsim-schema.test.js`, `microsim-coupling.test.js`), D13 (`eps-offre.test.js`), les propriétés aléatoires à graine fixe (`randomized.test.js`), les helpers/incidence des 4 pages (`incidence-stage-b.test.js`, etc.) et l'empreinte de version (`version.test.js`).
+- `npm test` : Vitest (`vitest run`), suites ci-dessous.
 - `npm run build` : build de production Vite (`dist/`) avec injection de `__APP_VERSION__`, `__GIT_COMMIT__` et `__BUILD_DATE__`.
+
+### Suites de tests
+
+- `src/engine/__tests__/engine.test.js` : tests unitaires et d'invariants du moteur v2 (paramètres, leviers, θ, offre, E1–E12, modules, balayage aléatoire).
+- `src/engine/__tests__/unemployment.test.js` : chômage E12 (référence, exemples chiffrés par mesure, décomposition, emplois des impôts sur le travail dans le PIB et le solde, bornes).
+- `src/engine/__tests__/benchmarks.test.js` : comparaisons à périmètre homogène contre RESF 2027, Commission européenne (printemps 2026 et DSM 2025) et Cour des comptes (juin 2026).
+- `src/engine/__tests__/ndc-module.test.js` : contrat de module, rampe 15 ans dès 2028, ancrage COR 2026 sur 3 variantes, `yS = 0`, préréglage complet et décomposition exacte.
+- `src/engine/__tests__/lvt-module.test.js` : rendements et paramètres (gardes `toBe`), contrat, D11 par bloc, flux, capitalisation D12, `yS`, intégration au moteur sur tous les horizons.
+- `src/engine/__tests__/lvt-yields.test.js` : structure de `yields.json`, provenance (SHA-256), gardes `toBe` sur les rendements importés, non-régression contre `fixtures/lvt-day0-outputs.json` (1e-9).
+- `src/engine/microsim-schema.test.js`, `src/engine/microsim-coupling.test.js`, `src/pages/budget/incidence-stage-b.test.js` : schéma et SHA-256 du snapshot `policyengine-fr`, couplage comportemental C1–C4 (`micro` / `micro_emigration` / `off`), et incidence Stage B par déciles / Pareto.
+- `src/engine/shared-export.test.js` : fichier partagé à jour, complet, et cohérent avec le PIB à long terme calculé par le moteur.
+- `src/__tests__/eps-offre.test.js` : vérification de D13 (`ε_offre` vs `ε`) et de la séparation demande/offre.
+- `src/__tests__/randomized.test.js` : tests de propriété déterministes (graines fixes) sur scénarios aléatoires, URL partageables, CSV et bornes numériques.
+- `src/pages/budget/*.test.js` (`helpers`, `presets`, `warnings`, `share`, `exportCsv`, `incidence`, `incidence-stage-b`), `src/pages/retraites/helpers.test.js`, `src/pages/hypotheses/helpers.test.js`, `src/version.test.js`.
 
 ---
 
 ## 6. Limites assumées et pistes ouvertes (`docs/model-note.md` §10–§12)
 
 1. **Modèle déterministe** : l'incertitude est explorée via les 3 cas d'offre (`bas`/`central`/`haut`) et les fourchettes de `PARAMS`, sans bande probabiliste.
-2. **Inflation exogène** : pas de boucle prix-salaires ni de réponse endogène de l'inflation.
-3. **Multiplicateurs d'expansion** : pas de basculement automatique en régime de récession.
+2. **Inflation exogène par défaut** : pas de boucle prix-salaires ; une boucle réduite est disponible en option (`endogenousInflation`).
+3. **Multiplicateurs d'expansion** : pas de basculement automatique en régime de récession ; les régimes récession, taux plancher et endogène sont des options.
 4. **Crise de la dette réduite à des seuils** : `β` est prolongé au-delà des niveaux étudiés, jusqu'à une restructuration à des seuils choisis ; pas d'effet sur le PIB ni sur les banques, pas d'aide de la BCE. Le calibrage de `β` en zone euro reste une question ouverte aux relecteurs.
 5. **Modules en attente** : le module LVT (taxe sur la valeur du sol, `docs/review-lvt-module.md`, décisions D11–D12) est disponible en forme minimale `estimé (analyse interne)`, inactif par défaut (capitalisation centrale 0,80 retenue ; module retenu pour le Day 0) ; le plafonnement des pensions reste hors activation jusqu'à validation ; le module `NDC_MODULE` reste en forme réduite `estimé (analyse interne)` (confiance basse).
+6. **Paramètres estimés** : liste par statut dans l'onglet Hypothèses et `docs/assumptions-guide.md` ; aucun paramètre `de mémoire`, `à collecter` ou `à valider`. Un bandeau « estimé (analyse interne) » signale les effets d'offre de l'IR et de l'assurance chômage et les modules NDC et LVT.
+7. **Questions aux relecteurs** (`docs/model-note.md` §12) : Q1, Q4, Q5 et Q6 sont résolues et actives par défaut (`policyengine-fr`) ; Q2 (`fisc.eps_offre`) et Q3 (`β`, seuils d'E9) reprennent les recommandations de la littérature.
