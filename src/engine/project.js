@@ -248,7 +248,7 @@ function project(options, { isCredible = () => false, noPremium = false }) {
   const driftC = (t) => (P['ref.accises_fossiles'] / P['base.pib.2025']) * (1 - assietteFossile(P, t))
   // (d) recettes : barème et seuils suivent les prix, moins vite que les salaires (D17, docs/seuils-et-prix.md). Un gain, compté en positif.
   const driftD = (t) => (P['ref.derive.recettes'] / 100) * (t + 1)
-  const partD = { centrales: P['ref.derive.recettes.part_centrales'], securiteSociale: 1 - P['ref.derive.recettes.part_centrales'], locales: 0 }
+  const partD = { centrales: P['ref.derive.recettes.part_centrales'], securiteSociale: 1 - P['ref.derive.recettes.part_centrales'] - P['ref.derive.recettes.part_locale'], locales: P['ref.derive.recettes.part_locale'] }
   const partC = { centrales: 1 - P['ref.accises_fossiles.part_locale'], securiteSociale: 0, locales: P['ref.accises_fossiles.part_locale'] }
 
   const g = (t) => (t === 0 ? P['macro.g.2026'] : t === 1 ? P['macro.g.2027'] : P['macro.g.potentielle']) / 100

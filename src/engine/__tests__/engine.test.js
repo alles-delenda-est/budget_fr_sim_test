@@ -154,7 +154,7 @@ describe('trajectoire sans réforme (décision de Patrick du 24 déc. 2026)', ()
     const [avec, sans] = [34, 0].map((v) => total({ overrides: { 'ref.accises_fossiles': v } })[14].revenue)
     expect(sans - avec).toBeCloseTo(d[0] + d[1], 6) // autant de recettes en moins
   })
-  it('seuils qui suivent les prix : 0,48 point de PIB de recettes en plus en 2040, rien avant 2029, 55 % à l\'État et 45 % à la sécurité sociale', () => {
+  it('seuils qui suivent les prix : 0,48 point de PIB de recettes en plus en 2040, rien avant 2029, 70 % à l\'État, 40 % à la sécurité sociale, −10 % aux collectivités', () => {
     const avec = projectScenario({ horizon: 'trenteAns' })
     const sans = projectScenario({ horizon: 'trenteAns', overrides: { 'ref.derive.recettes': 0 } })
     for (const [y, points] of [[2026, 0], [2028, 0], [2029, 0.04], [2040, 0.48], [2056, 1.12]]) {
@@ -163,8 +163,8 @@ describe('trajectoire sans réforme (décision de Patrick du 24 déc. 2026)', ()
       expect(a.revenue - s.revenue, String(y)).toBeCloseTo(a.refPrimaryExog - s.refPrimaryExog, 6)
     }
     const d = ['centrales', 'securiteSociale', 'locales'].map((b) => avec.blocks[b][14].referencePrimary - sans.blocks[b][14].referencePrimary)
-    expect(d[0] / (d[0] + d[1])).toBeCloseTo(0.55, 8)
-    expect(d[2]).toBeCloseTo(0, 9)
+    const total = d[0] + d[1] + d[2]
+    expect(d.map((x) => x / total)).toEqual([0.7, 0.4, -0.1].map((x) => expect.closeTo(x, 8)))
   })
   it('un autre taux d\'intérêt ou une mesure ne change pas le solde primaire de référence', () => {
     const ref = total()
