@@ -22,7 +22,7 @@ Version en ligne : **https://budget-fr-sim-test.vercel.app**
 
 - React 19 + Vite 7 + Recharts 3
 - CSS pur (mobile d'abord, sans framework)
-- Vitest (31 fichiers, 622 tests) + ESLint 9
+- Vitest + ESLint 9
 
 ## Lancer en local
 
@@ -72,7 +72,7 @@ docs/
 └── review-lvt-module.md        # Revue du module taxe sur la valeur du sol (LVTShift)
 ```
 
-Pour l'architecture détaillée et les conventions de contribution, voir [ARCHITECTURE.md](ARCHITECTURE.md), [CLAUDE.md](CLAUDE.md) et [docs/model-note.md](docs/model-note.md).
+Description du projet : [ARCHITECTURE.md](ARCHITECTURE.md) ; spécification : [docs/model-note.md](docs/model-note.md) ; règles de contribution : [CLAUDE.md](CLAUDE.md).
 
 ## Limites assumées
 
@@ -80,4 +80,4 @@ Pour l'architecture détaillée et les conventions de contribution, voir [ARCHIT
 - **Inflation exogène** : trajectoire issue des prévisionnistes indépendants, sans boucle prix-salaires.
 - **Multiplicateurs d'expansion uniquement** : pas de changement automatique de régime en récession.
 - **Crise de la dette simplifiée** : prime de risque linéaire puis restructuration à des seuils choisis, sans effet sur le PIB ni sur les banques, et sans aide de la BCE.
-- **Transparence de la collecte** : 105 paramètres sont des estimations ou des valeurs choisies par nous, utilisées dans le calcul et marquées comme telles dans toute l'interface, avec leur origine (96 `estimé (analyse interne)`, 9 `estimé (littérature)`), en attendant la revue des économistes (voir `docs/model-note.md` §10–§12 ; 0 paramètre `de mémoire`, `à collecter` ou `à valider` restant).
+- **Transparence de la collecte** : les estimations et les valeurs choisies par nous, utilisées dans le calcul, sont marquées comme telles dans toute l'interface, avec leur origine, en attendant la revue des économistes (décompte par statut : `docs/assumptions-guide.md` ; limites : `docs/model-note.md` §10–§12 ; aucun paramètre `de mémoire`, `à collecter` ou `à valider`).
