@@ -268,6 +268,8 @@ Suite de tests dédiée : `src/engine/__tests__/benchmarks.test.js`. Principe ap
 
 ### Tableau de réconciliation : moteur par défaut vs hypothèses homogènes vs repères publiés
 
+> **Mise à jour du 31 déc. 2026 (décision D17).** Le barème et les seuils des impôts suivent les prix à partir de 2029 : dette de `149,2 %` en 2036 (`+5,2 pt` par rapport au DSM) ; 2029 : `124,6 %`, inchangé. Les scénarios à hypothèses homogènes n'appliquent pas cette hausse.
+>
 > **Mise à jour du 25 déc. 2026 (décision D16).** Les taxes sur les carburants et le gaz baissent avec la consommation à partir de 2029 : dette de `150,7 %` en 2036 (`+6,7 pt` par rapport au DSM, dont `1,1 pt` pour ces taxes) ; 2029 est inchangé. Les scénarios à hypothèses homogènes n'appliquent pas cette baisse.
 >
 > **Mise à jour du 24 déc. 2026 (décision D14, `docs/model-note.md` §5).** La référence suit les déficits de la Commission pour 2026–2028 et un taux de base de 4,0 %. Dette par défaut : `124,6 %` en 2029 (`+0,3 pt` par rapport au scénario « dérive » de la Cour), `149,6 %` en 2036 (`+5,6 pt` par rapport au DSM) ; intérêts 2029 : `119,3 Md€`. La prime de risque part de 119 % du PIB et la projection s'arrête à une restructuration forcée, vers 2049 sans réforme (E9). Les scénarios à hypothèses homogènes, qui portent leur propre solde primaire et leurs propres taux, ne changent pas. Les intérêts 2027 de la Commission sont corrigés de 2,8 à 3,0 % du PIB (page France). Les noms `ref.spb_2026`, `ref.mesures_temp.cebge` et `dette.y_*` cités plus bas sont ceux d'avant cette date.

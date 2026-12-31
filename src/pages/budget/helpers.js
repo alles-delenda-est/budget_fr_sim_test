@@ -539,9 +539,9 @@ export function evaluateFiscalTargets(result, P) {
     const revShare = P['base.recettes.apu'] / P['base.pib.2025']
     const ne = [0, 1, 2, 3].map((t) => {
       const row = result.total[t]
-      // Dépense primaire de référence = recettes (part constante du PIB, moins les taxes perdues sur les énergies fossiles) − solde primaire de référence. Une mesure de recettes contenue
+      // Dépense primaire de référence = recettes (part constante du PIB, moins les taxes perdues sur les énergies fossiles, plus l'effet des seuils qui suivent les prix) − solde primaire de référence. Une mesure de recettes contenue
       // dans la prévision de la Commission compte comme une dépense en moins, comme dans la règle européenne.
-      const refPrimSpend = (revShare - (row.fossilLoss ?? 0) - row.refPrimaryExog / row.gdpBaseExog) * row.gdpBase
+      const refPrimSpend = (revShare - (row.fossilLoss ?? 0) + (row.bracketGain ?? 0) - row.refPrimaryExog / row.gdpBaseExog) * row.gdpBase
       const discEffort = Object.entries(row.byInstrument ?? {}).reduce((sum, [id, v]) => {
         if (id === 'taxe_valeur_sol') return sum
         if (id === 'age_legal') return sum + v.exPost
@@ -709,7 +709,7 @@ export const leverBaseParams = (l) => [
 
 export function paramIdsFor(values, result, macroId = null, stressId = null) {
   const ids = ['dem.lambda', 'fisc.eps', 'fisc.eps_offre', 'emploi.kappa', 'dette.M', 'dette.taux_base', 'dette.beta', 'dette.seuil_prime', 'dette.beta_credible',
-    'dette.taux_max', 'dette.restructuration.dette', 'dette.restructuration.taux', 'ref.accises_fossiles', 'assiette.fossile',
+    'dette.taux_max', 'dette.restructuration.dette', 'dette.restructuration.taux', 'ref.accises_fossiles', 'assiette.fossile', 'ref.derive.recettes',
     'base.chomage', 'emploi.u_star.2025', 'emploi.u_star.2040', 'emploi.prev.2027', 'emploi.prev.2029', 'emploi.ecart.annee_fermeture', 'emploi.ecart.persistance']
   if (macroId && Object.hasOwn(MACRO_VARIANT_BY_ID, macroId)) ids.push(...MACRO_VARIANT_BY_ID[macroId].paramIds)
   if (stressId && Object.hasOwn(STRESS_TEST_BY_ID, stressId)) ids.push(...STRESS_TEST_BY_ID[stressId].paramIds)

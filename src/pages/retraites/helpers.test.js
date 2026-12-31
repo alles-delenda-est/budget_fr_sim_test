@@ -68,7 +68,7 @@ describe('Simulateur Retraites : variantes COR 2026 & santé Commission 2024', (
     expect(lastDebt(corBasse)).toBeGreaterThan(lastDebt(central))
     expect(lastDebt(corHaute)).toBeLessThan(lastDebt(central))
     expect(lastDebt(dependance)).toBeGreaterThan(lastDebt(central))
-    expect(evaluateWarnings(central).restructuring.year).toBe(2049)
+    expect(evaluateWarnings(central).restructuring.year).toBe(2050)
   })
 })
 
