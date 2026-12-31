@@ -12,7 +12,7 @@ d'avant (tout suit les salaires, donc les recettes suivent le PIB) reste la born
 | Prestations sociales, pensions de base | les prix | code de la sécurité sociale, art. L161-25 et L161-23-1 |
 | SMIC, donc seuils des allègements de cotisations | les prix, plus la moitié du gain de pouvoir d'achat du salaire horaire ouvrier et employé | code du travail ; coups de pouce non comptés |
 | Contribution sur les hauts revenus (250 000 €), IFI (1,3 M€), micro-foncier et quelques autres | les prix ici ; **gelés en euros dans la loi**, certains depuis plus de dix ans | simplification : le gain est un peu sous-estimé |
-| Plafond de la sécurité sociale | les salaires | code de la sécurité sociale, art. L242-3 (non relu ici) |
+| Plafond de la sécurité sociale | les salaires | code de la sécurité sociale, art. L241-3 et D242-17 |
 | Valeurs locatives des logements (taxe foncière) | les prix | code général des impôts, art. 1518 bis |
 
 Quand les salaires montent plus vite que les prix, l'impôt sur le revenu rapporte donc une part croissante du PIB, et les allègements de cotisations près du
@@ -33,12 +33,12 @@ Soit +0,050 à +0,056 point de PIB par an. Le salaire réel y monte de 0,7 % par
 
 - la TVA perdue parce que les ménages ont moins à dépenser : 0,004 ;
 - les impôts qui suivent les prix alors que le PIB va plus vite. **Ordre de grandeur, pas une mesure** : taxe foncière (1,8 % du PIB, bases en volume
-  supposées à +0,8 % par an contre 1,05 % pour le PIB) 0,004 ; tabac, alcool et électricité (environ 1 % du PIB, volumes supposés stables) 0,010.
+  supposées à +0,8 % par an contre 1,05 % pour le PIB) 0,0045 ; tabac, alcool et électricité (environ 1 % du PIB, volumes supposés stables) 0,0105.
 
-**0,053 − 0,004 − 0,014 ≈ 0,035 point de PIB par an.**
+**0,053 − 0,004 − 0,015 = 0,034 point de PIB par an.**
 
 **Méthode 2, le passé.** De 1990 à 2019, les prélèvements obligatoires ont augmenté, hors mesures nouvelles, de 1,04 % quand le PIB en valeur augmentait de 1 %
-(FIPECO, « L'évolution des prélèvements obligatoires depuis 30 ans », 11 juin 2020, lu à travers un résumé automatique ; le relèvement du barème avec les prix n'y
+(FIPECO, « L'évolution des prélèvements obligatoires depuis 30 ans », 11 juin 2020, chiffre vérifié dans l'original par la revue Gemini du 31 déc. 2026 ; le relèvement du barème avec les prix n'y
 compte pas comme une mesure nouvelle, comme ici). `0,04 × 2,9 % × 43,6 % = 0,05 point par an`.
 
 **Retenu : 0,04** (`ref.derive.recettes`), entre les deux méthodes, qui sont indépendantes. Bas : 0, les seuils suivent les salaires. Haut : 0,07, tous suivent
