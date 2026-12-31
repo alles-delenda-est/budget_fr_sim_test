@@ -66,6 +66,8 @@ soit 1,14 % du PIB. À partir de 2029, elles suivent la même consommation d'én
 **Exemple, 2050.** Consommation : 62 % de celle de 2025 ; PIB en volume : 1,285 fois celui de 2025 ; assiette = 0,62 / 1,285 = 0,48, contre 0,92 en 2028.
 Perte = 1,14 % × (0,92 − 0,48) = 0,50 % du PIB.
 
+Calculé le 25 décembre 2026, avant la hausse des recettes due aux seuils (D17, `docs/seuils-et-prix.md`), qui baisse la dette de 1,5 point en 2036 et de 3,6 en 2040 :
+
 | Sans réforme | Avant | Politiques actuelles | Objectifs climatiques |
 |---|---|---|---|
 | Dette 2036, % du PIB | 149,6 | 150,7 | 151,6 |

@@ -90,7 +90,7 @@ describe('stress-tests macroéconomiques (Item 6)', () => {
       else expect(refShock.total[10].debtRatio).toBeGreaterThan(centralRef.total[10].debtRatio)
     }
     const to2040 = (panic) => projectScenario({ horizon: 'jusqua2040', panic }).total.at(-1).debtRatio
-    expect(to2040(true)).toBeGreaterThan(to2040(false) + 0.01) // 175,4 % contre 173,4 %
+    expect(to2040(true)).toBeGreaterThan(to2040(false) + 0.01) // 171,0 % contre 169,8 %
 
     // taux_100pb : taux à l'émission des leviers (+1,00 pt exact)
     const rTaux = projectScenario({ levers: {}, overrides: resolveStressConfig('taux_100pb', 10, P).overrides, horizon: 'dixAns' })

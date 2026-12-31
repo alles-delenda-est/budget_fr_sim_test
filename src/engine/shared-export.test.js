@@ -81,10 +81,10 @@ describe('fichier partagé des hypothèses économiques', () => {
   })
 
   it('donne l\'année de restructuration et ne publie plus la dette ensuite', () => {
-    expect(FILE.restructuration).toEqual({ calme: 2049, panique: 2043 })
+    expect(FILE.restructuration).toEqual({ calme: 2050, panique: 2044 })
     for (const r of FILE.reference) {
-      expect(r.dette_pct === null, r.annee).toBe(r.annee > 2049)
-      expect(r.taux_emission_pct === null, r.annee).toBe(r.annee > 2049)
+      expect(r.dette_pct === null, r.annee).toBe(r.annee > 2050)
+      expect(r.taux_emission_pct === null, r.annee).toBe(r.annee > 2050)
       expect(Number.isFinite(r.pib_md) && Number.isFinite(r.solde_primaire_pct)).toBe(true)
     }
     for (const { id, ecarts, restructuration } of FILE.reformes_types) {
