@@ -285,7 +285,7 @@ const table = [
     'Choix de modélisation (décision de Patrick du 4 déc. 2026, CapiModel, r_d_cap) : au-delà, le pays n\'a plus accès aux marchés', 'estimé (analyse interne)',
     'Plafond du taux d\'une dette nouvelle, prime comprise.'),
   p('dette.restructuration.dette', 250, null, null, '% du PIB',
-    'Choix de modélisation (CapiModel, GREEK_COLLAPSE_TRIGGER_PCT). Aucune étude trouvée ne donne de plafond. Repères : Japon, 258 % en 2020 (FMI), sans défaut, mais avec sa propre monnaie, ce que la France n\'a pas', 'estimé (analyse interne)',
+    'Choix de modélisation (CapiModel, GREEK_COLLAPSE_TRIGGER_PCT). À notre connaissance, aucun pays n\'a gardé plus de 300 % sans restructuration ni forte inflation (France, 1944 : plus de 250 % selon le Sénat, plus de 300 selon l\'Institut Avant-garde, 2025 ; prix multipliés par quatre de 1945 à 1948). Japon, 258 % en 2020 (FMI), sans défaut, mais avec sa propre monnaie, ce que la France n\'a pas', 'estimé (analyse interne)',
     'Dette au-delà de laquelle le simulateur suppose une restructuration forcée : l\'État ne rembourse plus tout ce qu\'il doit. Les courbes s\'arrêtent cette année-là.'),
   p('dette.restructuration.taux', 14.5, null, null, '%',
     'Choix de modélisation (CapiModel, GREEK_R_D_RESTRUCTURE_TRIGGER) : 0,5 point sous le plafond dette.taux_max', 'estimé (analyse interne)',
