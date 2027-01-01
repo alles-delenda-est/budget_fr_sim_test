@@ -201,7 +201,7 @@ Limites assumées : hors (c) et (d), élasticité unitaire des recettes au PIB d
 | Prélèvement forfaitaire unique | +1 pt | +0,45 (0,35–0,55) | 35 % d'une hausse perdus (20–50 %) ; 17,5 % du coût d'une baisse reviennent |
 | Droits de mutation immobiliers | −100 % | −13,8 | Sans effet si la taxe sur la valeur du sol est active |
 | Plafond du quotient familial | +100 % | −1,9 (1,6–2,3) | Aucune |
-| Fin de l'abattement de 10 % sur les pensions | 100 % | +3,7 (3,2–4,1) | 1,3 Md€ de plus est déjà dans la trajectoire sans réforme |
+| Fin de l'abattement de 10 % sur les pensions | 100 % | +1,9 (1,2–2,0) | Ce qui reste après le plafond de 1 000 € de la loi de finances pour 2027. La trajectoire sans réforme ne compte que le plafond du projet, 3 000 € |
 | Refonte des allègements de cotisations | 25 / 50 / 75 / 100 % | +0,4 / +0,2 / −0,6 / −2,1 | PIB +0,10 % (0,03–0,20) en 8 ans |
 | Économies sur l'État (hypothèse) | 1 % d'effort | +4,2 (2,0–5,0) | En 6 ans |
 | Allocations familiales sans condition de revenu | 100 % | −1,0 (0,8–1,3) | Aucune |

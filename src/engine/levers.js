@@ -129,7 +129,7 @@ export const LEVERS = [
     aide: 'Relève l\'avantage fiscal maximal par demi-part (1 807 €). Un doublement coûte environ 1,9 Md€ et profite aux familles aisées avec enfants. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },
   { id: 'abattement_pensions', titre: 'Fin de l\'abattement de 10 % sur les pensions', unite: '% supprimé', min: 0, max: 100, step: 25, type: 'recette', signe: 1,
     rendement: (P) => euros2025('rend.abattement_pensions', P) / 100, categorie: 'ir_csg', blocs: () => ALL_CENTRAL, statut: 'sourcé (calcul)',
-    aide: 'Environ 5 Md€, dont 1,3 déjà compté dans la trajectoire sans réforme : 3,7 Md€ de plus. Payé par les retraités imposables. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },
+    aide: 'La loi de finances pour 2027 plafonne déjà cet abattement à 1 000 € par foyer. Le supprimer rapporterait environ 1,9 Md€ de plus. Payé par les retraités imposables. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },
   { id: 'rgdu', titre: 'Refonte des allègements de cotisations', unite: '% de la réforme', min: 0, max: 100, step: 25, type: 'recette', signe: -1,
     rendement: rendementRgdu, categorie: 'cotisations', blocs: () => ALL_SECU, rendParams: ['rend.rgdu.25', 'rend.rgdu.50', 'rend.rgdu.75', 'rend.rgdu.100'], nonLineaire: true, statut: 'estimé (analyse interne)',
     aide: 'Des allègements qui baissent régulièrement jusqu\'à 2,5 SMIC, pour qu\'une hausse de salaire coûte moins à l\'employeur. Le coût ne suit pas une ligne droite : une petite économie jusqu\'à la moitié de la réforme, 2,1 Md€ de coût à 100 %. Montants en euros de 2026 ; l\'étalon affiché est en euros de 2025.' },

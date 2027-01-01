@@ -21,7 +21,7 @@ describe('montants en euros de 2026 (effet sur le solde, avant réactions)', () 
     ['pfu', 1, 0.45], // 1 point
     ['dmto', -100, -13.8], // suppression : 100 × 0,138
     ['plafond_qf', 50, -0.95], // plafond relevé de moitié : 0,5 × 1,9
-    ['abattement_pensions', 100, 3.7], // 5,0 − 1,3 déjà compté
+    ['abattement_pensions', 100, 1.9], // 5,9 − 4,0 déjà pris par le plafond de 1 000 €
     ['rgdu', 25, 0.37], // une petite réforme rapporte
     ['rgdu', 50, 0.20],
     ['rgdu', 75, -0.60],

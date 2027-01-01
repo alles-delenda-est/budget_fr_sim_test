@@ -159,5 +159,7 @@ convention d'avant 2024, 105,6 Md€ pour 2025.
 2. Énergie : aucun rendement officiel récent.
 3. Les mesures se recoupent un peu (successions entre elles, ou impôt minimal et impôt sur le revenu). Les additionner est approximatif.
 4. Les effets par niveau de revenu ne sont pas calculés : `policyengine-fr` ne couvre pas encore ces impôts.
-5. La loi de finances pour 2027 (adoptée le 18 décembre, non promulguée) plafonne à 1 000 € l'abattement de 10 % sur les pensions, contre 3 000 € dans le projet.
-   Gain : 4,1 Md€ par an en régime de croisière, contre 1,1. Le levier « abattement » et la trajectoire seront ajustés ensemble avec la prochaine prévision de la Commission.
+5. La loi de finances pour 2027 (promulguée le 31 décembre 2026) plafonne à 1 000 € l'abattement de 10 % sur les pensions, contre 3 000 € dans le projet.
+   Gain : 4,1 Md€ par an en régime de croisière, contre 1,1. Le levier « abattement » ne compte plus que ce qui reste à prendre, 1,9 Md€ (décision de Patrick du 1er janvier 2027). La trajectoire
+   sans réforme, elle, attend la prochaine prévision de la Commission : le budget final a changé d'autres mesures, et n'ajuster que celle-ci la fausserait. D'ici là,
+   environ 3 Md€ par an, 0,1 % du PIB, ne sont comptés ni dans la trajectoire ni dans ce levier.

@@ -240,7 +240,7 @@
     "comp.tau0.pfu": {"value":31.4,"low":null,"high":null,"unite":"%","statut":"sourcé"},
     "rend.dmto": {"value":0.138,"low":null,"high":null,"unite":"Md€ 2026 par %","statut":"sourcé (calcul)"},
     "rend.plafond_qf": {"value":1.9,"low":1.6,"high":2.3,"unite":"Md€ 2026 pour un doublement","statut":"sourcé (calcul)"},
-    "rend.abattement_pensions": {"value":3.7,"low":3.2,"high":4.1,"unite":"Md€ 2026","statut":"sourcé (calcul)"},
+    "rend.abattement_pensions": {"value":1.9,"low":1.2,"high":2,"unite":"Md€ 2026","statut":"sourcé (calcul)"},
     "rend.rgdu.25": {"value":-0.37,"low":null,"high":null,"unite":"Md€ 2026","statut":"estimé (analyse interne)"},
     "rend.rgdu.50": {"value":-0.2,"low":null,"high":null,"unite":"Md€ 2026","statut":"estimé (analyse interne)"},
     "rend.rgdu.75": {"value":0.6,"low":null,"high":null,"unite":"Md€ 2026","statut":"estimé (analyse interne)"},
