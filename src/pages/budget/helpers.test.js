@@ -450,18 +450,19 @@ describe('repères budgétaires français et européens (sp*, Maastricht −3 %,
     // 24 déc. 2026 : avec la nouvelle trajectoire sans réforme (déficits de la Commission, taux de base 4,0 %), l'effort nécessaire est plus
     // faible : ce panier suffit sans économie sur l'ONDAM.
     // 27 déc. 2026 : avec la population de ménages recalée, la hausse de CSG perd moins de recettes : +2 pts suffisent, pas +1,75.
-    const transLevers = { tva_normal: 5, csg: 1.75, dep_affaires_eco: -14, indexation_pensions: -2, age_legal: 1 }
+    // 1er janv. 2027 : +2,25, pas +2 (poids des ménages corrigés, policyengine-fr n° 86).
+    const transLevers = { tva_normal: 5, csg: 2, dep_affaires_eco: -14, indexation_pensions: -2, age_legal: 1 }
     const evOld = evaluateFiscalTargets(projectScenario({ levers: transLevers, horizon: 'trenteAns' }), P0)
     expect(evOld.debtStabilization.status).toBe('unreached')
     const rTrans = projectScenario({
-      levers: { ...transLevers, csg: 2 },
+      levers: { ...transLevers, csg: 2.25 },
       horizon: 'trenteAns',
     })
     const evTrans = evaluateFiscalTargets(rTrans, P0)
     // lastYear 2030 → 2029 : en mode microsimulé par défaut, le décalage prestations (20 %) et l'écart de conformité TVA
     // ne sont plus effacés (audit inter-dépôts §2.1), donc l'économie nette est plus faible.
     // lastYear 2029 → 2028 le 25 déc. 2026 : la hausse de CSG coûte plus de PIB (σ calculé par salarié), donc rapporte un peu moins.
-    expect(evTrans.debtStabilization).toMatchObject({ status: 'transient', firstYear: 2028, lastYear: 2028 })
+    expect(evTrans.debtStabilization).toMatchObject({ status: 'transient', firstYear: 2028, lastYear: 2029 })
     // 3. Consolidation forte : hausse transitoire du ratio en 2027 (contraction PIB) puis baisse continue dès 2028 et solde ≥ −3 %
     const rSust = projectScenario({
       levers: { dep_enseignement: -30, dep_defense: -30, dep_ordre_securite: -30, dep_affaires_eco: -30, ondam: -10 },
