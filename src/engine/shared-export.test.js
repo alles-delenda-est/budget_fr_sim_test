@@ -58,11 +58,11 @@ describe('fichier partagé des hypothèses économiques', () => {
     }
   })
 
-  it('pertes de long terme : 10 % de l\'IR (évitement, même part en hausse et en baisse) et 5 % de la CSG (microsimulation)', () => {
+  it('pertes de long terme : 10 % de l\'IR (évitement, même part en hausse et en baisse) et 3 % de la CSG (microsimulation)', () => {
     const p = FILE.pertes_long_terme
     expect(p.ir.hausse).toBeCloseTo(0.10, 6)
     expect(p.ir.baisse).toBeCloseTo(0.10, 6)
-    expect(p.csg.hausse).toBeCloseTo(0.0468, 4)
+    expect(p.csg.hausse).toBeCloseTo(0.0299, 4)
     expect(p.is.hausse).toBeGreaterThan(2 * p.is.baisse) // une baisse d'IS fait revenir moins de bénéfices qu'une hausse n'en fait partir
     for (const [id, { hausse, baisse }] of Object.entries(p)) for (const v of [hausse, baisse].filter((x) => x !== null)) {
       expect(v, id).toBeGreaterThanOrEqual(0)
